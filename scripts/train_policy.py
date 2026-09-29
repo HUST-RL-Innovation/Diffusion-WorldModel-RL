@@ -13,10 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from envs import collect_transitions, make_env
 from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
 from models.world_model import WorldModel
-from utils import ExperimentLogger, load_config
+from utils import ExperimentLogger, load_config, load_transition_batch
 
 
 def set_seed(seed: int) -> None:
@@ -27,14 +26,12 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def sample_indices(size: int, batch_size: int) -> np.ndarray:
-    return np.random.randint(0, size, size=batch_size)
-
-
-def load_world_model(path: Path, device: torch.device) -> WorldModel | None:
+def load_world_model(path: Path, device: torch.device) -> WorldModel:
     if not path.exists():
-        print(f"World model checkpoint not found, using raw observations: {path}")
-        return None
+        raise FileNotFoundError(
+            f"World model checkpoint not found: {path}. "
+            "Train it first or set policy.condition_type: obs."
+        )
     payload = torch.load(path, map_location=device)
     model = WorldModel(
         obs_dim=int(payload["obs_dim"]),
@@ -44,7 +41,71 @@ def load_world_model(path: Path, device: torch.device) -> WorldModel | None:
     ).to(device)
     model.load_state_dict(payload["model_state_dict"])
     model.eval()
+    for parameter in model.parameters():
+        parameter.requires_grad_(False)
     return model
+
+
+def build_condition(
+    obs: torch.Tensor,
+    world_model: WorldModel | None,
+) -> torch.Tensor:
+    if world_model is None:
+        return obs
+    with torch.no_grad():
+        return world_model.encode(obs)
+
+
+@torch.no_grad()
+def evaluate_diffusion_loss(
+    policy: GaussianDiffusionPolicy,
+    world_model: WorldModel | None,
+    data,
+    batch_size: int,
+    device: torch.device,
+) -> float:
+    policy.eval()
+    total = 0.0
+    count = 0
+    for start in range(0, len(data), batch_size):
+        end = min(start + batch_size, len(data))
+        obs = torch.as_tensor(data.obs[start:end], dtype=torch.float32, device=device)
+        actions = torch.as_tensor(data.actions[start:end], dtype=torch.float32, device=device)
+        condition = build_condition(obs, world_model)
+        loss = policy.training_loss(condition, actions)
+        n = end - start
+        total += float(loss.item()) * n
+        count += n
+    policy.train()
+    return total / count
+
+
+def save_checkpoint(
+    policy: GaussianDiffusionPolicy,
+    config: dict,
+    path: Path,
+    condition_type: str,
+    obs_dim: int,
+    condition_dim: int,
+    action_dim: int,
+    step: int,
+    val_loss: float,
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "policy_state_dict": policy.state_dict(),
+            "config": config,
+            "condition_type": condition_type,
+            "obs_dim": obs_dim,
+            "condition_dim": condition_dim,
+            "action_dim": action_dim,
+            "world_model_checkpoint": str(config["world_model"].get("checkpoint", "")),
+            "step": step,
+            "val_loss": val_loss,
+        },
+        path,
+    )
 
 
 def main() -> None:
@@ -57,37 +118,27 @@ def main() -> None:
     config = load_config(args.config)
     seed = int(config.get("seed", 1))
     set_seed(seed)
+    rng = np.random.default_rng(seed)
     device = torch.device(args.device)
 
-    env_cfg = config["env"]
-    env = make_env(
-        env_cfg.get("id", "toy"),
-        horizon=int(env_cfg.get("horizon", 80)),
-        target=float(env_cfg.get("target", 1.0)),
-        action_limit=float(env_cfg.get("action_limit", 1.0)),
-        seed=seed,
-    )
-    data_cfg = config["data"]
-    data = collect_transitions(
-        env,
-        num_episodes=int(data_cfg.get("num_episodes", 64)),
-        policy=data_cfg.get("policy", "heuristic"),
-        noise_scale=float(data_cfg.get("noise_scale", 0.2)),
-        seed=seed,
-    )
+    dataset_dir = ROOT / str(config["data"].get("dataset_dir", "data/toy"))
+    train_data = load_transition_batch(dataset_dir / "train.npz")
+    val_data = load_transition_batch(dataset_dir / "val.npz")
 
-    condition_type = config["policy"].get("condition_type", "obs")
-    world_model = None
+    obs_dim = int(train_data.obs.shape[-1])
+    action_dim = int(train_data.actions.shape[-1])
+    condition_type = str(config["policy"].get("condition_type", "obs"))
+
+    world_model: WorldModel | None = None
     if condition_type == "latent":
-        world_model_path = ROOT / str(config["world_model"].get("checkpoint", "checkpoints/world_model.pt"))
+        world_model_path = ROOT / str(
+            config["world_model"].get("checkpoint", "checkpoints/world_model.pt")
+        )
         world_model = load_world_model(world_model_path, device)
-        if world_model is None:
-            condition_type = "obs"
+        if world_model.obs_dim != obs_dim or world_model.action_dim != action_dim:
+            raise ValueError("World-model dimensions do not match the fixed offline dataset.")
 
-    obs_dim = int(data.obs.shape[-1])
-    action_dim = int(data.actions.shape[-1])
     condition_dim = world_model.latent_dim if world_model is not None else obs_dim
-
     denoiser_cfg = config["denoiser"]
     denoiser = ConditionalMLPDenoiser(
         action_dim=action_dim,
@@ -103,51 +154,62 @@ def main() -> None:
     ).to(device)
 
     train_cfg = config["training"]
-    steps = int(args.steps or train_cfg.get("steps", 1000))
+    steps = int(args.steps or train_cfg.get("steps", 5000))
+    batch_size = int(train_cfg.get("batch_size", 128))
+    eval_every = int(train_cfg.get("eval_every", 100))
+    eval_batch_size = int(train_cfg.get("eval_batch_size", 512))
     optimizer = optim.Adam(policy.parameters(), lr=float(train_cfg.get("learning_rate", 1e-3)))
     logger = ExperimentLogger(ROOT / "runs", "diffusion_policy")
 
-    obs_tensor = torch.as_tensor(data.obs, device=device)
-    action_tensor = torch.as_tensor(data.actions, device=device)
+    checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
+    checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "diffusion_policy.pt"))
+    best_val_loss = float("inf")
+
     print(
-        f"Collected {len(data)} transitions. condition={condition_type}, "
-        f"condition_dim={condition_dim}, action_dim={action_dim}"
+        f"Loaded fixed dataset: train={len(train_data)}, val={len(val_data)}, "
+        f"condition={condition_type}, condition_dim={condition_dim}, action_dim={action_dim}, device={device}"
     )
 
+    policy.train()
     for step in range(1, steps + 1):
-        idx = sample_indices(len(data), int(train_cfg.get("batch_size", 128)))
-        obs = obs_tensor[idx]
-        action = action_tensor[idx]
-        if world_model is not None:
-            with torch.no_grad():
-                condition = world_model.encode(obs)
-        else:
-            condition = obs
+        indices = rng.integers(0, len(train_data), size=batch_size)
+        obs = torch.as_tensor(train_data.obs[indices], dtype=torch.float32, device=device)
+        actions = torch.as_tensor(train_data.actions[indices], dtype=torch.float32, device=device)
+        condition = build_condition(obs, world_model)
 
-        loss = policy.training_loss(condition, action)
+        loss = policy.training_loss(condition, actions)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         optimizer.step()
 
-        if step == 1 or step % int(train_cfg.get("log_every", 50)) == 0:
-            logger.log(step, {"diffusion_loss": float(loss.item())})
+        should_log = step == 1 or step % int(train_cfg.get("log_every", 50)) == 0
+        should_eval = step == 1 or step % eval_every == 0 or step == steps
+        metrics = {"train_diffusion_loss": float(loss.item())}
 
-    checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "diffusion_policy.pt"))
-    torch.save(
-        {
-            "policy_state_dict": policy.state_dict(),
-            "config": config,
-            "condition_type": condition_type,
-            "obs_dim": obs_dim,
-            "condition_dim": condition_dim,
-            "action_dim": action_dim,
-            "world_model_checkpoint": str(config["world_model"].get("checkpoint", "")),
-        },
-        checkpoint_path,
-    )
-    print(f"Saved diffusion policy checkpoint: {checkpoint_path}")
+        if should_eval:
+            val_loss = evaluate_diffusion_loss(
+                policy, world_model, val_data, eval_batch_size, device
+            )
+            metrics["val_diffusion_loss"] = val_loss
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                save_checkpoint(
+                    policy,
+                    config,
+                    checkpoint_path,
+                    condition_type,
+                    obs_dim,
+                    condition_dim,
+                    action_dim,
+                    step,
+                    val_loss,
+                )
+                print(f"Saved new best checkpoint: {checkpoint_path} (val_loss={val_loss:.6f})")
+
+        if should_log or should_eval:
+            logger.log(step, metrics)
+
+    print(f"Training finished. Best validation diffusion loss: {best_val_loss:.6f}")
 
 
 if __name__ == "__main__":

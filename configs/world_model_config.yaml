@@ -7,18 +7,18 @@ env:
   action_limit: 1.0
 
 data:
-  num_episodes: 64
-  policy: heuristic
-  noise_scale: 0.25
+  dataset_dir: data/toy
 
 model:
   latent_dim: 32
   hidden_dim: 128
 
 training:
-  steps: 1000
+  steps: 3000
   batch_size: 128
   learning_rate: 0.001
   log_every: 50
+  eval_every: 100
+  eval_batch_size: 512
   checkpoint_dir: checkpoints
   checkpoint_name: world_model.pt

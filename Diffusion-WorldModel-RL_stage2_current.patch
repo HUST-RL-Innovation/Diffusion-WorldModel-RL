@@ -1,0 +1,1493 @@
+diff --git a/README.md b/README.md
+index b90f8277ede90bbe8c42773694027daad485a16f..4eb1a80d1596523e82fac3feefe4ec62362ef263 100644
+--- a/README.md
++++ b/README.md
+@@ -53,3 +53,28 @@ checkpoints/             训练权重，不提交到 git
+ - 世界模型先使用确定性 latent dynamics，不是真正完整 Dreamer RSSM。
+ - 扩散策略先做行为克隆式动作生成，再逐步接入世界模型想象轨迹和强化学习目标。
+ - toy 环境用于学习工程流程，正式实验需要换成统一的连续控制 benchmark。
++
++## 下一阶段：固定数据集与可信评测闭环
++
++先固定一次离线数据，并按完整 episode 划分 train/val/test：
++
++```bash
++python scripts/collect_dataset.py
++```
++
++然后分别训练世界模型、MLP 行为克隆基线和 Diffusion BC：
++
++```bash
++python scripts/train_world_model.py
++python scripts/evaluate_world_model.py
++python scripts/train_mlp_bc.py
++python scripts/train_policy.py
++```
++
++最后在相同环境 reset seed 下比较 Random / Heuristic / MLP BC / Diffusion BC：
++
++```bash
++python scripts/evaluate_policy.py --episodes 50
++```
++
++当前阶段仍是教学/实验基础设施阶段：`models/world_model/rssm.py` 是确定性 latent dynamics，`train_policy.py` 是 Diffusion Behavior Cloning。完成这一闭环后，再进入 SAC、offline RL、真正 RSSM 和 world-model imagined rollout 驱动的 diffusion RL。
+diff --git a/configs/dataset_config.yaml b/configs/dataset_config.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..ac94c31f2018480d5bdc5fb442562cf011f78f86
+--- /dev/null
++++ b/configs/dataset_config.yaml
+@@ -0,0 +1,18 @@
++seed: 0
++
++env:
++  id: toy
++  horizon: 80
++  target: 1.0
++  action_limit: 1.0
++  process_noise: 0.005
++
++data:
++  num_episodes: 100
++  policy: heuristic
++  noise_scale: 0.25
++  output_dir: data/toy
++
++split:
++  train_ratio: 0.70
++  val_ratio: 0.15
+diff --git a/configs/diffusion_config.yaml b/configs/diffusion_config.yaml
+index 1549a9c978f46b43740a374b4e0c0b0766de4338..7eff1bc7239c37d3d657c6c7219a84f442154b07 100644
+--- a/configs/diffusion_config.yaml
++++ b/configs/diffusion_config.yaml
+@@ -7,9 +7,7 @@ env:
+   action_limit: 1.0
+ 
+ data:
+-  num_episodes: 64
+-  policy: heuristic
+-  noise_scale: 0.20
++  dataset_dir: data/toy
+ 
+ policy:
+   condition_type: obs
+@@ -21,10 +19,12 @@ denoiser:
+   time_dim: 64
+ 
+ training:
+-  steps: 1000
++  steps: 5000
+   batch_size: 128
+   learning_rate: 0.001
+   log_every: 50
++  eval_every: 100
++  eval_batch_size: 512
+   checkpoint_dir: checkpoints
+   checkpoint_name: diffusion_policy.pt
+ 
+diff --git a/configs/mlp_bc_config.yaml b/configs/mlp_bc_config.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..39cded8f6678dc732e5443279add98b9b732379c
+--- /dev/null
++++ b/configs/mlp_bc_config.yaml
+@@ -0,0 +1,24 @@
++seed: 2
++
++env:
++  id: toy
++  horizon: 80
++  target: 1.0
++  action_limit: 1.0
++
++data:
++  dataset_dir: data/toy
++
++model:
++  hidden_dim: 128
++  action_limit: 1.0
++
++training:
++  steps: 3000
++  batch_size: 128
++  learning_rate: 0.001
++  log_every: 50
++  eval_every: 100
++  eval_batch_size: 512
++  checkpoint_dir: checkpoints
++  checkpoint_name: mlp_bc.pt
+diff --git a/configs/world_model_config.yaml b/configs/world_model_config.yaml
+index 2e6f591f16197f8868656e814aa378baf0d0c561..b6ed7901bb7171ea59851492de9d226c1fa33871 100644
+--- a/configs/world_model_config.yaml
++++ b/configs/world_model_config.yaml
+@@ -7,18 +7,18 @@ env:
+   action_limit: 1.0
+ 
+ data:
+-  num_episodes: 64
+-  policy: heuristic
+-  noise_scale: 0.25
++  dataset_dir: data/toy
+ 
+ model:
+   latent_dim: 32
+   hidden_dim: 128
+ 
+ training:
+-  steps: 1000
++  steps: 3000
+   batch_size: 128
+   learning_rate: 0.001
+   log_every: 50
++  eval_every: 100
++  eval_batch_size: 512
+   checkpoint_dir: checkpoints
+   checkpoint_name: world_model.pt
+diff --git a/envs/__init__.py b/envs/__init__.py
+index e319749e290755fa9bca69730d68f5d4ad51393d..74f633f32793080a90d21653c9d14407401f72ca 100644
+--- a/envs/__init__.py
++++ b/envs/__init__.py
+@@ -3,8 +3,10 @@ from .wrapper import (
+     TransitionBatch,
+     collect_transitions,
+     heuristic_policy,
++    infer_action_bounds,
+     infer_action_dim,
+     infer_obs_dim,
++    random_policy,
+     reset_env,
+     step_env,
+ )
+@@ -15,9 +17,11 @@ __all__ = [
+     "TransitionBatch",
+     "collect_transitions",
+     "heuristic_policy",
++    "infer_action_bounds",
+     "infer_action_dim",
+     "infer_obs_dim",
+     "make_env",
++    "random_policy",
+     "reset_env",
+     "step_env",
+ ]
+diff --git a/envs/wrapper.py b/envs/wrapper.py
+index 79d578d2214d73762f87151928d473a585953cc6..5545567cb2c6f05df3d7f9871e741f2a8faa681d 100644
+--- a/envs/wrapper.py
++++ b/envs/wrapper.py
+@@ -13,6 +13,7 @@ class TransitionBatch:
+     rewards: np.ndarray
+     next_obs: np.ndarray
+     dones: np.ndarray
++    episode_ids: np.ndarray | None = None
+ 
+     def __len__(self) -> int:
+         return int(self.obs.shape[0])
+@@ -41,7 +42,7 @@ def heuristic_policy(
+     noise_scale: float = 0.0,
+     rng: np.random.Generator | None = None,
+ ) -> np.ndarray:
+-    """A simple controller that creates useful offline data for the toy env."""
++    """Simple controller used only for the built-in toy environment."""
+ 
+     rng = rng or np.random.default_rng()
+     position, velocity, target = np.asarray(obs, dtype=np.float32)
+@@ -51,13 +52,32 @@ def heuristic_policy(
+     return np.asarray([action], dtype=np.float32)
+ 
+ 
++def infer_action_bounds(env) -> tuple[np.ndarray, np.ndarray]:
++    """Return flattened continuous-action lower/upper bounds."""
++
++    if hasattr(env, "action_space") and hasattr(env.action_space, "low"):
++        low = np.asarray(env.action_space.low, dtype=np.float32).reshape(-1)
++        high = np.asarray(env.action_space.high, dtype=np.float32).reshape(-1)
++        return low, high
++
++    if hasattr(env, "action_limit"):
++        action_dim = infer_action_dim(env)
++        limit = float(env.action_limit)
++        return (
++            np.full(action_dim, -limit, dtype=np.float32),
++            np.full(action_dim, limit, dtype=np.float32),
++        )
++
++    raise ValueError("Cannot infer continuous action bounds from this environment.")
++
++
+ def random_policy(
+-    action_dim: int,
+-    action_limit: float = 1.0,
++    action_low: np.ndarray,
++    action_high: np.ndarray,
+     rng: np.random.Generator | None = None,
+ ) -> np.ndarray:
+     rng = rng or np.random.default_rng()
+-    return rng.uniform(-action_limit, action_limit, size=(action_dim,)).astype(np.float32)
++    return rng.uniform(action_low, action_high).astype(np.float32)
+ 
+ 
+ def infer_action_dim(env) -> int:
+@@ -79,17 +99,22 @@ def collect_transitions(
+     noise_scale: float = 0.2,
+     seed: int = 0,
+ ) -> TransitionBatch:
+-    """Collect an offline dataset from an environment."""
++    """Collect an offline transition dataset.
++
++    `episode_ids` is stored explicitly so train/validation/test can later be
++    split by complete trajectories instead of randomly splitting transitions.
++    """
+ 
+     rng = np.random.default_rng(seed)
+     action_dim = infer_action_dim(env)
+-    action_limit = float(getattr(env, "action_limit", 1.0))
++    action_low, action_high = infer_action_bounds(env)
+ 
+     obs_list: list[np.ndarray] = []
+     action_list: list[np.ndarray] = []
+     reward_list: list[float] = []
+     next_obs_list: list[np.ndarray] = []
+     done_list: list[float] = []
++    episode_id_list: list[int] = []
+ 
+     for episode in range(num_episodes):
+         obs = reset_env(env, seed=seed + episode)
+@@ -98,18 +123,33 @@ def collect_transitions(
+             if callable(policy):
+                 action = policy(obs)
+             elif policy == "heuristic":
+-                action = heuristic_policy(obs, action_limit, noise_scale, rng)
++                # The hand-written controller is specific to ToyContinuousEnv.
++                if not hasattr(env, "action_limit"):
++                    raise ValueError(
++                        "policy='heuristic' is only defined for the built-in toy env. "
++                        "For Gymnasium environments provide a callable policy or use policy='random'."
++                    )
++                action = heuristic_policy(
++                    obs,
++                    action_limit=float(env.action_limit),
++                    noise_scale=noise_scale,
++                    rng=rng,
++                )
+             elif policy == "random":
+-                action = random_policy(action_dim, action_limit, rng)
++                action = random_policy(action_low, action_high, rng)
+             else:
+                 raise ValueError(f"Unknown data policy: {policy}")
+ 
++            action = np.asarray(action, dtype=np.float32).reshape(action_dim)
++            action = np.clip(action, action_low, action_high)
+             next_obs, reward, done, _ = step_env(env, action)
++
+             obs_list.append(obs)
+-            action_list.append(np.asarray(action, dtype=np.float32).reshape(action_dim))
++            action_list.append(action)
+             reward_list.append(reward)
+             next_obs_list.append(next_obs)
+             done_list.append(float(done))
++            episode_id_list.append(episode)
+             obs = next_obs
+ 
+     return TransitionBatch(
+@@ -118,4 +158,5 @@ def collect_transitions(
+         rewards=np.asarray(reward_list, dtype=np.float32),
+         next_obs=np.asarray(next_obs_list, dtype=np.float32),
+         dones=np.asarray(done_list, dtype=np.float32),
++        episode_ids=np.asarray(episode_id_list, dtype=np.int64),
+     )
+diff --git a/models/behavior_cloning/__init__.py b/models/behavior_cloning/__init__.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..29c877615054c640809606e34b0d6403b1a06f63
+--- /dev/null
++++ b/models/behavior_cloning/__init__.py
+@@ -0,0 +1,3 @@
++from .mlp import MLPBehaviorCloningPolicy
++
++__all__ = ["MLPBehaviorCloningPolicy"]
+diff --git a/models/behavior_cloning/mlp.py b/models/behavior_cloning/mlp.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..bfd3843606aa69a77636c2e74a04a2c3455ccfcc
+--- /dev/null
++++ b/models/behavior_cloning/mlp.py
+@@ -0,0 +1,35 @@
++from __future__ import annotations
++
++import torch
++from torch import Tensor, nn
++import torch.nn.functional as F
++
++
++class MLPBehaviorCloningPolicy(nn.Module):
++    """Deterministic MLP baseline: observation -> continuous action."""
++
++    def __init__(
++        self,
++        obs_dim: int,
++        action_dim: int,
++        hidden_dim: int = 128,
++        action_limit: float = 1.0,
++    ) -> None:
++        super().__init__()
++        self.obs_dim = obs_dim
++        self.action_dim = action_dim
++        self.hidden_dim = hidden_dim
++        self.action_limit = float(action_limit)
++        self.net = nn.Sequential(
++            nn.Linear(obs_dim, hidden_dim),
++            nn.ReLU(),
++            nn.Linear(hidden_dim, hidden_dim),
++            nn.ReLU(),
++            nn.Linear(hidden_dim, action_dim),
++        )
++
++    def forward(self, obs: Tensor) -> Tensor:
++        return torch.tanh(self.net(obs)) * self.action_limit
++
++    def training_loss(self, obs: Tensor, target_action: Tensor) -> Tensor:
++        return F.mse_loss(self(obs), target_action)
+diff --git a/scripts/collect_dataset.py b/scripts/collect_dataset.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f584444a63ea3bc60709ba11992159318cf26d5a
+--- /dev/null
++++ b/scripts/collect_dataset.py
+@@ -0,0 +1,75 @@
++from __future__ import annotations
++
++import argparse
++import sys
++from pathlib import Path
++
++import numpy as np
++
++ROOT = Path(__file__).resolve().parents[1]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from envs import collect_transitions, make_env
++from utils import load_config, save_transition_batch, split_by_episode
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--config", default=str(ROOT / "configs" / "dataset_config.yaml"))
++    args = parser.parse_args()
++
++    config = load_config(args.config)
++    seed = int(config.get("seed", 0))
++    env_cfg = config["env"]
++
++    env = make_env(
++        env_cfg.get("id", "toy"),
++        horizon=int(env_cfg.get("horizon", 80)),
++        target=float(env_cfg.get("target", 1.0)),
++        action_limit=float(env_cfg.get("action_limit", 1.0)),
++        process_noise=float(env_cfg.get("process_noise", 0.005)),
++        seed=seed,
++    )
++
++    data_cfg = config["data"]
++    data = collect_transitions(
++        env,
++        num_episodes=int(data_cfg.get("num_episodes", 100)),
++        policy=data_cfg.get("policy", "heuristic"),
++        noise_scale=float(data_cfg.get("noise_scale", 0.25)),
++        seed=seed,
++    )
++
++    split_cfg = config["split"]
++    train, val, test = split_by_episode(
++        data,
++        train_ratio=float(split_cfg.get("train_ratio", 0.70)),
++        val_ratio=float(split_cfg.get("val_ratio", 0.15)),
++        seed=seed,
++    )
++
++    output_dir = ROOT / str(data_cfg.get("output_dir", "data/toy"))
++    save_transition_batch(output_dir / "train.npz", train)
++    save_transition_batch(output_dir / "val.npz", val)
++    save_transition_batch(output_dir / "test.npz", test)
++
++    def describe(name, split_data) -> None:
++        episodes = (
++            len(np.unique(split_data.episode_ids))
++            if split_data.episode_ids is not None
++            else -1
++        )
++        print(
++            f"{name:>5}: transitions={len(split_data):5d}, episodes={episodes:3d}, "
++            f"obs={split_data.obs.shape}, actions={split_data.actions.shape}"
++        )
++
++    print(f"Saved fixed offline dataset to: {output_dir}")
++    describe("train", train)
++    describe("val", val)
++    describe("test", test)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/evaluate_policy.py b/scripts/evaluate_policy.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b73d269264e49a34fbcac6018b0daf111742a011
+--- /dev/null
++++ b/scripts/evaluate_policy.py
+@@ -0,0 +1,190 @@
++from __future__ import annotations
++
++import argparse
++import sys
++from pathlib import Path
++
++import numpy as np
++import torch
++
++ROOT = Path(__file__).resolve().parents[1]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from envs import (
++    heuristic_policy,
++    infer_action_bounds,
++    make_env,
++    random_policy,
++    reset_env,
++    step_env,
++)
++from models.behavior_cloning import MLPBehaviorCloningPolicy
++from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
++from models.world_model import WorldModel
++from utils import load_config
++
++
++def load_mlp_policy(path: Path, device: torch.device) -> MLPBehaviorCloningPolicy:
++    if not path.exists():
++        raise FileNotFoundError(path)
++    payload = torch.load(path, map_location=device)
++    policy = MLPBehaviorCloningPolicy(
++        obs_dim=int(payload["obs_dim"]),
++        action_dim=int(payload["action_dim"]),
++        hidden_dim=int(payload["hidden_dim"]),
++        action_limit=float(payload["action_limit"]),
++    ).to(device)
++    policy.load_state_dict(payload["policy_state_dict"])
++    policy.eval()
++    return policy
++
++
++def load_world_model_for_diffusion(payload: dict, device: torch.device) -> WorldModel | None:
++    if payload.get("condition_type") != "latent":
++        return None
++    path = ROOT / str(payload.get("world_model_checkpoint", ""))
++    if not path.exists():
++        raise FileNotFoundError(f"Missing world-model checkpoint required by diffusion: {path}")
++    wm_payload = torch.load(path, map_location=device)
++    model = WorldModel(
++        obs_dim=int(wm_payload["obs_dim"]),
++        action_dim=int(wm_payload["action_dim"]),
++        latent_dim=int(wm_payload["latent_dim"]),
++        hidden_dim=int(wm_payload["hidden_dim"]),
++    ).to(device)
++    model.load_state_dict(wm_payload["model_state_dict"])
++    model.eval()
++    return model
++
++
++def load_diffusion_policy(
++    path: Path, device: torch.device
++) -> tuple[GaussianDiffusionPolicy, WorldModel | None]:
++    if not path.exists():
++        raise FileNotFoundError(path)
++    payload = torch.load(path, map_location=device)
++    config = payload["config"]
++    denoiser_cfg = config["denoiser"]
++    denoiser = ConditionalMLPDenoiser(
++        action_dim=int(payload["action_dim"]),
++        condition_dim=int(payload["condition_dim"]),
++        time_dim=int(denoiser_cfg.get("time_dim", 64)),
++        hidden_dim=int(denoiser_cfg.get("hidden_dim", 128)),
++    )
++    policy = GaussianDiffusionPolicy(
++        denoiser=denoiser,
++        action_dim=int(payload["action_dim"]),
++        num_steps=int(config["policy"].get("num_diffusion_steps", 16)),
++        action_limit=float(config["policy"].get("action_limit", 1.0)),
++    ).to(device)
++    policy.load_state_dict(payload["policy_state_dict"])
++    policy.eval()
++    return policy, load_world_model_for_diffusion(payload, device)
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--config", default=str(ROOT / "configs" / "diffusion_config.yaml"))
++    parser.add_argument("--episodes", type=int, default=50)
++    parser.add_argument("--seed", type=int, default=1000)
++    parser.add_argument("--mlp-checkpoint", default=str(ROOT / "checkpoints" / "mlp_bc.pt"))
++    parser.add_argument(
++        "--diffusion-checkpoint", default=str(ROOT / "checkpoints" / "diffusion_policy.pt")
++    )
++    parser.add_argument(
++        "--policies",
++        default="random,heuristic,mlp,diffusion",
++        help="Comma-separated subset of: random,heuristic,mlp,diffusion",
++    )
++    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
++    args = parser.parse_args()
++
++    config = load_config(args.config)
++    device = torch.device(args.device)
++    env_cfg = config["env"]
++    env = make_env(
++        env_cfg.get("id", "toy"),
++        horizon=int(env_cfg.get("horizon", 80)),
++        target=float(env_cfg.get("target", 1.0)),
++        action_limit=float(env_cfg.get("action_limit", 1.0)),
++        seed=args.seed,
++    )
++    action_low, action_high = infer_action_bounds(env)
++
++    requested = [x.strip() for x in args.policies.split(",") if x.strip()]
++    valid = {"random", "heuristic", "mlp", "diffusion"}
++    unknown = set(requested) - valid
++    if unknown:
++        raise ValueError(f"Unknown policies: {sorted(unknown)}")
++
++    mlp_policy = None
++    if "mlp" in requested:
++        mlp_path = Path(args.mlp_checkpoint)
++        if mlp_path.exists():
++            mlp_policy = load_mlp_policy(mlp_path, device)
++        else:
++            print(f"Skipping mlp: checkpoint not found: {mlp_path}")
++            requested.remove("mlp")
++
++    diffusion_policy = None
++    diffusion_world_model = None
++    if "diffusion" in requested:
++        diffusion_path = Path(args.diffusion_checkpoint)
++        if diffusion_path.exists():
++            diffusion_policy, diffusion_world_model = load_diffusion_policy(diffusion_path, device)
++        else:
++            print(f"Skipping diffusion: checkpoint not found: {diffusion_path}")
++            requested.remove("diffusion")
++
++    results: dict[str, list[float]] = {name: [] for name in requested}
++
++    for policy_name in requested:
++        for episode in range(args.episodes):
++            episode_seed = args.seed + episode
++            obs = reset_env(env, seed=episode_seed)
++            done = False
++            episode_return = 0.0
++            rng = np.random.default_rng(episode_seed)
++            torch.manual_seed(episode_seed)
++            if torch.cuda.is_available():
++                torch.cuda.manual_seed_all(episode_seed)
++
++            while not done:
++                if policy_name == "random":
++                    action = random_policy(action_low, action_high, rng)
++                elif policy_name == "heuristic":
++                    if not hasattr(env, "action_limit"):
++                        raise ValueError("Built-in heuristic is only valid for the toy environment.")
++                    action = heuristic_policy(obs, action_limit=float(env.action_limit))
++                elif policy_name == "mlp":
++                    obs_tensor = torch.as_tensor(obs[None], dtype=torch.float32, device=device)
++                    with torch.no_grad():
++                        action = mlp_policy(obs_tensor)[0].cpu().numpy()
++                elif policy_name == "diffusion":
++                    obs_tensor = torch.as_tensor(obs[None], dtype=torch.float32, device=device)
++                    with torch.no_grad():
++                        condition = (
++                            diffusion_world_model.encode(obs_tensor)
++                            if diffusion_world_model is not None
++                            else obs_tensor
++                        )
++                        action = diffusion_policy.sample(condition)[0].cpu().numpy()
++                else:  # pragma: no cover
++                    raise RuntimeError(policy_name)
++
++                obs, reward, done, _ = step_env(env, np.asarray(action, dtype=np.float32))
++                episode_return += reward
++
++            results[policy_name].append(episode_return)
++
++    print("\nPolicy comparison (same environment reset seeds):")
++    print(f"{'policy':<12} {'mean return':>14} {'std':>12} {'episodes':>10}")
++    print("-" * 52)
++    for name in requested:
++        values = np.asarray(results[name], dtype=np.float64)
++        print(f"{name:<12} {values.mean():>14.3f} {values.std():>12.3f} {len(values):>10d}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/evaluate_world_model.py b/scripts/evaluate_world_model.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..407288a8f759b16221b30465ab39e5a8d5d724d4
+--- /dev/null
++++ b/scripts/evaluate_world_model.py
+@@ -0,0 +1,153 @@
++from __future__ import annotations
++
++import argparse
++import csv
++import sys
++from pathlib import Path
++
++import numpy as np
++import torch
++import matplotlib.pyplot as plt
++
++ROOT = Path(__file__).resolve().parents[1]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from models.world_model import WorldModel
++from utils import load_transition_batch
++
++
++def load_model(path: Path, device: torch.device) -> WorldModel:
++    if not path.exists():
++        raise FileNotFoundError(f"Missing world-model checkpoint: {path}")
++    payload = torch.load(path, map_location=device)
++    model = WorldModel(
++        obs_dim=int(payload["obs_dim"]),
++        action_dim=int(payload["action_dim"]),
++        latent_dim=int(payload["latent_dim"]),
++        hidden_dim=int(payload["hidden_dim"]),
++    ).to(device)
++    model.load_state_dict(payload["model_state_dict"])
++    model.eval()
++    return model
++
++
++@torch.no_grad()
++def one_step_metrics(model: WorldModel, data, device: torch.device) -> tuple[float, float]:
++    obs = torch.as_tensor(data.obs, dtype=torch.float32, device=device)
++    actions = torch.as_tensor(data.actions, dtype=torch.float32, device=device)
++    rewards = torch.as_tensor(data.rewards, dtype=torch.float32, device=device)
++    next_obs = torch.as_tensor(data.next_obs, dtype=torch.float32, device=device)
++
++    output = model(obs, actions)
++    obs_mse = torch.mean((output.next_obs - next_obs) ** 2).item()
++    reward_mse = torch.mean((output.reward - rewards) ** 2).item()
++    return float(obs_mse), float(reward_mse)
++
++
++@torch.no_grad()
++def rollout_errors(
++    model: WorldModel,
++    data,
++    horizons: list[int],
++    device: torch.device,
++) -> dict[int, float]:
++    if data.episode_ids is None:
++        raise ValueError("Test dataset must contain episode_ids for rollout evaluation.")
++
++    requested = sorted(set(horizons))
++    errors: dict[int, list[float]] = {h: [] for h in requested}
++
++    for episode_id in np.unique(data.episode_ids):
++        indices = np.flatnonzero(data.episode_ids == episode_id)
++        if len(indices) == 0:
++            continue
++
++        episode_obs = data.obs[indices]
++        episode_actions = data.actions[indices]
++        episode_next_obs = data.next_obs[indices]
++
++        max_h = max(requested)
++        for start in range(len(indices)):
++            available = len(indices) - start
++            if available < 1:
++                continue
++
++            initial_obs = torch.as_tensor(
++                episode_obs[start : start + 1], dtype=torch.float32, device=device
++            )
++            latent = model.encode(initial_obs)
++
++            rollout_limit = min(max_h, available)
++            for step in range(1, rollout_limit + 1):
++                action = torch.as_tensor(
++                    episode_actions[start + step - 1 : start + step],
++                    dtype=torch.float32,
++                    device=device,
++                )
++                latent, _, predicted_obs = model.imagine_step(latent, action)
++
++                if step in errors:
++                    target_obs = torch.as_tensor(
++                        episode_next_obs[start + step - 1 : start + step],
++                        dtype=torch.float32,
++                        device=device,
++                    )
++                    mse = torch.mean((predicted_obs - target_obs) ** 2).item()
++                    errors[step].append(float(mse))
++
++    return {
++        h: float(np.mean(values)) if values else float("nan")
++        for h, values in errors.items()
++    }
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--checkpoint", default=str(ROOT / "checkpoints" / "world_model.pt"))
++    parser.add_argument("--dataset", default=str(ROOT / "data" / "toy" / "test.npz"))
++    parser.add_argument("--horizons", default="1,5,10,20,40")
++    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
++    args = parser.parse_args()
++
++    device = torch.device(args.device)
++    model = load_model(Path(args.checkpoint), device)
++    data = load_transition_batch(Path(args.dataset))
++    horizons = [int(x.strip()) for x in args.horizons.split(",") if x.strip()]
++
++    obs_mse, reward_mse = one_step_metrics(model, data, device)
++    horizon_errors = rollout_errors(model, data, horizons, device)
++
++    print(f"test one-step next_obs MSE: {obs_mse:.8f}")
++    print(f"test one-step reward MSE:   {reward_mse:.8f}")
++    print("open-loop rollout error:")
++    for horizon in horizons:
++        print(f"  {horizon:>2d}-step MSE: {horizon_errors[horizon]:.8f}")
++
++    run_dir = ROOT / "runs"
++    run_dir.mkdir(parents=True, exist_ok=True)
++    csv_path = run_dir / "world_model_rollout.csv"
++    with csv_path.open("w", newline="", encoding="utf-8") as f:
++        writer = csv.writer(f)
++        writer.writerow(["horizon", "obs_mse"])
++        for horizon in horizons:
++            writer.writerow([horizon, horizon_errors[horizon]])
++
++    fig = plt.figure(figsize=(7, 4.5))
++    ax = fig.add_subplot(111)
++    ax.plot(horizons, [horizon_errors[h] for h in horizons], marker="o")
++    ax.set_xlabel("Rollout horizon")
++    ax.set_ylabel("Observation MSE")
++    ax.set_title("World-model open-loop rollout error")
++    ax.grid(True, alpha=0.3)
++    fig.tight_layout()
++    figure_path = run_dir / "world_model_rollout.png"
++    fig.savefig(figure_path, dpi=160)
++    plt.close(fig)
++
++    print(f"Saved metrics: {csv_path}")
++    print(f"Saved figure:  {figure_path}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/train_mlp_bc.py b/scripts/train_mlp_bc.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d0c397f8b9d1bc564e955373713b6ca55db4b97
+--- /dev/null
++++ b/scripts/train_mlp_bc.py
+@@ -0,0 +1,131 @@
++from __future__ import annotations
++
++import argparse
++import random
++import sys
++from pathlib import Path
++
++import numpy as np
++import torch
++from torch import optim
++
++ROOT = Path(__file__).resolve().parents[1]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from models.behavior_cloning import MLPBehaviorCloningPolicy
++from utils import ExperimentLogger, load_config, load_transition_batch
++
++
++def set_seed(seed: int) -> None:
++    random.seed(seed)
++    np.random.seed(seed)
++    torch.manual_seed(seed)
++    if torch.cuda.is_available():
++        torch.cuda.manual_seed_all(seed)
++
++
++@torch.no_grad()
++def evaluate_loss(policy, data, batch_size: int, device: torch.device) -> float:
++    policy.eval()
++    total = 0.0
++    count = 0
++    for start in range(0, len(data), batch_size):
++        end = min(start + batch_size, len(data))
++        obs = torch.as_tensor(data.obs[start:end], dtype=torch.float32, device=device)
++        actions = torch.as_tensor(data.actions[start:end], dtype=torch.float32, device=device)
++        loss = policy.training_loss(obs, actions)
++        n = end - start
++        total += float(loss.item()) * n
++        count += n
++    policy.train()
++    return total / count
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--config", default=str(ROOT / "configs" / "mlp_bc_config.yaml"))
++    parser.add_argument("--steps", type=int, default=None)
++    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
++    args = parser.parse_args()
++
++    config = load_config(args.config)
++    seed = int(config.get("seed", 2))
++    set_seed(seed)
++    rng = np.random.default_rng(seed)
++    device = torch.device(args.device)
++
++    dataset_dir = ROOT / str(config["data"].get("dataset_dir", "data/toy"))
++    train_data = load_transition_batch(dataset_dir / "train.npz")
++    val_data = load_transition_batch(dataset_dir / "val.npz")
++
++    obs_dim = int(train_data.obs.shape[-1])
++    action_dim = int(train_data.actions.shape[-1])
++    model_cfg = config["model"]
++    policy = MLPBehaviorCloningPolicy(
++        obs_dim=obs_dim,
++        action_dim=action_dim,
++        hidden_dim=int(model_cfg.get("hidden_dim", 128)),
++        action_limit=float(model_cfg.get("action_limit", 1.0)),
++    ).to(device)
++
++    train_cfg = config["training"]
++    steps = int(args.steps or train_cfg.get("steps", 3000))
++    batch_size = int(train_cfg.get("batch_size", 128))
++    eval_every = int(train_cfg.get("eval_every", 100))
++    eval_batch_size = int(train_cfg.get("eval_batch_size", 512))
++    optimizer = optim.Adam(policy.parameters(), lr=float(train_cfg.get("learning_rate", 1e-3)))
++    logger = ExperimentLogger(ROOT / "runs", "mlp_bc")
++
++    checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
++    checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "mlp_bc.pt"))
++    best_val_loss = float("inf")
++
++    print(
++        f"Loaded fixed dataset: train={len(train_data)}, val={len(val_data)}, "
++        f"obs_dim={obs_dim}, action_dim={action_dim}, device={device}"
++    )
++
++    for step in range(1, steps + 1):
++        indices = rng.integers(0, len(train_data), size=batch_size)
++        obs = torch.as_tensor(train_data.obs[indices], dtype=torch.float32, device=device)
++        actions = torch.as_tensor(train_data.actions[indices], dtype=torch.float32, device=device)
++
++        loss = policy.training_loss(obs, actions)
++        optimizer.zero_grad(set_to_none=True)
++        loss.backward()
++        optimizer.step()
++
++        should_log = step == 1 or step % int(train_cfg.get("log_every", 50)) == 0
++        should_eval = step == 1 or step % eval_every == 0 or step == steps
++        metrics = {"train_bc_loss": float(loss.item())}
++
++        if should_eval:
++            val_loss = evaluate_loss(policy, val_data, eval_batch_size, device)
++            metrics["val_bc_loss"] = val_loss
++            if val_loss < best_val_loss:
++                best_val_loss = val_loss
++                checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
++                torch.save(
++                    {
++                        "policy_state_dict": policy.state_dict(),
++                        "config": config,
++                        "obs_dim": obs_dim,
++                        "action_dim": action_dim,
++                        "hidden_dim": policy.hidden_dim,
++                        "action_limit": policy.action_limit,
++                        "step": step,
++                        "val_loss": val_loss,
++                    },
++                    checkpoint_path,
++                )
++                print(f"Saved new best checkpoint: {checkpoint_path} (val_loss={val_loss:.6f})")
++
++        if should_log or should_eval:
++            logger.log(step, metrics)
++
++    print(f"Training finished. Best validation BC loss: {best_val_loss:.6f}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/train_policy.py b/scripts/train_policy.py
+index 43ba97fbba386d972e44c37fbdacf8f4dbb0528a..6dcc8e3189367d5f834945c0281dafe58f018f42 100644
+--- a/scripts/train_policy.py
++++ b/scripts/train_policy.py
+@@ -13,10 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
+ if str(ROOT) not in sys.path:
+     sys.path.insert(0, str(ROOT))
+ 
+-from envs import collect_transitions, make_env
+ from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
+ from models.world_model import WorldModel
+-from utils import ExperimentLogger, load_config
++from utils import ExperimentLogger, load_config, load_transition_batch
+ 
+ 
+ def set_seed(seed: int) -> None:
+@@ -27,14 +26,12 @@ def set_seed(seed: int) -> None:
+         torch.cuda.manual_seed_all(seed)
+ 
+ 
+-def sample_indices(size: int, batch_size: int) -> np.ndarray:
+-    return np.random.randint(0, size, size=batch_size)
+-
+-
+-def load_world_model(path: Path, device: torch.device) -> WorldModel | None:
++def load_world_model(path: Path, device: torch.device) -> WorldModel:
+     if not path.exists():
+-        print(f"World model checkpoint not found, using raw observations: {path}")
+-        return None
++        raise FileNotFoundError(
++            f"World model checkpoint not found: {path}. "
++            "Train it first or set policy.condition_type: obs."
++        )
+     payload = torch.load(path, map_location=device)
+     model = WorldModel(
+         obs_dim=int(payload["obs_dim"]),
+@@ -44,9 +41,73 @@ def load_world_model(path: Path, device: torch.device) -> WorldModel | None:
+     ).to(device)
+     model.load_state_dict(payload["model_state_dict"])
+     model.eval()
++    for parameter in model.parameters():
++        parameter.requires_grad_(False)
+     return model
+ 
+ 
++def build_condition(
++    obs: torch.Tensor,
++    world_model: WorldModel | None,
++) -> torch.Tensor:
++    if world_model is None:
++        return obs
++    with torch.no_grad():
++        return world_model.encode(obs)
++
++
++@torch.no_grad()
++def evaluate_diffusion_loss(
++    policy: GaussianDiffusionPolicy,
++    world_model: WorldModel | None,
++    data,
++    batch_size: int,
++    device: torch.device,
++) -> float:
++    policy.eval()
++    total = 0.0
++    count = 0
++    for start in range(0, len(data), batch_size):
++        end = min(start + batch_size, len(data))
++        obs = torch.as_tensor(data.obs[start:end], dtype=torch.float32, device=device)
++        actions = torch.as_tensor(data.actions[start:end], dtype=torch.float32, device=device)
++        condition = build_condition(obs, world_model)
++        loss = policy.training_loss(condition, actions)
++        n = end - start
++        total += float(loss.item()) * n
++        count += n
++    policy.train()
++    return total / count
++
++
++def save_checkpoint(
++    policy: GaussianDiffusionPolicy,
++    config: dict,
++    path: Path,
++    condition_type: str,
++    obs_dim: int,
++    condition_dim: int,
++    action_dim: int,
++    step: int,
++    val_loss: float,
++) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    torch.save(
++        {
++            "policy_state_dict": policy.state_dict(),
++            "config": config,
++            "condition_type": condition_type,
++            "obs_dim": obs_dim,
++            "condition_dim": condition_dim,
++            "action_dim": action_dim,
++            "world_model_checkpoint": str(config["world_model"].get("checkpoint", "")),
++            "step": step,
++            "val_loss": val_loss,
++        },
++        path,
++    )
++
++
+ def main() -> None:
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--config", default=str(ROOT / "configs" / "diffusion_config.yaml"))
+@@ -57,37 +118,27 @@ def main() -> None:
+     config = load_config(args.config)
+     seed = int(config.get("seed", 1))
+     set_seed(seed)
++    rng = np.random.default_rng(seed)
+     device = torch.device(args.device)
+ 
+-    env_cfg = config["env"]
+-    env = make_env(
+-        env_cfg.get("id", "toy"),
+-        horizon=int(env_cfg.get("horizon", 80)),
+-        target=float(env_cfg.get("target", 1.0)),
+-        action_limit=float(env_cfg.get("action_limit", 1.0)),
+-        seed=seed,
+-    )
+-    data_cfg = config["data"]
+-    data = collect_transitions(
+-        env,
+-        num_episodes=int(data_cfg.get("num_episodes", 64)),
+-        policy=data_cfg.get("policy", "heuristic"),
+-        noise_scale=float(data_cfg.get("noise_scale", 0.2)),
+-        seed=seed,
+-    )
++    dataset_dir = ROOT / str(config["data"].get("dataset_dir", "data/toy"))
++    train_data = load_transition_batch(dataset_dir / "train.npz")
++    val_data = load_transition_batch(dataset_dir / "val.npz")
+ 
+-    condition_type = config["policy"].get("condition_type", "obs")
+-    world_model = None
++    obs_dim = int(train_data.obs.shape[-1])
++    action_dim = int(train_data.actions.shape[-1])
++    condition_type = str(config["policy"].get("condition_type", "obs"))
++
++    world_model: WorldModel | None = None
+     if condition_type == "latent":
+-        world_model_path = ROOT / str(config["world_model"].get("checkpoint", "checkpoints/world_model.pt"))
++        world_model_path = ROOT / str(
++            config["world_model"].get("checkpoint", "checkpoints/world_model.pt")
++        )
+         world_model = load_world_model(world_model_path, device)
+-        if world_model is None:
+-            condition_type = "obs"
++        if world_model.obs_dim != obs_dim or world_model.action_dim != action_dim:
++            raise ValueError("World-model dimensions do not match the fixed offline dataset.")
+ 
+-    obs_dim = int(data.obs.shape[-1])
+-    action_dim = int(data.actions.shape[-1])
+     condition_dim = world_model.latent_dim if world_model is not None else obs_dim
+-
+     denoiser_cfg = config["denoiser"]
+     denoiser = ConditionalMLPDenoiser(
+         action_dim=action_dim,
+@@ -103,51 +154,62 @@ def main() -> None:
+     ).to(device)
+ 
+     train_cfg = config["training"]
+-    steps = int(args.steps or train_cfg.get("steps", 1000))
++    steps = int(args.steps or train_cfg.get("steps", 5000))
++    batch_size = int(train_cfg.get("batch_size", 128))
++    eval_every = int(train_cfg.get("eval_every", 100))
++    eval_batch_size = int(train_cfg.get("eval_batch_size", 512))
+     optimizer = optim.Adam(policy.parameters(), lr=float(train_cfg.get("learning_rate", 1e-3)))
+     logger = ExperimentLogger(ROOT / "runs", "diffusion_policy")
+ 
+-    obs_tensor = torch.as_tensor(data.obs, device=device)
+-    action_tensor = torch.as_tensor(data.actions, device=device)
++    checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
++    checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "diffusion_policy.pt"))
++    best_val_loss = float("inf")
++
+     print(
+-        f"Collected {len(data)} transitions. condition={condition_type}, "
+-        f"condition_dim={condition_dim}, action_dim={action_dim}"
++        f"Loaded fixed dataset: train={len(train_data)}, val={len(val_data)}, "
++        f"condition={condition_type}, condition_dim={condition_dim}, action_dim={action_dim}, device={device}"
+     )
+ 
++    policy.train()
+     for step in range(1, steps + 1):
+-        idx = sample_indices(len(data), int(train_cfg.get("batch_size", 128)))
+-        obs = obs_tensor[idx]
+-        action = action_tensor[idx]
+-        if world_model is not None:
+-            with torch.no_grad():
+-                condition = world_model.encode(obs)
+-        else:
+-            condition = obs
+-
+-        loss = policy.training_loss(condition, action)
++        indices = rng.integers(0, len(train_data), size=batch_size)
++        obs = torch.as_tensor(train_data.obs[indices], dtype=torch.float32, device=device)
++        actions = torch.as_tensor(train_data.actions[indices], dtype=torch.float32, device=device)
++        condition = build_condition(obs, world_model)
++
++        loss = policy.training_loss(condition, actions)
+         optimizer.zero_grad(set_to_none=True)
+         loss.backward()
+         optimizer.step()
+ 
+-        if step == 1 or step % int(train_cfg.get("log_every", 50)) == 0:
+-            logger.log(step, {"diffusion_loss": float(loss.item())})
+-
+-    checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
+-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+-    checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "diffusion_policy.pt"))
+-    torch.save(
+-        {
+-            "policy_state_dict": policy.state_dict(),
+-            "config": config,
+-            "condition_type": condition_type,
+-            "obs_dim": obs_dim,
+-            "condition_dim": condition_dim,
+-            "action_dim": action_dim,
+-            "world_model_checkpoint": str(config["world_model"].get("checkpoint", "")),
+-        },
+-        checkpoint_path,
+-    )
+-    print(f"Saved diffusion policy checkpoint: {checkpoint_path}")
++        should_log = step == 1 or step % int(train_cfg.get("log_every", 50)) == 0
++        should_eval = step == 1 or step % eval_every == 0 or step == steps
++        metrics = {"train_diffusion_loss": float(loss.item())}
++
++        if should_eval:
++            val_loss = evaluate_diffusion_loss(
++                policy, world_model, val_data, eval_batch_size, device
++            )
++            metrics["val_diffusion_loss"] = val_loss
++            if val_loss < best_val_loss:
++                best_val_loss = val_loss
++                save_checkpoint(
++                    policy,
++                    config,
++                    checkpoint_path,
++                    condition_type,
++                    obs_dim,
++                    condition_dim,
++                    action_dim,
++                    step,
++                    val_loss,
++                )
++                print(f"Saved new best checkpoint: {checkpoint_path} (val_loss={val_loss:.6f})")
++
++        if should_log or should_eval:
++            logger.log(step, metrics)
++
++    print(f"Training finished. Best validation diffusion loss: {best_val_loss:.6f}")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/scripts/train_world_model.py b/scripts/train_world_model.py
+index 21b4f1029224936b65678e0cfbff74851b5112fc..5f66bb2a422cec4431ec331c3e11b4fc88683f06 100644
+--- a/scripts/train_world_model.py
++++ b/scripts/train_world_model.py
+@@ -13,9 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
+ if str(ROOT) not in sys.path:
+     sys.path.insert(0, str(ROOT))
+ 
+-from envs import collect_transitions, make_env
+ from models.world_model import WorldModel, world_model_loss
+-from utils import ExperimentLogger, load_config
++from utils import ExperimentLogger, load_config, load_transition_batch
+ 
+ 
+ def set_seed(seed: int) -> None:
+@@ -26,17 +25,52 @@ def set_seed(seed: int) -> None:
+         torch.cuda.manual_seed_all(seed)
+ 
+ 
+-def sample_batch(data, batch_size: int, device: torch.device) -> dict[str, torch.Tensor]:
+-    indices = np.random.randint(0, len(data), size=batch_size)
++def make_batch(data, indices: np.ndarray, device: torch.device) -> dict[str, torch.Tensor]:
+     return {
+-        "obs": torch.as_tensor(data.obs[indices], device=device),
+-        "actions": torch.as_tensor(data.actions[indices], device=device),
+-        "rewards": torch.as_tensor(data.rewards[indices], device=device),
+-        "next_obs": torch.as_tensor(data.next_obs[indices], device=device),
+-        "dones": torch.as_tensor(data.dones[indices], device=device),
++        "obs": torch.as_tensor(data.obs[indices], dtype=torch.float32, device=device),
++        "actions": torch.as_tensor(data.actions[indices], dtype=torch.float32, device=device),
++        "rewards": torch.as_tensor(data.rewards[indices], dtype=torch.float32, device=device),
++        "next_obs": torch.as_tensor(data.next_obs[indices], dtype=torch.float32, device=device),
++        "dones": torch.as_tensor(data.dones[indices], dtype=torch.float32, device=device),
+     }
+ 
+ 
++@torch.no_grad()
++def evaluate_model(model: WorldModel, data, batch_size: int, device: torch.device) -> dict[str, float]:
++    model.eval()
++    totals: dict[str, float] = {}
++    count = 0
++
++    for start in range(0, len(data), batch_size):
++        indices = np.arange(start, min(start + batch_size, len(data)))
++        batch = make_batch(data, indices, device)
++        _, metrics = world_model_loss(model, batch)
++        n = len(indices)
++        for key, value in metrics.items():
++            totals[key] = totals.get(key, 0.0) + float(value.item()) * n
++        count += n
++
++    model.train()
++    return {f"val_{key}": value / count for key, value in totals.items()}
++
++
++def save_checkpoint(model: WorldModel, config: dict, path: Path, step: int, val_loss: float) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    torch.save(
++        {
++            "model_state_dict": model.state_dict(),
++            "config": config,
++            "obs_dim": model.obs_dim,
++            "action_dim": model.action_dim,
++            "latent_dim": model.latent_dim,
++            "hidden_dim": model.hidden_dim,
++            "step": step,
++            "val_loss": val_loss,
++        },
++        path,
++    )
++
++
+ def main() -> None:
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--config", default=str(ROOT / "configs" / "world_model_config.yaml"))
+@@ -47,27 +81,15 @@ def main() -> None:
+     config = load_config(args.config)
+     seed = int(config.get("seed", 0))
+     set_seed(seed)
++    rng = np.random.default_rng(seed)
++    device = torch.device(args.device)
+ 
+-    env_cfg = config["env"]
+-    env = make_env(
+-        env_cfg.get("id", "toy"),
+-        horizon=int(env_cfg.get("horizon", 80)),
+-        target=float(env_cfg.get("target", 1.0)),
+-        action_limit=float(env_cfg.get("action_limit", 1.0)),
+-        seed=seed,
+-    )
+-    data_cfg = config["data"]
+-    data = collect_transitions(
+-        env,
+-        num_episodes=int(data_cfg.get("num_episodes", 64)),
+-        policy=data_cfg.get("policy", "heuristic"),
+-        noise_scale=float(data_cfg.get("noise_scale", 0.25)),
+-        seed=seed,
+-    )
++    dataset_dir = ROOT / str(config["data"].get("dataset_dir", "data/toy"))
++    train_data = load_transition_batch(dataset_dir / "train.npz")
++    val_data = load_transition_batch(dataset_dir / "val.npz")
+ 
+-    device = torch.device(args.device)
+-    obs_dim = int(data.obs.shape[-1])
+-    action_dim = int(data.actions.shape[-1])
++    obs_dim = int(train_data.obs.shape[-1])
++    action_dim = int(train_data.actions.shape[-1])
+     model_cfg = config["model"]
+     model = WorldModel(
+         obs_dim=obs_dim,
+@@ -77,36 +99,48 @@ def main() -> None:
+     ).to(device)
+ 
+     train_cfg = config["training"]
+-    steps = int(args.steps or train_cfg.get("steps", 1000))
++    steps = int(args.steps or train_cfg.get("steps", 3000))
++    batch_size = int(train_cfg.get("batch_size", 128))
++    eval_every = int(train_cfg.get("eval_every", 100))
++    eval_batch_size = int(train_cfg.get("eval_batch_size", 512))
+     optimizer = optim.Adam(model.parameters(), lr=float(train_cfg.get("learning_rate", 1e-3)))
+     logger = ExperimentLogger(ROOT / "runs", "world_model")
+ 
+-    print(f"Collected {len(data)} transitions. obs_dim={obs_dim}, action_dim={action_dim}")
++    checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
++    checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "world_model.pt"))
++    best_val_loss = float("inf")
++
++    print(
++        f"Loaded fixed dataset: train={len(train_data)}, val={len(val_data)}, "
++        f"obs_dim={obs_dim}, action_dim={action_dim}, device={device}"
++    )
++
+     for step in range(1, steps + 1):
+-        batch = sample_batch(data, int(train_cfg.get("batch_size", 128)), device)
++        indices = rng.integers(0, len(train_data), size=batch_size)
++        batch = make_batch(train_data, indices, device)
+         loss, metrics = world_model_loss(model, batch)
++
+         optimizer.zero_grad(set_to_none=True)
+         loss.backward()
+         optimizer.step()
+ 
+-        if step == 1 or step % int(train_cfg.get("log_every", 50)) == 0:
+-            logger.log(step, {k: float(v.item()) for k, v in metrics.items()})
++        should_log = step == 1 or step % int(train_cfg.get("log_every", 50)) == 0
++        should_eval = step == 1 or step % eval_every == 0 or step == steps
+ 
+-    checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
+-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+-    checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "world_model.pt"))
+-    torch.save(
+-        {
+-            "model_state_dict": model.state_dict(),
+-            "config": config,
+-            "obs_dim": obs_dim,
+-            "action_dim": action_dim,
+-            "latent_dim": model.latent_dim,
+-            "hidden_dim": model.hidden_dim,
+-        },
+-        checkpoint_path,
+-    )
+-    print(f"Saved world model checkpoint: {checkpoint_path}")
++        log_metrics = {f"train_{k}": float(v.item()) for k, v in metrics.items()}
++        if should_eval:
++            val_metrics = evaluate_model(model, val_data, eval_batch_size, device)
++            log_metrics.update(val_metrics)
++            val_loss = val_metrics["val_loss"]
++            if val_loss < best_val_loss:
++                best_val_loss = val_loss
++                save_checkpoint(model, config, checkpoint_path, step, val_loss)
++                print(f"Saved new best checkpoint: {checkpoint_path} (val_loss={val_loss:.6f})")
++
++        if should_log or should_eval:
++            logger.log(step, log_metrics)
++
++    print(f"Training finished. Best validation loss: {best_val_loss:.6f}")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/utils/__init__.py b/utils/__init__.py
+index 3a3da7a44419555d9f57aaa7e7539d9a25457955..9ac866a80b326ad70dafd0e0c7d2540648274f1a 100644
+--- a/utils/__init__.py
++++ b/utils/__init__.py
+@@ -1,5 +1,15 @@
+ from .config import load_config
++from .dataset import load_transition_batch, sample_batch, save_transition_batch, split_by_episode
+ from .logger import ExperimentLogger
+ from .normalization import Normalizer, RunningMeanStd
+ 
+-__all__ = ["ExperimentLogger", "Normalizer", "RunningMeanStd", "load_config"]
++__all__ = [
++    "ExperimentLogger",
++    "Normalizer",
++    "RunningMeanStd",
++    "load_config",
++    "load_transition_batch",
++    "sample_batch",
++    "save_transition_batch",
++    "split_by_episode",
++]
+diff --git a/utils/dataset.py b/utils/dataset.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f31e4f2e7ef45fbd91144f284833ec1afac8316
+--- /dev/null
++++ b/utils/dataset.py
+@@ -0,0 +1,110 @@
++from __future__ import annotations
++
++from pathlib import Path
++
++import numpy as np
++
++from envs.wrapper import TransitionBatch
++
++
++def save_transition_batch(path: str | Path, data: TransitionBatch) -> None:
++    path = Path(path)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    payload = {
++        "obs": data.obs.astype(np.float32),
++        "actions": data.actions.astype(np.float32),
++        "rewards": data.rewards.astype(np.float32),
++        "next_obs": data.next_obs.astype(np.float32),
++        "dones": data.dones.astype(np.float32),
++    }
++    if data.episode_ids is not None:
++        payload["episode_ids"] = data.episode_ids.astype(np.int64)
++    np.savez_compressed(path, **payload)
++
++
++def load_transition_batch(path: str | Path) -> TransitionBatch:
++    path = Path(path)
++    if not path.exists():
++        raise FileNotFoundError(
++            f"Dataset not found: {path}. Run scripts/collect_dataset.py first."
++        )
++
++    with np.load(path) as data:
++        episode_ids = data["episode_ids"].astype(np.int64) if "episode_ids" in data else None
++        return TransitionBatch(
++            obs=data["obs"].astype(np.float32),
++            actions=data["actions"].astype(np.float32),
++            rewards=data["rewards"].astype(np.float32),
++            next_obs=data["next_obs"].astype(np.float32),
++            dones=data["dones"].astype(np.float32),
++            episode_ids=episode_ids,
++        )
++
++
++def _subset(data: TransitionBatch, mask: np.ndarray) -> TransitionBatch:
++    return TransitionBatch(
++        obs=data.obs[mask],
++        actions=data.actions[mask],
++        rewards=data.rewards[mask],
++        next_obs=data.next_obs[mask],
++        dones=data.dones[mask],
++        episode_ids=data.episode_ids[mask] if data.episode_ids is not None else None,
++    )
++
++
++def split_by_episode(
++    data: TransitionBatch,
++    train_ratio: float = 0.70,
++    val_ratio: float = 0.15,
++    seed: int = 0,
++) -> tuple[TransitionBatch, TransitionBatch, TransitionBatch]:
++    """Split complete episodes, preventing transition leakage across splits."""
++
++    if data.episode_ids is None:
++        raise ValueError("episode_ids are required for trajectory-level splitting.")
++    if not (0.0 < train_ratio < 1.0 and 0.0 <= val_ratio < 1.0):
++        raise ValueError("Invalid train_ratio/val_ratio.")
++    if train_ratio + val_ratio >= 1.0:
++        raise ValueError("train_ratio + val_ratio must be < 1.0.")
++
++    episodes = np.unique(data.episode_ids)
++    if len(episodes) < 3:
++        raise ValueError("At least 3 episodes are required for train/val/test splitting.")
++
++    rng = np.random.default_rng(seed)
++    shuffled = episodes.copy()
++    rng.shuffle(shuffled)
++
++    n_total = len(shuffled)
++    n_train = max(1, int(round(n_total * train_ratio)))
++    n_val = max(1, int(round(n_total * val_ratio)))
++    if n_train + n_val >= n_total:
++        n_val = max(1, n_total - n_train - 1)
++    n_test = n_total - n_train - n_val
++    if n_test < 1:
++        n_train = max(1, n_train - 1)
++        n_test = n_total - n_train - n_val
++
++    train_eps = shuffled[:n_train]
++    val_eps = shuffled[n_train : n_train + n_val]
++    test_eps = shuffled[n_train + n_val :]
++
++    train = _subset(data, np.isin(data.episode_ids, train_eps))
++    val = _subset(data, np.isin(data.episode_ids, val_eps))
++    test = _subset(data, np.isin(data.episode_ids, test_eps))
++    return train, val, test
++
++
++def sample_batch(
++    data: TransitionBatch,
++    batch_size: int,
++    rng: np.random.Generator,
++) -> dict[str, np.ndarray]:
++    indices = rng.integers(0, len(data), size=batch_size)
++    return {
++        "obs": data.obs[indices],
++        "actions": data.actions[indices],
++        "rewards": data.rewards[indices],
++        "next_obs": data.next_obs[indices],
++        "dones": data.dones[indices],
++    }
