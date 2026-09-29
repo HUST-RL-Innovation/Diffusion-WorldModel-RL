@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from envs import infer_env_spec, make_env_from_config
 from models.behavior_cloning import MLPBehaviorCloningPolicy
 from utils import ExperimentLogger, load_config, load_transition_batch
 
@@ -59,14 +60,25 @@ def main() -> None:
     train_data = load_transition_batch(dataset_dir / "train.npz")
     val_data = load_transition_batch(dataset_dir / "val.npz")
 
+    env = make_env_from_config(config["env"], seed=seed)
+    try:
+        spec = infer_env_spec(env)
+    finally:
+        if hasattr(env, "close"):
+            env.close()
+
     obs_dim = int(train_data.obs.shape[-1])
     action_dim = int(train_data.actions.shape[-1])
+    if obs_dim != spec.obs_dim or action_dim != spec.action_dim:
+        raise ValueError("Dataset dimensions do not match configured environment.")
+
     model_cfg = config["model"]
     policy = MLPBehaviorCloningPolicy(
         obs_dim=obs_dim,
         action_dim=action_dim,
         hidden_dim=int(model_cfg.get("hidden_dim", 128)),
-        action_limit=float(model_cfg.get("action_limit", 1.0)),
+        action_low=spec.action_low,
+        action_high=spec.action_high,
     ).to(device)
 
     train_cfg = config["training"]
@@ -83,7 +95,9 @@ def main() -> None:
 
     print(
         f"Loaded fixed dataset: train={len(train_data)}, val={len(val_data)}, "
-        f"obs_dim={obs_dim}, action_dim={action_dim}, device={device}"
+        f"obs_dim={obs_dim}, action_dim={action_dim}, "
+        f"action_low={spec.action_low.tolist()}, action_high={spec.action_high.tolist()}, "
+        f"device={device}"
     )
 
     for step in range(1, steps + 1):
@@ -113,7 +127,8 @@ def main() -> None:
                         "obs_dim": obs_dim,
                         "action_dim": action_dim,
                         "hidden_dim": policy.hidden_dim,
-                        "action_limit": policy.action_limit,
+                        "action_low": spec.action_low,
+                        "action_high": spec.action_high,
                         "step": step,
                         "val_loss": val_loss,
                     },

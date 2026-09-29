@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Mapping
 
 import numpy as np
 
@@ -76,6 +76,9 @@ class ToyContinuousEnv:
         }
         return self._obs(), float(reward), bool(terminated), bool(truncated), info
 
+    def close(self) -> None:
+        return None
+
     def _obs(self) -> np.ndarray:
         return np.asarray(
             [self.position, self.velocity, self.config.target], dtype=np.float32
@@ -83,22 +86,51 @@ class ToyContinuousEnv:
 
 
 def make_env(env_id: str = "toy", **kwargs: Any) -> Any:
-    """Create an environment.
+    """Create either the built-in toy task or a Gymnasium environment.
 
-    The project starts with `toy` to avoid heavyweight dependencies. For later
-    experiments, pass a Gymnasium id such as `Pendulum-v1` after installing it.
+    `horizon` is mapped to Gymnasium's `max_episode_steps`; toy-only arguments are
+    never forwarded to Gymnasium. This prevents silent semantic mix-ups such as
+    treating Pendulum observations as [position, velocity, target].
     """
 
-    if env_id.lower() in {"toy", "toycontinuous-v0"}:
-        return ToyContinuousEnv(ToyEnvConfig(**kwargs))
+    normalized = env_id.lower()
+    if normalized in {"toy", "toycontinuous-v0"}:
+        allowed = {"target", "horizon", "dt", "action_limit", "process_noise", "seed"}
+        toy_kwargs = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
+        return ToyContinuousEnv(ToyEnvConfig(**toy_kwargs))
 
     try:
         import gymnasium as gym
-    except ImportError as exc:  # pragma: no cover - optional dependency
+    except ImportError as exc:  # pragma: no cover - depends on local setup
         raise RuntimeError(
-            "Gymnasium is not installed. Use env id 'toy' or install gymnasium."
+            "Gymnasium is required for non-toy environments. "
+            "Run: pip install 'gymnasium[classic-control]>=0.29,<2.0'"
         ) from exc
 
-    toy_only = {"target", "horizon", "dt", "action_limit", "process_noise", "seed"}
-    gym_kwargs = {k: v for k, v in kwargs.items() if k not in toy_only}
-    return gym.make(env_id, **gym_kwargs)
+    horizon = kwargs.pop("horizon", None)
+    seed = kwargs.pop("seed", None)
+    toy_only = {"target", "dt", "action_limit", "process_noise"}
+    gym_kwargs = {
+        key: value
+        for key, value in kwargs.items()
+        if key not in toy_only and value is not None
+    }
+    if horizon is not None:
+        gym_kwargs["max_episode_steps"] = int(horizon)
+
+    env = gym.make(env_id, **gym_kwargs)
+    if seed is not None:
+        env.reset(seed=int(seed))
+        if hasattr(env.action_space, "seed"):
+            env.action_space.seed(int(seed))
+    return env
+
+
+def make_env_from_config(config: Mapping[str, Any], seed: int | None = None) -> Any:
+    """Create an environment from an `env:` YAML mapping."""
+
+    env_cfg = dict(config)
+    env_id = str(env_cfg.pop("id", "toy"))
+    if seed is not None:
+        env_cfg["seed"] = int(seed)
+    return make_env(env_id, **env_cfg)

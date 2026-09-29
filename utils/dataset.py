@@ -10,7 +10,7 @@ from envs.wrapper import TransitionBatch
 def save_transition_batch(path: str | Path, data: TransitionBatch) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
+    payload: dict[str, np.ndarray] = {
         "obs": data.obs.astype(np.float32),
         "actions": data.actions.astype(np.float32),
         "rewards": data.rewards.astype(np.float32),
@@ -19,6 +19,10 @@ def save_transition_batch(path: str | Path, data: TransitionBatch) -> None:
     }
     if data.episode_ids is not None:
         payload["episode_ids"] = data.episode_ids.astype(np.int64)
+    if data.terminals is not None:
+        payload["terminals"] = data.terminals.astype(np.float32)
+    if data.timeouts is not None:
+        payload["timeouts"] = data.timeouts.astype(np.float32)
     np.savez_compressed(path, **payload)
 
 
@@ -31,6 +35,8 @@ def load_transition_batch(path: str | Path) -> TransitionBatch:
 
     with np.load(path) as data:
         episode_ids = data["episode_ids"].astype(np.int64) if "episode_ids" in data else None
+        terminals = data["terminals"].astype(np.float32) if "terminals" in data else None
+        timeouts = data["timeouts"].astype(np.float32) if "timeouts" in data else None
         return TransitionBatch(
             obs=data["obs"].astype(np.float32),
             actions=data["actions"].astype(np.float32),
@@ -38,6 +44,8 @@ def load_transition_batch(path: str | Path) -> TransitionBatch:
             next_obs=data["next_obs"].astype(np.float32),
             dones=data["dones"].astype(np.float32),
             episode_ids=episode_ids,
+            terminals=terminals,
+            timeouts=timeouts,
         )
 
 
@@ -49,6 +57,8 @@ def _subset(data: TransitionBatch, mask: np.ndarray) -> TransitionBatch:
         next_obs=data.next_obs[mask],
         dones=data.dones[mask],
         episode_ids=data.episode_ids[mask] if data.episode_ids is not None else None,
+        terminals=data.terminals[mask] if data.terminals is not None else None,
+        timeouts=data.timeouts[mask] if data.timeouts is not None else None,
     )
 
 
@@ -101,10 +111,15 @@ def sample_batch(
     rng: np.random.Generator,
 ) -> dict[str, np.ndarray]:
     indices = rng.integers(0, len(data), size=batch_size)
-    return {
+    batch = {
         "obs": data.obs[indices],
         "actions": data.actions[indices],
         "rewards": data.rewards[indices],
         "next_obs": data.next_obs[indices],
         "dones": data.dones[indices],
     }
+    if data.terminals is not None:
+        batch["terminals"] = data.terminals[indices]
+    if data.timeouts is not None:
+        batch["timeouts"] = data.timeouts[indices]
+    return batch

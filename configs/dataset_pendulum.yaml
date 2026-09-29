@@ -1,0 +1,17 @@
+seed: 10
+
+env:
+  id: Pendulum-v1
+  horizon: 200
+
+data:
+  num_episodes: 200
+  policy: sac
+  checkpoint: checkpoints/sac_pendulum.pt
+  deterministic: false
+  action_noise_std: 0.10
+  output_dir: data/pendulum
+
+split:
+  train_ratio: 0.70
+  val_ratio: 0.15

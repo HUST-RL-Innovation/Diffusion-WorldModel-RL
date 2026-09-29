@@ -217,3 +217,7 @@ checkpoints/
 runs/
 *.pt
 *.pth
+
+# Local handoff / patch files
+*.patch
+*.zip

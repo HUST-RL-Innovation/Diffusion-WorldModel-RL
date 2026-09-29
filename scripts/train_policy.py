@@ -13,9 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from envs import infer_env_spec, make_env_from_config
 from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
 from models.world_model import WorldModel
-from utils import ExperimentLogger, load_config, load_transition_batch
+from utils import ExperimentLogger, load_config, load_torch_checkpoint, load_transition_batch
 
 
 def set_seed(seed: int) -> None:
@@ -32,7 +33,7 @@ def load_world_model(path: Path, device: torch.device) -> WorldModel:
             f"World model checkpoint not found: {path}. "
             "Train it first or set policy.condition_type: obs."
         )
-    payload = torch.load(path, map_location=device)
+    payload = load_torch_checkpoint(path, map_location=device)
     model = WorldModel(
         obs_dim=int(payload["obs_dim"]),
         action_dim=int(payload["action_dim"]),
@@ -46,10 +47,7 @@ def load_world_model(path: Path, device: torch.device) -> WorldModel:
     return model
 
 
-def build_condition(
-    obs: torch.Tensor,
-    world_model: WorldModel | None,
-) -> torch.Tensor:
+def build_condition(obs: torch.Tensor, world_model: WorldModel | None) -> torch.Tensor:
     if world_model is None:
         return obs
     with torch.no_grad():
@@ -88,6 +86,8 @@ def save_checkpoint(
     obs_dim: int,
     condition_dim: int,
     action_dim: int,
+    action_low: np.ndarray,
+    action_high: np.ndarray,
     step: int,
     val_loss: float,
 ) -> None:
@@ -100,6 +100,8 @@ def save_checkpoint(
             "obs_dim": obs_dim,
             "condition_dim": condition_dim,
             "action_dim": action_dim,
+            "action_low": action_low,
+            "action_high": action_high,
             "world_model_checkpoint": str(config["world_model"].get("checkpoint", "")),
             "step": step,
             "val_loss": val_loss,
@@ -112,10 +114,33 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default=str(ROOT / "configs" / "diffusion_config.yaml"))
     parser.add_argument("--steps", type=int, default=None)
+    parser.add_argument(
+        "--num-diffusion-steps",
+        type=int,
+        default=None,
+        help="Override the training/sampling diffusion steps for ablations.",
+    )
+    parser.add_argument(
+        "--checkpoint-name",
+        default=None,
+        help="Override checkpoint filename so ablation runs do not overwrite each other.",
+    )
+    parser.add_argument(
+        "--run-name",
+        default=None,
+        help="Override JSONL log name under runs/.",
+    )
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
 
     config = load_config(args.config)
+    if args.num_diffusion_steps is not None:
+        if args.num_diffusion_steps < 1:
+            raise ValueError("--num-diffusion-steps must be >= 1")
+        config["policy"]["num_diffusion_steps"] = int(args.num_diffusion_steps)
+    if args.checkpoint_name is not None:
+        config["training"]["checkpoint_name"] = str(args.checkpoint_name)
+
     seed = int(config.get("seed", 1))
     set_seed(seed)
     rng = np.random.default_rng(seed)
@@ -125,10 +150,19 @@ def main() -> None:
     train_data = load_transition_batch(dataset_dir / "train.npz")
     val_data = load_transition_batch(dataset_dir / "val.npz")
 
+    env = make_env_from_config(config["env"], seed=seed)
+    try:
+        spec = infer_env_spec(env)
+    finally:
+        if hasattr(env, "close"):
+            env.close()
+
     obs_dim = int(train_data.obs.shape[-1])
     action_dim = int(train_data.actions.shape[-1])
-    condition_type = str(config["policy"].get("condition_type", "obs"))
+    if obs_dim != spec.obs_dim or action_dim != spec.action_dim:
+        raise ValueError("Dataset dimensions do not match configured environment.")
 
+    condition_type = str(config["policy"].get("condition_type", "obs"))
     world_model: WorldModel | None = None
     if condition_type == "latent":
         world_model_path = ROOT / str(
@@ -150,7 +184,8 @@ def main() -> None:
         denoiser=denoiser,
         action_dim=action_dim,
         num_steps=int(config["policy"].get("num_diffusion_steps", 16)),
-        action_limit=float(config["policy"].get("action_limit", 1.0)),
+        action_low=spec.action_low,
+        action_high=spec.action_high,
     ).to(device)
 
     train_cfg = config["training"]
@@ -159,15 +194,19 @@ def main() -> None:
     eval_every = int(train_cfg.get("eval_every", 100))
     eval_batch_size = int(train_cfg.get("eval_batch_size", 512))
     optimizer = optim.Adam(policy.parameters(), lr=float(train_cfg.get("learning_rate", 1e-3)))
-    logger = ExperimentLogger(ROOT / "runs", "diffusion_policy")
+    run_name = args.run_name or "diffusion_policy"
+    logger = ExperimentLogger(ROOT / "runs", run_name)
 
     checkpoint_dir = ROOT / str(train_cfg.get("checkpoint_dir", "checkpoints"))
     checkpoint_path = checkpoint_dir / str(train_cfg.get("checkpoint_name", "diffusion_policy.pt"))
     best_val_loss = float("inf")
+    best_step = -1
 
     print(
         f"Loaded fixed dataset: train={len(train_data)}, val={len(val_data)}, "
-        f"condition={condition_type}, condition_dim={condition_dim}, action_dim={action_dim}, device={device}"
+        f"condition={condition_type}, condition_dim={condition_dim}, action_dim={action_dim}, "
+        f"action_low={spec.action_low.tolist()}, action_high={spec.action_high.tolist()}, "
+        f"device={device}"
     )
 
     policy.train()
@@ -193,6 +232,7 @@ def main() -> None:
             metrics["val_diffusion_loss"] = val_loss
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
+                best_step = step
                 save_checkpoint(
                     policy,
                     config,
@@ -201,6 +241,8 @@ def main() -> None:
                     obs_dim,
                     condition_dim,
                     action_dim,
+                    spec.action_low,
+                    spec.action_high,
                     step,
                     val_loss,
                 )
@@ -209,7 +251,10 @@ def main() -> None:
         if should_log or should_eval:
             logger.log(step, metrics)
 
-    print(f"Training finished. Best validation diffusion loss: {best_val_loss:.6f}")
+    print(
+        f"Training finished. Best validation diffusion loss: {best_val_loss:.6f} "
+        f"at step {best_step}; checkpoint={checkpoint_path}"
+    )
 
 
 if __name__ == "__main__":

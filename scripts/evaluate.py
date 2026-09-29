@@ -11,10 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from envs import heuristic_policy, make_env, reset_env, step_env
+from envs import infer_env_spec, make_env_from_config, named_heuristic_policy, reset_env, step_env
 from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
 from models.world_model import WorldModel
-from utils import load_config
+from utils import load_config, load_torch_checkpoint
 
 
 def build_policy(payload: dict, device: torch.device) -> GaussianDiffusionPolicy:
@@ -31,6 +31,8 @@ def build_policy(payload: dict, device: torch.device) -> GaussianDiffusionPolicy
         action_dim=int(payload["action_dim"]),
         num_steps=int(config["policy"].get("num_diffusion_steps", 16)),
         action_limit=float(config["policy"].get("action_limit", 1.0)),
+        action_low=payload.get("action_low"),
+        action_high=payload.get("action_high"),
     ).to(device)
     policy.load_state_dict(payload["policy_state_dict"])
     policy.eval()
@@ -43,7 +45,7 @@ def load_world_model_for_policy(payload: dict, device: torch.device) -> WorldMod
     path = ROOT / str(payload.get("world_model_checkpoint", ""))
     if not path.exists():
         raise FileNotFoundError(f"Missing world model checkpoint: {path}")
-    wm_payload = torch.load(path, map_location=device)
+    wm_payload = load_torch_checkpoint(path, map_location=device)
     model = WorldModel(
         obs_dim=int(wm_payload["obs_dim"]),
         action_dim=int(wm_payload["action_dim"]),
@@ -66,19 +68,15 @@ def main() -> None:
     config = load_config(args.config)
     device = torch.device(args.device)
     env_cfg = config["env"]
-    env = make_env(
-        env_cfg.get("id", "toy"),
-        horizon=int(env_cfg.get("horizon", 80)),
-        target=float(env_cfg.get("target", 1.0)),
-        action_limit=float(env_cfg.get("action_limit", 1.0)),
-        seed=int(config.get("seed", 1)),
-    )
+    env_id = str(env_cfg.get("id", "toy"))
+    env = make_env_from_config(env_cfg, seed=int(config.get("seed", 1)))
+    spec = infer_env_spec(env)
 
     checkpoint_path = Path(args.checkpoint)
     policy = None
     world_model = None
     if checkpoint_path.exists():
-        payload = torch.load(checkpoint_path, map_location=device)
+        payload = load_torch_checkpoint(checkpoint_path, map_location=device)
         policy = build_policy(payload, device)
         world_model = load_world_model_for_policy(payload, device)
         print(f"Loaded diffusion policy: {checkpoint_path}")
@@ -93,7 +91,7 @@ def main() -> None:
         steps = 0
         while not done:
             if policy is None:
-                action = heuristic_policy(obs, action_limit=float(env_cfg.get("action_limit", 1.0)))
+                action = named_heuristic_policy(env_id, obs, spec.action_low, spec.action_high)
             else:
                 obs_tensor = torch.as_tensor(obs[None], dtype=torch.float32, device=device)
                 if world_model is not None:
@@ -111,6 +109,8 @@ def main() -> None:
         print(f"episode {episode + 1}: return={episode_return:.3f}, steps={steps}")
 
     print(f"average return: {np.mean(returns):.3f} +/- {np.std(returns):.3f}")
+    if hasattr(env, "close"):
+        env.close()
 
 
 if __name__ == "__main__":

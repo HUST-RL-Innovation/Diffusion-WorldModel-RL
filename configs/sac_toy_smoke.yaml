@@ -1,0 +1,36 @@
+seed: 0
+
+env:
+  id: toy
+  horizon: 80
+  target: 1.0
+  action_limit: 1.0
+  process_noise: 0.005
+
+model:
+  hidden_dim: 64
+
+replay:
+  capacity: 10000
+
+training:
+  total_steps: 1200
+  start_steps: 200
+  update_after: 200
+  update_every: 1
+  updates_per_step: 1
+  batch_size: 64
+  gamma: 0.99
+  tau: 0.01
+  actor_lr: 0.0003
+  critic_lr: 0.0003
+  alpha_lr: 0.0003
+  init_alpha: 0.2
+  autotune_alpha: true
+  target_entropy: null
+  log_every: 200
+  eval_every: 400
+  eval_episodes: 3
+  checkpoint_dir: checkpoints
+  checkpoint_name: sac_toy_smoke.pt
+  last_checkpoint_name: sac_toy_smoke_last.pt

@@ -1,0 +1,21 @@
+seed: 2
+
+env:
+  id: Pendulum-v1
+  horizon: 200
+
+data:
+  dataset_dir: data/pendulum
+
+model:
+  hidden_dim: 256
+
+training:
+  steps: 5000
+  batch_size: 256
+  learning_rate: 0.0003
+  log_every: 100
+  eval_every: 250
+  eval_batch_size: 1024
+  checkpoint_dir: checkpoints
+  checkpoint_name: mlp_bc_pendulum.pt
