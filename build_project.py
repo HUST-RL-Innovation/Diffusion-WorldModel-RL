@@ -1,6 +1,6 @@
 import os
 
-# 这是咱们项目的全套蓝图
+# 这是项目的全套蓝图。只创建缺失文件，不覆盖已有代码。
 file_structure = [
     ".gitignore",
     "README.md",
@@ -16,6 +16,8 @@ file_structure = [
     "models/world_model/__init__.py",
     "models/world_model/rssm.py",
     "models/world_model/latent_sampler.py",
+    "models/world_models/__init__.py",
+    "models/world_models/rssm.py",
     "models/diffusion/__init__.py",
     "models/diffusion/unet.py",
     "models/diffusion/gaussian_diffusion.py",
@@ -23,13 +25,16 @@ file_structure = [
     "scripts/train_policy.py",
     "scripts/evaluate.py",
     "utils/__init__.py",
+    "utils/config.py",
     "utils/logger.py",
     "utils/normalization.py"
 ]
 
 # 单独需要创建的空文件夹（比如放数据集的地方）
 empty_dirs = [
-    "data/d4rl_datasets"
+    "data/d4rl_datasets",
+    "checkpoints",
+    "runs"
 ]
 
 print("🚀 开始一键生成项目目录结构...\n")
