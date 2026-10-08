@@ -1,0 +1,457 @@
+"""Fixed-data offline pretraining + budgeted online fine-tuning.
+
+Modes:
+  hybrid:      offline BC warmup + regularized SAC → mixed replay online fine-tuning
+  offline:     offline-only policy with zero training environment interactions
+  online_only: from-scratch SAC under the SAME online interaction budget
+
+Examples:
+  python scripts/train_hybrid.py --mode hybrid --config configs/hybrid_pendulum.yaml
+  python scripts/train_hybrid.py --mode online_only --config configs/hybrid_pendulum.yaml
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from copy import deepcopy
+import json
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from envs import infer_env_spec, make_env_from_config, random_policy, reset_env, step_env_full
+from models.hybrid import HybridSACAgent
+from utils import load_config, load_transition_batch
+from utils.hybrid_replay import MixedReplay, ReplayBank
+
+
+def seed_everything(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def linear(start: float, end: float, fraction: float) -> float:
+    x = float(np.clip(fraction, 0.0, 1.0))
+    return float(start + (end - start) * x)
+
+
+def evaluate(agent: HybridSACAgent, env_config: dict, episodes: int,
+             seed: int) -> tuple[np.ndarray, int]:
+    """Returns per-episode returns and real env steps spent on evaluation."""
+    if episodes < 1:
+        raise ValueError("evaluation.episodes must be >= 1")
+    env = make_env_from_config(env_config, seed=seed)
+    returns = []
+    steps_used = 0
+    try:
+        for ep in range(episodes):
+            obs = reset_env(env, seed=seed + ep)
+            episode_return = 0.0
+            for _ in range(100000):  # emergency safety limit, normal time limit comes from env
+                action = agent.act(obs, deterministic=True)
+                obs, reward, terminated, truncated, _ = step_env_full(env, action)
+                episode_return += reward
+                steps_used += 1
+                if terminated or truncated:
+                    break
+            else:
+                raise RuntimeError("Evaluation environment never terminated/truncated")
+            returns.append(episode_return)
+    finally:
+        if hasattr(env, "close"):
+            env.close()
+    return np.asarray(returns, dtype=np.float64), steps_used
+
+
+class CSVLogger:
+    def __init__(self, path: Path, fields: list[str]):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.file = path.open("w", encoding="utf-8", newline="")
+        self.writer = csv.DictWriter(self.file, fieldnames=fields)
+        self.fields = fields
+        self.writer.writeheader()
+
+    def log(self, **values):
+        self.writer.writerow({k: values.get(k, "") for k in self.fields})
+        self.file.flush()
+
+    def close(self):
+        self.file.close()
+
+
+def save_checkpoint(agent: HybridSACAgent, path: Path, *, config: dict,
+                    mode: str, phase: str, offline_updates: int,
+                    online_steps: int, evaluation_steps: int,
+                    validation_mean: float | None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        **agent.full_checkpoint(),
+        "config": config,
+        "obs_dim": agent.obs_dim,
+        "action_dim": agent.action_dim,
+        "hidden_dim": agent.hidden_dim,
+        "action_low": agent.actor.action_low.detach().cpu().numpy(),
+        "action_high": agent.actor.action_high.detach().cpu().numpy(),
+        "step": int(online_steps),
+        "phase": phase,
+        "mode": mode,
+        "offline_updates": int(offline_updates),
+        "online_training_env_steps": int(online_steps),
+        "evaluation_env_steps": int(evaluation_steps),
+        "eval_return": validation_mean,
+    }
+    torch.save(payload, path)
+
+
+@torch.no_grad()
+def heldout_behavior_mse(agent: HybridSACAgent, val_data, device: torch.device) -> float:
+    """Supervised diagnostic only; never updates agent parameters or Q targets."""
+    losses = []
+    n = len(val_data)
+    for start in range(0, n, 1024):
+        obs = torch.as_tensor(val_data.obs[start:start+1024], device=device)
+        actions = torch.as_tensor(val_data.actions[start:start+1024], device=device)
+        pred, _ = agent.actor.sample(obs, deterministic=True, with_logprob=False)
+        squared = ((pred - actions) ** 2).mean(dim=-1)
+        losses.append(squared.cpu().numpy())
+    return float(np.concatenate(losses).mean())
+
+
+def restore_full_checkpoint(agent: HybridSACAgent, snapshot: dict) -> None:
+    """Restore a selected offline checkpoint INCLUDING optimizer state.
+
+    Hybrid online fine-tuning must not inherit optimizer momentum from an
+    unselected (possibly diverged) offline trajectory.
+    """
+    agent.load_checkpoint_state(snapshot)
+    agent.actor_optimizer.load_state_dict(snapshot["actor_optimizer_state_dict"])
+    agent.q_optimizer.load_state_dict(snapshot["q_optimizer_state_dict"])
+    if agent.alpha_optimizer is not None and snapshot["alpha_optimizer_state_dict"] is not None:
+        agent.alpha_optimizer.load_state_dict(snapshot["alpha_optimizer_state_dict"])
+
+
+def validate_dataset(data, spec, low, high):
+    n = len(data)
+    if n < 1 or data.obs.shape != (n, spec.obs_dim) or data.next_obs.shape != (n, spec.obs_dim):
+        raise ValueError("Offline observations incompatible with selected environment")
+    if data.actions.shape != (n, spec.action_dim):
+        raise ValueError("Offline actions incompatible with selected environment")
+    if data.terminals is None or data.timeouts is None:
+        raise ValueError("Dataset needs terminals AND timeouts. Recollect data with Stage3 collector.")
+    if np.any(~np.isfinite(data.obs)) or np.any(~np.isfinite(data.actions)) or np.any(~np.isfinite(data.rewards)):
+        raise ValueError("Offline dataset contains NaN/Inf")
+    if not np.all((data.actions >= low - 1e-4) & (data.actions <= high + 1e-4)):
+        raise ValueError("Offline actions outside environment bounds")
+    if not np.all((data.terminals == 0) | (data.terminals == 1)):
+        raise ValueError("Expected binary terminals")
+    if np.any((data.terminals > 0) & (data.timeouts > 0)):
+        raise ValueError("terminals and timeouts overlap")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default=str(ROOT / "configs/hybrid_pendulum.yaml"))
+    parser.add_argument("--mode", choices=["hybrid", "offline", "online_only"], default="hybrid")
+    parser.add_argument("--offline-updates", type=int, default=None)
+    parser.add_argument("--online-steps", type=int, default=None)
+    parser.add_argument("--warmup-updates", type=int, default=None)
+    parser.add_argument("--run-name", default=None)
+    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    args = parser.parse_args()
+
+    config = load_config(args.config)
+    mode = args.mode
+    name = args.run_name or mode
+    if Path(name).name != name or name in {".", ".."}:
+        raise ValueError("run-name must be a simple filename")
+    seed = int(config.get("seed", 0))
+    seed_everything(seed)
+    device = torch.device(args.device)
+    train = config["training"]
+    offline_cfg = config["offline"]
+    online_cfg = config["online"]
+    eval_cfg = config["evaluation"]
+    out_cfg = config["outputs"]
+    output_dir = ROOT / out_cfg["directory"]
+    ckpt_dir = ROOT / out_cfg["checkpoint_directory"]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+
+    offline_updates_total = (int(args.offline_updates) if args.offline_updates is not None
+                             else int(offline_cfg["gradient_updates"]))
+    warmup_total = (int(args.warmup_updates) if args.warmup_updates is not None
+                    else int(offline_cfg["actor_bc_warmup_updates"]))
+    online_steps_total = (int(args.online_steps) if args.online_steps is not None
+                          else int(online_cfg["environment_steps"]))
+    if offline_updates_total < 0 or warmup_total < 0 or online_steps_total < 0:
+        raise ValueError("Step counts must not be negative")
+    if mode != "online_only" and offline_updates_total == 0 and warmup_total == 0:
+        raise ValueError("An offline mode needs some pretraining updates")
+    if mode == "online_only" and online_steps_total == 0:
+        raise ValueError("online_only requires online_steps > 0")
+    if mode == "hybrid" and online_steps_total == 0:
+        raise ValueError("hybrid requires online_steps > 0; use --mode offline otherwise")
+
+    env_cfg = config["env"]
+    env = make_env_from_config(env_cfg, seed=seed)
+    spec = infer_env_spec(env)
+    agent = HybridSACAgent(
+        obs_dim=spec.obs_dim, action_dim=spec.action_dim,
+        action_low=spec.action_low, action_high=spec.action_high,
+        hidden_dim=int(config.get("model", {}).get("hidden_dim", 256)),
+        gamma=float(train.get("gamma", 0.99)), tau=float(train.get("tau", 0.005)),
+        actor_lr=float(train.get("actor_lr", 3e-4)),
+        critic_lr=float(train.get("critic_lr", 3e-4)),
+        alpha_lr=float(train.get("alpha_lr", 3e-4)),
+        init_alpha=float(train.get("init_alpha", 0.2)),
+        autotune_alpha=bool(train.get("autotune_alpha", True)),
+        target_entropy=train.get("target_entropy"), device=device,
+    )
+    batch_size = int(train["batch_size"])
+    if batch_size < 1:
+        raise ValueError("batch_size must be positive")
+
+    offline = None
+    val = None
+    if mode != "online_only":
+        path_train = ROOT / config["data"]["offline_train"]
+        path_val = ROOT / config["data"]["offline_val"]
+        if path_train.resolve() == path_val.resolve():
+            raise ValueError("train and val dataset must be distinct files")
+        offline_data = load_transition_batch(path_train)
+        val = load_transition_batch(path_val)
+        validate_dataset(offline_data, spec, spec.action_low, spec.action_high)
+        validate_dataset(val, spec, spec.action_low, spec.action_high)
+        if offline_data.episode_ids is not None and val.episode_ids is not None:
+            if set(np.unique(offline_data.episode_ids)) & set(np.unique(val.episode_ids)):
+                raise ValueError("Train and validation episode_ids overlap")
+        offline = ReplayBank.from_dataset(offline_data, seed + 11)
+        print(f"Loaded fixed offline train={len(offline_data)} val={len(val)}. Test data is not used.")
+
+    online = ReplayBank(spec.obs_dim, spec.action_dim,
+                        int(online_cfg["replay_capacity"]), seed + 13)
+    mixed = MixedReplay(offline, online, seed + 17)
+    eval_steps_total = 0
+    metrics_path = output_dir / f"{name}_training.csv"
+    evaluations_path = output_dir / f"{name}_evaluations.csv"
+    metrics_logger = CSVLogger(metrics_path, ["phase", "offline_update", "online_step", "loss_name", "loss_value",
+                                              "critic_loss", "actor_loss", "bc_loss", "cql_penalty", "alpha",
+                                              "offline_batch", "online_batch", "bc_weight", "conservative_weight", "offline_fraction",
+                                              "q_data_mean", "q_policy_mean", "actor_q_weight_effective", "val_action_mse"])
+    eval_logger = CSVLogger(evaluations_path, ["phase", "offline_update", "online_step", "eval_mean", "eval_std", "eval_env_steps", "cumulative_eval_env_steps"])
+    offline_total_updates = 0
+    best_online = -float("inf")
+    offline_eval_mean = None
+    offline_val_action_mse = None
+    best_offline_update = None
+    final_offline_update = None
+    final_online_eval_mean = None
+    rng = np.random.default_rng(seed + 19)
+    print(f"HybridSAC mode={mode}, env={env_cfg.get('id')}, device={device}, offline_updates={offline_updates_total}, online_steps={online_steps_total if mode != 'offline' else 0}")
+
+    def run_eval(phase: str, online_step: int, offline_step: int) -> float:
+        nonlocal eval_steps_total
+        rets, spent = evaluate(agent, env_cfg, int(eval_cfg["episodes"]), int(eval_cfg["seed"]))
+        eval_steps_total += spent
+        mean = float(rets.mean())
+        std = float(rets.std())
+        eval_logger.log(phase=phase, online_step=online_step, offline_update=offline_step,
+                        eval_mean=mean, eval_std=std, eval_env_steps=spent,
+                        cumulative_eval_env_steps=eval_steps_total)
+        print(f"[{phase}] online_steps={online_step} | return={mean:.2f} +/- {std:.2f} | evaluation_env_steps_total={eval_steps_total}")
+        return mean
+
+    try:
+        if mode in {"hybrid", "offline"}:
+            for i in range(1, warmup_total + 1):
+                batch, _ = mixed.sample(batch_size, 1.0, device)
+                loss = agent.behavior_pretrain(batch)
+                offline_total_updates += 1
+                if i == 1 or i % int(offline_cfg["log_every"]) == 0 or i == warmup_total:
+                    metrics_logger.log(phase="bc_warmup", offline_update=offline_total_updates,
+                                       online_step=0, loss_name="bc_warmup_loss", loss_value=loss,
+                                       bc_weight=1.0, conservative_weight=0, offline_fraction=1)
+                    print(f"[bc_warmup] update={i} loss={loss:.5f}")
+            # Select a stable offline checkpoint *without* using environment
+            # reward or the held-out test split. Validation action MSE is an
+            # explicit behavior-preservation criterion, not an RL return proxy.
+            best_val = heldout_behavior_mse(agent, val, device)
+            best_snapshot = deepcopy(agent.full_checkpoint())
+            best_offline_update = offline_total_updates
+            print(f"[bc_warmup] held-out action MSE={best_val:.6f}")
+            metrics_logger.log(phase="bc_warmup_val", offline_update=offline_total_updates,
+                               online_step=0, val_action_mse=best_val)
+            save_checkpoint(agent, ckpt_dir / f"{name}_warmup.pt", config=config,
+                            mode=mode, phase="bc_warmup", offline_updates=offline_total_updates,
+                            online_steps=0, evaluation_steps=eval_steps_total,
+                            validation_mean=None)
+            val_every = max(1, int(offline_cfg.get("validate_every", 500)))
+            normalized_q = bool(offline_cfg.get("normalized_actor_q", True))
+            actor_q_weight = float(offline_cfg.get("actor_q_weight", 1.0))
+            max_mse_factor = float(offline_cfg.get("stop_mse_ratio", 2.0))
+            early_stop_patience = max(1, int(offline_cfg.get("stop_patience", 3)))
+            bad_val_count = 0
+            warmup_val_mse = best_val
+            for i in range(1, offline_updates_total + 1):
+                batch, _ = mixed.sample(batch_size, 1.0, device)
+                info = agent.update_hybrid(
+                    batch, bc_weight=float(offline_cfg["bc_weight"]),
+                    conservative_weight=float(offline_cfg["conservative_weight"]),
+                    conservative_samples=int(offline_cfg["conservative_samples"]),
+                    normalized_actor_q=normalized_q, actor_q_weight=actor_q_weight)
+                offline_total_updates += 1
+                if i == 1 or i % int(offline_cfg["log_every"]) == 0 or i == offline_updates_total:
+                    metrics_logger.log(phase="offline", offline_update=offline_total_updates,
+                                       online_step=0, offline_batch=batch_size, online_batch=0,
+                                       bc_weight=offline_cfg["bc_weight"],
+                                       conservative_weight=offline_cfg["conservative_weight"],
+                                       offline_fraction=1, **info)
+                    print(f"[offline] step={i} critic={info['critic_loss']:.3f} "
+                          f"actor={info['actor_loss']:.3f} bc={info['bc_loss']:.3f} "
+                          f"q_data={info['q_data_mean']:.3f} "
+                          f"q_pi={info['q_policy_mean']:.3f} "
+                          f"q_weight={info['actor_q_weight_effective']:.4f}")
+                if i % val_every == 0 or i == offline_updates_total:
+                    val_mse = heldout_behavior_mse(agent, val, device)
+                    metrics_logger.log(phase="offline_val", offline_update=offline_total_updates,
+                                       online_step=0, val_action_mse=val_mse)
+                    print(f"[offline_val] step={i} action_mse={val_mse:.6f} "
+                          f"best={best_val:.6f}")
+                    if np.isfinite(val_mse) and val_mse < best_val:
+                        best_val = val_mse
+                        best_snapshot = deepcopy(agent.full_checkpoint())
+                        best_offline_update = offline_total_updates
+                    # Guardrail: stop if repeated checkpoints deviate too far
+                    # from the BC-warmup behavior on the held-out set.
+                    if not np.isfinite(val_mse) or val_mse > max_mse_factor * max(warmup_val_mse, 1e-8):
+                        bad_val_count += 1
+                    else:
+                        bad_val_count = 0
+                    if bad_val_count >= early_stop_patience:
+                        print(f"[offline] early stop at update={i}: "
+                              f"behavior MSE deteriorated for {bad_val_count} checks")
+                        break
+            final_offline_update = offline_total_updates
+            # Keep the *last* snapshot as a diagnostic; deploy the selected one.
+            save_checkpoint(agent, ckpt_dir / f"{name}_offline_last.pt", config=config,
+                            mode=mode, phase="offline_last", offline_updates=offline_total_updates,
+                            online_steps=0, evaluation_steps=eval_steps_total,
+                            validation_mean=None)
+            restore_full_checkpoint(agent, best_snapshot)
+            offline_val_action_mse = heldout_behavior_mse(agent, val, device)
+            print(f"[offline] restored selected checkpoint at update={best_offline_update}, "
+                  f"held-out action MSE={offline_val_action_mse:.6f}")
+            # Only the selected policy is evaluated; no environment-based
+            # policy selection during offline pretraining.
+            offline_eval_mean = run_eval("offline_end", 0, best_offline_update)
+            save_checkpoint(agent, ckpt_dir / f"{name}_offline.pt", config=config,
+                            mode=mode, phase="offline_selected", offline_updates=best_offline_update,
+                            online_steps=0, evaluation_steps=eval_steps_total,
+                            validation_mean=offline_eval_mean)
+
+        if mode in {"hybrid", "online_only"}:
+            obs = reset_env(env, seed=seed)
+            episode_return = 0.0
+            episode_length = 0
+            random_steps = int(online_cfg["random_steps_scratch"]) if mode == "online_only" else 0
+            updates_per_step = int(online_cfg["updates_per_step"])
+            log_every = max(1, int(online_cfg["log_every"]))
+            eval_every = max(1, int(online_cfg["eval_every"]))
+            if updates_per_step < 1:
+                raise ValueError("updates_per_step must be >= 1")
+            for t in range(1, online_steps_total + 1):
+                frac = (t - 1) / max(1, online_steps_total - 1)
+                if t <= random_steps:
+                    action = random_policy(spec.action_low, spec.action_high, rng)
+                else:
+                    action = agent.act(obs, deterministic=False)
+                next_obs, reward, terminated, truncated, _ = step_env_full(env, action)
+                online.add(obs, action, reward, next_obs, terminal=terminated)
+                obs = next_obs
+                episode_return += reward
+                episode_length += 1
+                if terminated or truncated:
+                    print(f"[online] step={t} episode_return={episode_return:.2f} length={episode_length}")
+                    obs = reset_env(env, seed=seed + 30000 + t)
+                    episode_return = 0.0
+                    episode_length = 0
+
+                if mode == "hybrid":
+                    offline_fraction = linear(online_cfg["offline_fraction_start"],
+                                              online_cfg["offline_fraction_end"], frac)
+                    bc_weight = linear(online_cfg["bc_weight_start"], online_cfg["bc_weight_end"], frac)
+                    cql_weight = linear(online_cfg["conservative_weight_start"],
+                                        online_cfg["conservative_weight_end"], frac)
+                else:
+                    offline_fraction, bc_weight, cql_weight = 0.0, 0.0, 0.0
+                info = {}
+                counts = None
+                if t > random_steps or mode == "hybrid":
+                    for _ in range(updates_per_step):
+                        batch, counts = mixed.sample(batch_size, offline_fraction, device)
+                        if mode == "hybrid":
+                            info = agent.update_hybrid(
+                                batch, bc_weight=bc_weight, conservative_weight=cql_weight,
+                                conservative_samples=int(offline_cfg["conservative_samples"]))
+                        else:
+                            info = agent.update(batch)
+                if t == 1 or t % log_every == 0 or t == online_steps_total:
+                    metrics_logger.log(phase="online", offline_update=offline_total_updates,
+                                       online_step=t,
+                                       offline_batch=counts.offline if counts else 0,
+                                       online_batch=counts.online if counts else 0,
+                                       bc_weight=bc_weight, conservative_weight=cql_weight,
+                                       offline_fraction=offline_fraction, **info)
+                if t % eval_every == 0 or t == online_steps_total:
+                    mean = run_eval("online", t, offline_total_updates)
+                    final_online_eval_mean = mean
+                    if mean > best_online:
+                        best_online = mean
+                        save_checkpoint(agent, ckpt_dir / f"{name}_best.pt", config=config,
+                                        mode=mode, phase="online_best", offline_updates=offline_total_updates,
+                                        online_steps=t, evaluation_steps=eval_steps_total,
+                                        validation_mean=mean)
+            save_checkpoint(agent, ckpt_dir / f"{name}_last.pt", config=config,
+                            mode=mode, phase="online_last", offline_updates=offline_total_updates,
+                            online_steps=online_steps_total, evaluation_steps=eval_steps_total,
+                            validation_mean=final_online_eval_mean)
+
+        summary = {
+            "run_name": name, "mode": mode, "environment": env_cfg["id"],
+            "seed": seed, "offline_gradient_updates_including_warmup": offline_total_updates,
+            "online_training_env_steps": online_steps_total if mode != "offline" else 0,
+            "evaluation_env_steps": eval_steps_total,
+            "offline_end_eval_mean": offline_eval_mean,
+            "heldout_validation_action_mse": offline_val_action_mse,
+            "selected_offline_update": best_offline_update,
+            "actual_offline_update_count": final_offline_update,
+            "offline_selection_metric": "heldout_action_mse" if mode != "online_only" else None,
+            "best_online_eval_mean": None if best_online == -float("inf") else best_online,
+            "final_online_eval_mean": final_online_eval_mean,
+            "offline_data_used": mode != "online_only",
+            "training_metrics_file": str(metrics_path),
+            "evaluation_metrics_file": str(evaluations_path),
+        }
+        summary_path = output_dir / f"{name}_summary.json"
+        summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        print(f"Finished {mode}. Results: {summary_path}")
+        print(f"Interaction budget: train={summary['online_training_env_steps']} | eval={summary['evaluation_env_steps']} (separate)")
+    finally:
+        metrics_logger.close()
+        eval_logger.close()
+        if hasattr(env, "close"):
+            env.close()
+
+
+if __name__ == "__main__":
+    main()
