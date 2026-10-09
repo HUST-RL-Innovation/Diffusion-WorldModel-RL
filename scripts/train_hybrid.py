@@ -30,6 +30,8 @@ from envs import infer_env_spec, make_env_from_config, random_policy, reset_env,
 from models.hybrid import HybridSACAgent
 from utils import load_config, load_transition_batch
 from utils.hybrid_replay import MixedReplay, ReplayBank
+from utils.ablation_schedule import online_coefficients, apply_online_lr_scale
+from utils.checkpoint import load_torch_checkpoint
 
 
 def seed_everything(seed: int) -> None:
@@ -166,11 +168,20 @@ def main() -> None:
     parser.add_argument("--online-steps", type=int, default=None)
     parser.add_argument("--warmup-updates", type=int, default=None)
     parser.add_argument("--run-name", default=None)
+    parser.add_argument("--seed", type=int, default=None,
+                        help="Override the training seed (not the fixed evaluation reset seeds).")
+    parser.add_argument("--offline-checkpoint", default=None,
+                        help="Hybrid only: initialize from a selected Stage4 offline checkpoint, "
+                             "including critic, target critics, alpha and optimizer states.")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
 
     config = load_config(args.config)
+    if args.seed is not None:
+        config["seed"] = args.seed
     mode = args.mode
+    if args.offline_checkpoint and mode != "hybrid":
+        parser.error("--offline-checkpoint is only valid with --mode hybrid")
     name = args.run_name or mode
     if Path(name).name != name or name in {".", ".."}:
         raise ValueError("run-name must be a simple filename")
@@ -256,6 +267,9 @@ def main() -> None:
     best_offline_update = None
     final_offline_update = None
     final_online_eval_mean = None
+    eval_checkpoints = {}
+    preloaded_checkpoint = None
+    fresh_offline_updates = 0
     rng = np.random.default_rng(seed + 19)
     print(f"HybridSAC mode={mode}, env={env_cfg.get('id')}, device={device}, offline_updates={offline_updates_total}, online_steps={online_steps_total if mode != 'offline' else 0}")
 
@@ -272,11 +286,42 @@ def main() -> None:
         return mean
 
     try:
-        if mode in {"hybrid", "offline"}:
+        if args.offline_checkpoint:
+            source = Path(args.offline_checkpoint)
+            if not source.is_absolute():
+                source = ROOT / source
+            payload = load_torch_checkpoint(source, map_location=device)
+            if payload.get("phase") != "offline_selected" or int(payload.get("online_training_env_steps", -1)) != 0:
+                raise ValueError("Offline init must be a selected offline checkpoint with zero online training steps")
+            if payload.get("config", {}).get("env", {}).get("id") != env_cfg["id"]:
+                raise ValueError("Offline checkpoint environment mismatch")
+            if (int(payload.get("obs_dim", -1)) != spec.obs_dim or
+                    int(payload.get("action_dim", -1)) != spec.action_dim or
+                    not np.allclose(payload["action_low"], spec.action_low) or
+                    not np.allclose(payload["action_high"], spec.action_high)):
+                raise ValueError("Offline checkpoint observation/action space mismatch")
+            if int(payload.get("hidden_dim", -1)) != agent.hidden_dim:
+                raise ValueError("Offline checkpoint network size mismatch")
+            restore_full_checkpoint(agent, payload)
+            preloaded_checkpoint = str(source.resolve())
+            offline_total_updates = int(payload["offline_updates"])
+            best_offline_update = offline_total_updates
+            final_offline_update = offline_total_updates
+            offline_val_action_mse = heldout_behavior_mse(agent, val, device)
+            offline_eval_mean = run_eval("offline_end", 0, offline_total_updates)
+            save_checkpoint(agent, ckpt_dir / f"{name}_offline.pt", config=config,
+                            mode=mode, phase="offline_selected", offline_updates=offline_total_updates,
+                            online_steps=0, evaluation_steps=eval_steps_total,
+                            validation_mean=offline_eval_mean)
+            eval_checkpoints["0"] = str(ckpt_dir / f"{name}_offline.pt")
+            print(f"[offline_init] reused={source} | behavior_mse={offline_val_action_mse:.6f}")
+
+        if mode in {"hybrid", "offline"} and not args.offline_checkpoint:
             for i in range(1, warmup_total + 1):
                 batch, _ = mixed.sample(batch_size, 1.0, device)
                 loss = agent.behavior_pretrain(batch)
                 offline_total_updates += 1
+                fresh_offline_updates += 1
                 if i == 1 or i % int(offline_cfg["log_every"]) == 0 or i == warmup_total:
                     metrics_logger.log(phase="bc_warmup", offline_update=offline_total_updates,
                                        online_step=0, loss_name="bc_warmup_loss", loss_value=loss,
@@ -310,6 +355,7 @@ def main() -> None:
                     conservative_samples=int(offline_cfg["conservative_samples"]),
                     normalized_actor_q=normalized_q, actor_q_weight=actor_q_weight)
                 offline_total_updates += 1
+                fresh_offline_updates += 1
                 if i == 1 or i % int(offline_cfg["log_every"]) == 0 or i == offline_updates_total:
                     metrics_logger.log(phase="offline", offline_update=offline_total_updates,
                                        online_step=0, offline_batch=batch_size, online_batch=0,
@@ -358,8 +404,14 @@ def main() -> None:
                             mode=mode, phase="offline_selected", offline_updates=best_offline_update,
                             online_steps=0, evaluation_steps=eval_steps_total,
                             validation_mean=offline_eval_mean)
+            eval_checkpoints["0"] = str(ckpt_dir / f"{name}_offline.pt")
 
         if mode in {"hybrid", "online_only"}:
+            online_lr_scale = float(online_cfg.get("lr_scale", 1.0))
+            apply_online_lr_scale(agent, train, online_lr_scale)
+            print(f"[online_setup] lr_scale={online_lr_scale:.3f}, "
+                  f"ratio_schedule={online_cfg.get('offline_fraction_schedule', 'linear')}, "
+                  f"bc_schedule={online_cfg.get('bc_schedule', 'linear')}")
             obs = reset_env(env, seed=seed)
             episode_return = 0.0
             episode_length = 0
@@ -387,11 +439,7 @@ def main() -> None:
                     episode_length = 0
 
                 if mode == "hybrid":
-                    offline_fraction = linear(online_cfg["offline_fraction_start"],
-                                              online_cfg["offline_fraction_end"], frac)
-                    bc_weight = linear(online_cfg["bc_weight_start"], online_cfg["bc_weight_end"], frac)
-                    cql_weight = linear(online_cfg["conservative_weight_start"],
-                                        online_cfg["conservative_weight_end"], frac)
+                    offline_fraction, bc_weight, cql_weight = online_coefficients(online_cfg, frac)
                 else:
                     offline_fraction, bc_weight, cql_weight = 0.0, 0.0, 0.0
                 info = {}
@@ -402,7 +450,9 @@ def main() -> None:
                         if mode == "hybrid":
                             info = agent.update_hybrid(
                                 batch, bc_weight=bc_weight, conservative_weight=cql_weight,
-                                conservative_samples=int(offline_cfg["conservative_samples"]))
+                                conservative_samples=int(offline_cfg["conservative_samples"]),
+                                normalized_actor_q=bool(online_cfg.get("normalized_actor_q", False)),
+                                actor_q_weight=float(online_cfg.get("actor_q_weight", 1.0)))
                         else:
                             info = agent.update(batch)
                 if t == 1 or t % log_every == 0 or t == online_steps_total:
@@ -415,6 +465,13 @@ def main() -> None:
                 if t % eval_every == 0 or t == online_steps_total:
                     mean = run_eval("online", t, offline_total_updates)
                     final_online_eval_mean = mean
+                    if bool(online_cfg.get("save_eval_checkpoints", False)):
+                        path = ckpt_dir / f"{name}_step_{t:08d}.pt"
+                        save_checkpoint(agent, path, config=config,
+                                        mode=mode, phase="online_eval", offline_updates=offline_total_updates,
+                                        online_steps=t, evaluation_steps=eval_steps_total,
+                                        validation_mean=mean)
+                        eval_checkpoints[str(t)] = str(path)
                     if mean > best_online:
                         best_online = mean
                         save_checkpoint(agent, ckpt_dir / f"{name}_best.pt", config=config,
@@ -439,6 +496,18 @@ def main() -> None:
             "best_online_eval_mean": None if best_online == -float("inf") else best_online,
             "final_online_eval_mean": final_online_eval_mean,
             "offline_data_used": mode != "online_only",
+            "offline_pretrain_source": preloaded_checkpoint,
+            "offline_gradient_updates_this_run": fresh_offline_updates,
+            "online_ablation": {
+                "offline_fraction_start": online_cfg.get("offline_fraction_start"),
+                "offline_fraction_end": online_cfg.get("offline_fraction_end"),
+                "offline_fraction_schedule": online_cfg.get("offline_fraction_schedule", "linear"),
+                "bc_weight_start": online_cfg.get("bc_weight_start"),
+                "bc_weight_end": online_cfg.get("bc_weight_end"),
+                "bc_schedule": online_cfg.get("bc_schedule", "linear"),
+                "lr_scale": online_cfg.get("lr_scale", 1.0),
+            },
+            "eval_checkpoints": eval_checkpoints,
             "training_metrics_file": str(metrics_path),
             "evaluation_metrics_file": str(evaluations_path),
         }

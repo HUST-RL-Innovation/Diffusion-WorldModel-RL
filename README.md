@@ -337,3 +337,46 @@ python scripts/evaluate_policy.py \
   --policies diffusion,sac \
   --reference sac
 ```
+
+## Stage 4.1：离线—在线混合强化学习消融实验
+
+在 Stage4 完成离线预训练、在线微调和统一评测的基础上，
+Stage4.1 重点研究混合训练过程中的策略稳定性及样本利用效率。
+
+### 主要功能
+
+1. 离线数据采样比例消融：25%、50%、75%
+2. 在线 BC 约束消融：固定、线性衰减、关闭
+3. 在线学习率消融：原始、0.5 倍、0.2 倍
+4. 支持多训练随机种子
+5. 支持复用已训练的 Offline checkpoint
+6. 支持分阶段保存模型与统一评测
+7. 自动生成实验统计与学习曲线
+
+### 运行测试
+
+python -m pytest -q tests/test_hybrid.py tests/test_stage41.py
+
+### 快速实验
+
+python scripts/run_stage41.py --families bc --seeds 42 --online-steps 1000 --eval-every 500 --eval-episodes 2 --output-root runs/stage41_smoke --checkpoint-root checkpoints/stage41_smoke
+
+### 正式实验
+
+python scripts/run_stage41.py --families ratio,bc,lr --seeds 42,43,44 --online-steps 10000 --eval-every 2000 --eval-episodes 10 --output-root runs/stage41_full --checkpoint-root checkpoints/stage41_full
+
+### 统一评测
+
+python scripts/evaluate_stage41.py --manifest runs/stage41_full/manifest.json --episodes 50 --steps 0,2000,4000,6000,8000,10000 --output-root runs/stage41_full/evaluation
+
+### 绘制曲线
+
+python scripts/plot_stage41.py --csv runs/stage41_full/evaluation/aggregate_curves.csv --output runs/stage41_full/evaluation/learning_curves.png
+
+### 实验目标
+
+研究离线数据采样比例、在线行为克隆约束及学习率
+对在线微调稳定性、最终策略性能和样本效率的影响。
+
+当前阶段属于算法消融与实验分析，
+不代表已经验证某种配置具有显著性能优势。
