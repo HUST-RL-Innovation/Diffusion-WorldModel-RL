@@ -1,0 +1,69 @@
+# Stage4.2 baseline: EXACT same online hyperparameters as Stage4.1 baseline,
+# with additional observer-only diagnostics. Variants alter only specified knobs.
+seed: 42
+env:
+  id: Pendulum-v1
+  horizon: 200
+data:
+  offline_train: data/pendulum/train.npz
+  offline_val: data/pendulum/val.npz
+model:
+  hidden_dim: 256
+training:
+  batch_size: 256
+  gamma: 0.99
+  tau: 0.005
+  actor_lr: 0.0003
+  critic_lr: 0.0003
+  alpha_lr: 0.0003
+  init_alpha: 0.2
+  autotune_alpha: true
+  target_entropy: null
+offline:
+  actor_bc_warmup_updates: 1500
+  gradient_updates: 12000
+  bc_weight: 5.0
+  normalized_actor_q: true
+  actor_q_weight: 1.0
+  validate_every: 500
+  stop_mse_ratio: 2.0
+  stop_patience: 3
+  conservative_weight: 0.1
+  conservative_samples: 4
+  log_every: 500
+online:
+  environment_steps: 10000
+  replay_capacity: 100000
+  random_steps_scratch: 500
+  updates_per_step: 1
+  offline_fraction_schedule: linear
+  offline_fraction_start: 0.75
+  offline_fraction_end: 0.20
+  bc_schedule: linear
+  bc_weight_start: 3.0
+  bc_weight_end: 0.1
+  conservative_schedule: linear
+  conservative_weight_start: 0.1
+  conservative_weight_end: 0.0
+  log_every: 100
+  eval_every: 2000
+  save_eval_checkpoints: true
+  lr_scale: 1.0
+  normalized_actor_q: false
+  actor_q_weight: 1.0
+stage42:
+  enabled: true
+  torch_threads: 1
+  # A diagnostic-only experiment: 0, no anchor and no extra freeze
+  critic_only_steps: 0
+  actor_anchor_weight: 0.0
+  actor_anchor_decay_steps: 0
+  probe_size: 512
+  diagnostic_steps: [100, 250, 500, 1000, 2000, 4000, 6000, 8000, 10000]
+  evaluation_steps: [100, 250, 500, 1000, 2000, 4000, 6000, 8000, 10000]
+evaluation:
+  episodes: 10
+  seed: 21000
+outputs:
+  directory: runs/stage42
+  checkpoint_directory: checkpoints/stage42

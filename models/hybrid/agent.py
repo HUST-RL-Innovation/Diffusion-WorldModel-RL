@@ -57,11 +57,14 @@ class HybridSACAgent(SACAgent):
     def update_hybrid(self, batch: dict[str, Tensor], *, bc_weight: float,
                       conservative_weight: float, conservative_samples: int = 4,
                       normalized_actor_q: bool = False,
-                      actor_q_weight: float = 1.0
+                      actor_q_weight: float = 1.0,
+                      freeze_actor: bool = False,
+                      reference_actor=None,
+                      reference_weight: float = 0.0
                       ) -> dict[str, float]:
         """An offline-regularized SAC update. Coefficients may decay online."""
         if (bc_weight < 0 or conservative_weight < 0 or
-                conservative_samples < 1 or actor_q_weight < 0):
+                conservative_samples < 1 or actor_q_weight < 0 or reference_weight < 0):
             raise ValueError("Regularization weights must be nonnegative and samples >= 1")
         obs = batch["obs"]
         actions = batch["actions"]
@@ -90,48 +93,55 @@ class HybridSACAgent(SACAgent):
         critic_loss.backward()
         self.q_optimizer.step()
 
+        # Stage4.2 option: during critic-only adaptation, do not update actor
+        # or alpha. This is an intervention; default Stage4.1 remains unchanged.
         critic_params = list(self.q1.parameters()) + list(self.q2.parameters())
-        for p in critic_params:
-            p.requires_grad_(False)
-        try:
-            sampled_actions, log_prob = self.actor.sample(obs)
-            min_q = torch.minimum(self.q1(obs, sampled_actions),
-                                  self.q2(obs, sampled_actions))
-            # Raw Q scales can grow far beyond the fixed BC weight in offline
-            # training, causing the actor to exploit critic extrapolation error.
-            # Normalize by the magnitude of the *dataset-action* Q (detached),
-            # so it does not become a trainable denominator or involve pi OOD Q.
-            with torch.no_grad():
-                dataset_q = torch.minimum(self.q1(obs, actions),
-                                          self.q2(obs, actions))
-                q_scale = (1.0 / dataset_q.abs().mean().clamp_min(1.0)
-                           if normalized_actor_q else
-                           torch.ones((), device=self.device))
-            effective_q_weight = actor_q_weight * q_scale
-            # Entropy weight remains in its original units. We scale only
-            # the critic pressure, not the alpha * log pi regularizer.
-            policy_loss = (self.alpha.detach() * log_prob -
-                           effective_q_weight * min_q).mean()
-            pred, _ = self.actor.sample(obs, deterministic=True, with_logprob=False)
-            scale = self.actor.action_scale.clamp_min(1e-6)
-            bc_loss = F.mse_loss((pred - self.actor.action_bias) / scale,
-                                 (actions - self.actor.action_bias) / scale)
-            actor_loss = policy_loss + bc_weight * bc_loss
-            self.actor_optimizer.zero_grad(set_to_none=True)
-            actor_loss.backward()
-            self.actor_optimizer.step()
-        finally:
+        with torch.no_grad():
+            dataset_q = torch.minimum(self.q1(obs, actions), self.q2(obs, actions))
+            current_action, _ = self.actor.sample(obs, deterministic=True, with_logprob=False)
+            current_q = torch.minimum(self.q1(obs, current_action), self.q2(obs, current_action))
+            q_scale = (1.0 / dataset_q.abs().mean().clamp_min(1.0)
+                       if normalized_actor_q else torch.ones((), device=self.device))
+        effective_q_weight = actor_q_weight * q_scale
+        actor_loss = torch.zeros((), device=self.device)
+        bc_loss = torch.zeros((), device=self.device)
+        anchor_loss = torch.zeros((), device=self.device)
+        if not freeze_actor:
             for p in critic_params:
-                p.requires_grad_(True)
+                p.requires_grad_(False)
+            try:
+                sampled_actions, log_prob = self.actor.sample(obs)
+                min_q = torch.minimum(self.q1(obs, sampled_actions),
+                                      self.q2(obs, sampled_actions))
+                policy_loss = (self.alpha.detach() * log_prob -
+                               effective_q_weight * min_q).mean()
+                pred, _ = self.actor.sample(obs, deterministic=True, with_logprob=False)
+                scale = self.actor.action_scale.clamp_min(1e-6)
+                bc_loss = F.mse_loss((pred - self.actor.action_bias) / scale,
+                                     (actions - self.actor.action_bias) / scale)
+                if reference_weight > 0:
+                    if reference_actor is None:
+                        raise ValueError('reference_actor required for positive reference_weight')
+                    with torch.no_grad():
+                        target_action, _ = reference_actor.sample(
+                            obs, deterministic=True, with_logprob=False)
+                    anchor_loss = F.mse_loss(
+                        (pred - target_action) / scale, torch.zeros_like(pred))
+                actor_loss = policy_loss + bc_weight * bc_loss + reference_weight * anchor_loss
+                self.actor_optimizer.zero_grad(set_to_none=True)
+                actor_loss.backward()
+                self.actor_optimizer.step()
+            finally:
+                for p in critic_params:
+                    p.requires_grad_(True)
 
-        alpha_loss = torch.zeros((), device=self.device)
-        if self.autotune_alpha:
-            alpha_loss = -(self.log_alpha * (
-                log_prob.detach() + self.target_entropy
-            )).mean()
-            self.alpha_optimizer.zero_grad(set_to_none=True)
-            alpha_loss.backward()
-            self.alpha_optimizer.step()
+            if self.autotune_alpha:
+                alpha_loss = -(self.log_alpha * (
+                    log_prob.detach() + self.target_entropy
+                )).mean()
+                self.alpha_optimizer.zero_grad(set_to_none=True)
+                alpha_loss.backward()
+                self.alpha_optimizer.step()
         self.soft_update_targets()
         return {
             "critic_loss": float(critic_loss.detach().item()),
@@ -140,9 +150,11 @@ class HybridSACAgent(SACAgent):
             "cql_penalty": float((cql1 + cql2).detach().item()),
             "actor_loss": float(actor_loss.detach().item()),
             "bc_loss": float(bc_loss.detach().item()),
+            "anchor_loss": float(anchor_loss.detach().item()),
+            "actor_frozen": int(freeze_actor),
             "alpha": float(self.alpha.detach().item()),
             "q_data_mean": float(dataset_q.detach().mean().item()),
-            "q_policy_mean": float(min_q.detach().mean().item()),
+            "q_policy_mean": float(current_q.detach().mean().item()),
             "actor_q_weight_effective": float(effective_q_weight.detach().item()),
         }
 

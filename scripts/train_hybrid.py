@@ -32,6 +32,8 @@ from utils import load_config, load_transition_batch
 from utils.hybrid_replay import MixedReplay, ReplayBank
 from utils.ablation_schedule import online_coefficients, apply_online_lr_scale
 from utils.checkpoint import load_torch_checkpoint
+from utils.stage42_diagnostics import (frozen_actor_copy, anchor_coefficient,
+                                      parse_steps, diagnostic_snapshot)
 
 
 def seed_everything(seed: int) -> None:
@@ -189,6 +191,20 @@ def main() -> None:
     seed_everything(seed)
     device = torch.device(args.device)
     train = config["training"]
+    diagnostic_cfg = config.get("stage42", {})
+    diagnostic_enabled = bool(diagnostic_cfg.get("enabled", False))
+    if diagnostic_enabled:
+        # Tiny MLP + sequential environment: massive BLAS threading overhead
+        # can dominate CPU time. Optional setting applies only to Stage4.2.
+        threads = int(diagnostic_cfg.get("torch_threads", 1))
+        if threads < 1:
+            raise ValueError("stage42.torch_threads must be >= 1")
+        torch.set_num_threads(threads)
+    diagnostic_steps = parse_steps(diagnostic_cfg.get("diagnostic_steps", [])) if diagnostic_enabled else set()
+    early_eval_steps = parse_steps(diagnostic_cfg.get("evaluation_steps", [])) if diagnostic_enabled else set()
+    freeze_steps = int(diagnostic_cfg.get("critic_only_steps", 0)) if diagnostic_enabled else 0
+    if freeze_steps < 0:
+        raise ValueError("critic_only_steps must be >= 0")
     offline_cfg = config["offline"]
     online_cfg = config["online"]
     eval_cfg = config["evaluation"]
@@ -268,6 +284,24 @@ def main() -> None:
     final_offline_update = None
     final_online_eval_mean = None
     eval_checkpoints = {}
+    diagnostic_logger = None
+    episode_logger = None
+    offline_reference_actor = None
+    if diagnostic_enabled:
+        diag_fields = ["online_step", "train_return_last_complete", "train_episodes_complete",
+                       "offline_batch_actual", "online_batch_actual", "offline_fraction_actual",
+                       "offline_fraction_requested", "bc_weight", "conservative_weight",
+                       "reference_weight", "critic_only", "anchor_loss", "actor_loss",
+                       "critic_loss", "actor_ref_mse", "actor_ref_mae",
+                       "actor_ref_max_abs", "actor_log_std_mean", "anchor_log_std_mean",
+                       "q1_data_mean", "q2_data_mean", "q_data_disagreement",
+                       "q_policy_mean", "q_data_policy_gap", "td_proxy_mse_q1", "td_proxy_mse_q2",
+                       "alpha", "actor_lr", "critic_lr", "alpha_lr", "probe_count"]
+        diagnostic_logger = CSVLogger(output_dir / f"{name}_stage42_diagnostics.csv", diag_fields)
+        episode_logger = CSVLogger(output_dir / f"{name}_stage42_online_episodes.csv",
+                                   ["online_step", "episode", "length", "return"])
+    completed_training_episodes = 0
+    last_completed_training_return = None
     preloaded_checkpoint = None
     fresh_offline_updates = 0
     rng = np.random.default_rng(seed + 19)
@@ -407,6 +441,15 @@ def main() -> None:
             eval_checkpoints["0"] = str(ckpt_dir / f"{name}_offline.pt")
 
         if mode in {"hybrid", "online_only"}:
+            if diagnostic_enabled and mode == "hybrid":
+                offline_reference_actor = frozen_actor_copy(agent.actor)
+                initial_diag = diagnostic_snapshot(agent, offline_reference_actor, val.__dict__,
+                                                   int(diagnostic_cfg.get("probe_size", 512)))
+                diagnostic_logger.log(online_step=0, offline_batch_actual=0, online_batch_actual=0,
+                                      offline_fraction_actual=0.0, train_episodes_complete=0,
+                                      reference_weight=0., critic_only=0, **initial_diag)
+                print(f"[stage42] step=0 actor_ref_mse={initial_diag['actor_ref_mse']:.8f} "
+                      f"q_disagreement={initial_diag['q_data_disagreement']:.4f}")
             online_lr_scale = float(online_cfg.get("lr_scale", 1.0))
             apply_online_lr_scale(agent, train, online_lr_scale)
             print(f"[online_setup] lr_scale={online_lr_scale:.3f}, "
@@ -434,6 +477,11 @@ def main() -> None:
                 episode_length += 1
                 if terminated or truncated:
                     print(f"[online] step={t} episode_return={episode_return:.2f} length={episode_length}")
+                    completed_training_episodes += 1
+                    last_completed_training_return = episode_return
+                    if episode_logger is not None:
+                        episode_logger.log(online_step=t, episode=completed_training_episodes,
+                                           length=episode_length, **{"return": episode_return})
                     obs = reset_env(env, seed=seed + 30000 + t)
                     episode_return = 0.0
                     episode_length = 0
@@ -444,6 +492,9 @@ def main() -> None:
                     offline_fraction, bc_weight, cql_weight = 0.0, 0.0, 0.0
                 info = {}
                 counts = None
+                critic_only = bool(diagnostic_enabled and mode == "hybrid" and t <= freeze_steps)
+                reference_weight = (anchor_coefficient(diagnostic_cfg, t)
+                                    if diagnostic_enabled and mode == "hybrid" else 0.0)
                 if t > random_steps or mode == "hybrid":
                     for _ in range(updates_per_step):
                         batch, counts = mixed.sample(batch_size, offline_fraction, device)
@@ -452,7 +503,10 @@ def main() -> None:
                                 batch, bc_weight=bc_weight, conservative_weight=cql_weight,
                                 conservative_samples=int(offline_cfg["conservative_samples"]),
                                 normalized_actor_q=bool(online_cfg.get("normalized_actor_q", False)),
-                                actor_q_weight=float(online_cfg.get("actor_q_weight", 1.0)))
+                                actor_q_weight=float(online_cfg.get("actor_q_weight", 1.0)),
+                                freeze_actor=critic_only,
+                                reference_actor=offline_reference_actor,
+                                reference_weight=reference_weight)
                         else:
                             info = agent.update(batch)
                 if t == 1 or t % log_every == 0 or t == online_steps_total:
@@ -462,7 +516,27 @@ def main() -> None:
                                        online_batch=counts.online if counts else 0,
                                        bc_weight=bc_weight, conservative_weight=cql_weight,
                                        offline_fraction=offline_fraction, **info)
-                if t % eval_every == 0 or t == online_steps_total:
+                if (diagnostic_enabled and mode == "hybrid" and
+                        (t in diagnostic_steps or t in early_eval_steps or t == online_steps_total)):
+                    observation = diagnostic_snapshot(agent, offline_reference_actor, val.__dict__,
+                                                      int(diagnostic_cfg.get("probe_size", 512)))
+                    c_off = counts.offline if counts else 0
+                    c_on = counts.online if counts else 0
+                    diagnostic_logger.log(online_step=t,
+                                          train_return_last_complete=last_completed_training_return,
+                                          train_episodes_complete=completed_training_episodes,
+                                          offline_batch_actual=c_off, online_batch_actual=c_on,
+                                          offline_fraction_actual=c_off / max(1, c_off + c_on),
+                                          offline_fraction_requested=offline_fraction,
+                                          bc_weight=bc_weight, conservative_weight=cql_weight,
+                                          reference_weight=reference_weight, critic_only=int(critic_only),
+                                          anchor_loss=info.get("anchor_loss"),
+                                          actor_loss=info.get("actor_loss"),
+                                          critic_loss=info.get("critic_loss"), **observation)
+                    print(f"[stage42] step={t} actor_ref_mse={observation['actor_ref_mse']:.6f} "
+                          f"td_mse={observation['td_proxy_mse_q1']:.3f} "
+                          f"batch_offline={c_off}/{c_off+c_on}")
+                if t % eval_every == 0 or t in early_eval_steps or t == online_steps_total:
                     mean = run_eval("online", t, offline_total_updates)
                     final_online_eval_mean = mean
                     if bool(online_cfg.get("save_eval_checkpoints", False)):
@@ -508,6 +582,16 @@ def main() -> None:
                 "lr_scale": online_cfg.get("lr_scale", 1.0),
             },
             "eval_checkpoints": eval_checkpoints,
+            "stage42": {
+                "enabled": diagnostic_enabled,
+                "config": diagnostic_cfg if diagnostic_enabled else None,
+                "diagnostics_file": (str(output_dir / f"{name}_stage42_diagnostics.csv")
+                                     if diagnostic_enabled else None),
+                "online_episodes_file": (str(output_dir / f"{name}_stage42_online_episodes.csv")
+                                         if diagnostic_enabled else None),
+                "completed_training_episodes": completed_training_episodes,
+                "last_completed_training_return": last_completed_training_return,
+            },
             "training_metrics_file": str(metrics_path),
             "evaluation_metrics_file": str(evaluations_path),
         }
@@ -518,6 +602,10 @@ def main() -> None:
     finally:
         metrics_logger.close()
         eval_logger.close()
+        if diagnostic_logger is not None:
+            diagnostic_logger.close()
+        if episode_logger is not None:
+            episode_logger.close()
         if hasattr(env, "close"):
             env.close()
 
