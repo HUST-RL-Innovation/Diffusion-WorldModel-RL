@@ -1,0 +1,58 @@
+# Stage5: frozen SAC critic + short-horizon learned world ensemble + Q-guided diffusion.
+# This is a model-based diffusion-RL prototype; not Dreamer and not an online SAC retraining run.
+seed: 42
+torch_threads: 1
+env:
+  id: Pendulum-v1
+  horizon: 200
+data:
+  train: data/pendulum/train.npz
+  val: data/pendulum/val.npz
+  test: data/pendulum/test.npz
+sac:
+  # Existing Stage4 stable offline SAC checkpoint. Can point to a verified Stage4.2 q_norm one.
+  checkpoint: checkpoints/hybrid/offline_stable_offline.pt
+  gamma: 0.99
+world_model:
+  checkpoint: checkpoints/stage5/world_ensemble.pt
+  members: 5
+  hidden_dim: 256
+  pendulum_projection: true
+  steps: 6000
+  batch_size: 256
+  eval_every: 250
+  lr: 0.0003
+  obs_mse_scale: 1.0
+  reward_mse_scale: 1.0
+  # Diagnostic thresholds: model planning is gated if held-out error is too large.
+  max_val_next_obs_mse: 0.10
+  max_val_reward_mse: 1.0
+diffusion:
+  initial_checkpoint: checkpoints/diffusion_pendulum.pt
+  checkpoint: checkpoints/stage5/diffusion_rl.pt
+  steps: 16
+  hidden_dim: 256
+  time_dim: 64
+  training:
+    steps: 4000
+    batch_size: 128
+    lr: 0.0001
+    log_every: 100
+    clip_grad: 5.0
+    imagination_horizon: 2
+    bc_weight: 1.0
+    q_weight: 0.25
+    imagined_weight: 0.10
+    anchor_weight: 0.5
+    uncertainty_weight: 1.0
+planner:
+  candidates: 16
+  horizon: 2
+  uncertainty_weight: 1.0
+  sac_noise: 0.25
+evaluation:
+  episodes: 50
+  seed: 30000
+  # Standard offline evaluation uses real env interactions but never trains on them.
+  policies: [sac, diffusion_bc_ddpm, diffusion_bc_ddim, diffusion_rl_ddpm, diffusion_rl_ddim, wm_sac, wm_diffusion_bc, wm_diffusion_rl]
+output_dir: runs/stage5

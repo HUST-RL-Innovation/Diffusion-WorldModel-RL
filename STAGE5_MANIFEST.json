@@ -1,0 +1,78 @@
+{
+  "README_STAGE5.md": {
+    "sha256": "48ef80ad3abdbcb47f4171e69abd001784d2e93db84996c9c51ecd8a67b5ec21",
+    "bytes": 5345
+  },
+  "configs/stage5_pendulum.yaml": {
+    "sha256": "4c3dde2ee159b5e0226f82526f0612b8c196d75032741c85712f3b07c26a3590",
+    "bytes": 1666
+  },
+  "configs/stage5_toy_smoke.yaml": {
+    "sha256": "1bc19960b3261ac81fa31756e62516a2874c44b6c4be7b6ddbecc6e6dd416def",
+    "bytes": 1351
+  },
+  "docs/stage5_worldmodel_diffusion.md": {
+    "sha256": "071d6cd127238426f205abb79c79a26befdb9b71561bebd7846251e26c0e7b9c",
+    "bytes": 10071
+  },
+  "models/stage5/__init__.py": {
+    "sha256": "f5b17f77d560a69dd4710fdf5eec093249e8084b35db791abb390d49e9de8b49",
+    "bytes": 288
+  },
+  "models/stage5/ensemble.py": {
+    "sha256": "e37001b6376b96d47a1b00ba18d14cbfd294305e5db7f2abf26fcd05d15889d8",
+    "bytes": 6952
+  },
+  "models/stage5/policy.py": {
+    "sha256": "2ceb07519f612910f8f40ecc5cd19f072e8c9203796fe0645ad97a90495f7c3c",
+    "bytes": 5062
+  },
+  "models/stage5/planner.py": {
+    "sha256": "d57b9a5c20f01ce62c387609ecdb138b8e371c7407e308f18b09375bc897f677",
+    "bytes": 3544
+  },
+  "scripts/stage5_train_model.py": {
+    "sha256": "6395911e9948202e5c7fe87332a65bc413e612d016536d889097a5d9448b25a8",
+    "bytes": 3963
+  },
+  "scripts/stage5_train_diffusion.py": {
+    "sha256": "6cd0bebd5ef2f2364cf81f41b2d48117dba1a4f66092031e57c92a84869c93f7",
+    "bytes": 6941
+  },
+  "scripts/stage5_diagnostics.py": {
+    "sha256": "add4af7a55a0701f593dd4f3ec8f16ce765fdc0f29a2677f927fc663c53df2d6",
+    "bytes": 3673
+  },
+  "scripts/stage5_evaluate.py": {
+    "sha256": "d44853d6dfc1476852e87501439768c2afdb6ee663406601c72d42e3327eec73",
+    "bytes": 8001
+  },
+  "scripts/stage5_plot.py": {
+    "sha256": "a9995657d765fb05b56e25bcdc357a73ac3384edc5ba427773a10a684969ae22",
+    "bytes": 2131
+  },
+  "scripts/stage5_run.py": {
+    "sha256": "4f018e3c15b79d444862f582da44fb7c20e7f11a69e54075b4f4f97c85f76f66",
+    "bytes": 1900
+  },
+  "scripts/stage5_smoke.py": {
+    "sha256": "bb76faf1ece36d99411a682fe1d0a453a8e34c555d55ac2664f931ae7945b3e7",
+    "bytes": 2523
+  },
+  "scripts/stage5_multiseed.py": {
+    "sha256": "11bee22c4c4a67d408382f1474cdff277632e1e71062c506bd3222b7bed55bed",
+    "bytes": 3964
+  },
+  "slurm/stage5_cpu.sbatch": {
+    "sha256": "adb160da9928b7b685df5b2d048f8a0fd058fece279a829a1aa2b42a3814d66f",
+    "bytes": 530
+  },
+  "slurm/stage5_gpu.sbatch": {
+    "sha256": "830abfb60675e1061069f0712192a98c9edb9c45d8cd3bc8778022e08a5c158f",
+    "bytes": 628
+  },
+  "tests/test_stage5.py": {
+    "sha256": "11a26bea79bf044f966fb12458a4312736ab9f25c3c7cda45ae8fdf614b10ba4",
+    "bytes": 3540
+  }
+}

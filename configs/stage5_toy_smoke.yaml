@@ -1,0 +1,46 @@
+# Synthetic smoke test ONLY: the teacher and BC weights are random, not research baselines.
+seed: 42
+torch_threads: 1
+env: {id: toy, horizon: 12, target: 1.0, action_limit: 1.0, process_noise: 0.0}
+data:
+  train: data/stage5_smoke/train.npz
+  val: data/stage5_smoke/val.npz
+  test: data/stage5_smoke/test.npz
+sac:
+  checkpoint: checkpoints/stage5_smoke/random_teacher.pt
+  gamma: 0.99
+world_model:
+  checkpoint: checkpoints/stage5_smoke/world_ensemble.pt
+  members: 3
+  hidden_dim: 32
+  pendulum_projection: false
+  steps: 3
+  batch_size: 16
+  eval_every: 1
+  lr: 0.0003
+  diagnostic_horizons: [1, 2, 5, 10]
+  max_val_next_obs_mse: 100000.0
+  max_val_reward_mse: 100000.0
+diffusion:
+  initial_checkpoint: checkpoints/stage5_smoke/random_diffusion_bc.pt
+  checkpoint: checkpoints/stage5_smoke/diffusion_rl.pt
+  steps: 3
+  hidden_dim: 16
+  time_dim: 8
+  training:
+    steps: 2
+    batch_size: 8
+    lr: 0.0001
+    log_every: 1
+    imagination_horizon: 2
+    bc_weight: 1.0
+    q_weight: 0.25
+    imagined_weight: 0.1
+    anchor_weight: 0.5
+    uncertainty_weight: 1.0
+planner: {candidates: 3, horizon: 2, uncertainty_weight: 1.0, sac_noise: 0.25}
+evaluation:
+  episodes: 2
+  seed: 30000
+  policies: [sac, diffusion_bc_ddpm, diffusion_bc_ddim, diffusion_rl_ddpm, diffusion_rl_ddim, wm_sac, wm_diffusion_bc, wm_diffusion_rl]
+output_dir: runs/stage5_smoke

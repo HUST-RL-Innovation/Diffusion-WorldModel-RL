@@ -1,0 +1,61 @@
+seed: 42
+torch_threads: 1
+env:
+  id: Pendulum-v1
+  horizon: 200
+data:
+  train: data/pendulum/train.npz
+  val: data/pendulum/val.npz
+  test: data/pendulum/test.npz
+sac:
+  checkpoint: checkpoints/hybrid/offline_stable_offline.pt
+  gamma: 0.99
+world_model:
+  checkpoint: checkpoints/stage5_quickcheck/world_ensemble.pt
+  members: 5
+  hidden_dim: 256
+  pendulum_projection: true
+  steps: 6000
+  batch_size: 256
+  eval_every: 250
+  lr: 0.0003
+  obs_mse_scale: 1.0
+  reward_mse_scale: 1.0
+  max_val_next_obs_mse: 0.1
+  max_val_reward_mse: 1.0
+diffusion:
+  initial_checkpoint: checkpoints/diffusion_pendulum.pt
+  checkpoint: checkpoints/stage5_quickcheck/diffusion_rl.pt
+  steps: 16
+  hidden_dim: 256
+  time_dim: 64
+  training:
+    steps: 4000
+    batch_size: 128
+    lr: 0.0001
+    log_every: 100
+    clip_grad: 5.0
+    imagination_horizon: 2
+    bc_weight: 1.0
+    q_weight: 0.25
+    imagined_weight: 0.1
+    anchor_weight: 0.5
+    uncertainty_weight: 1.0
+planner:
+  candidates: 16
+  horizon: 2
+  uncertainty_weight: 1.0
+  sac_noise: 0.25
+evaluation:
+  episodes: 50
+  seed: 30000
+  policies:
+  - sac
+  - diffusion_bc_ddpm
+  - diffusion_bc_ddim
+  - diffusion_rl_ddpm
+  - diffusion_rl_ddim
+  - wm_sac
+  - wm_diffusion_bc
+  - wm_diffusion_rl
+output_dir: runs/stage5_quickcheck_wm_fix
