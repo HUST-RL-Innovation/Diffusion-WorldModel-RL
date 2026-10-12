@@ -1,0 +1,88 @@
+seed: 43
+torch_threads: 1
+env:
+  id: Pendulum-v1
+  horizon: 200
+data:
+  train: data/pendulum/train.npz
+  val: data/pendulum/val.npz
+  test: data/pendulum/test.npz
+sac:
+  checkpoint: checkpoints/hybrid/offline_stable_offline.pt
+  gamma: 0.99
+world_model:
+  checkpoint: checkpoints/stage5/replicas/43/world_ensemble.pt
+  members: 5
+  hidden_dim: 256
+  pendulum_projection: true
+  steps: 6000
+  batch_size: 256
+  eval_every: 250
+  lr: 0.0003
+  obs_mse_scale: 1.0
+  reward_mse_scale: 1.0
+  max_val_next_obs_mse: 0.1
+  max_val_reward_mse: 1.0
+diffusion:
+  initial_checkpoint: checkpoints/diffusion_pendulum.pt
+  checkpoint: checkpoints/stage51_supplement/full_retrain/s43/diffusion_rl.pt
+  steps: 16
+  hidden_dim: 256
+  time_dim: 64
+  training:
+    steps: 4000
+    batch_size: 128
+    lr: 0.0001
+    log_every: 100
+    clip_grad: 5.0
+    imagination_horizon: 2
+    bc_weight: 1.0
+    q_weight: 0.25
+    imagined_weight: 0.1
+    anchor_weight: 0.5
+    uncertainty_weight: 1.0
+    bootstrap_weight: 1.0
+planner:
+  candidates: 4
+  horizon: 2
+  uncertainty_weight: 1.0
+  sac_noise: 0.25
+  score_mode: world_full
+  trust_radius: 1.0
+evaluation:
+  seed: 70000
+  episodes: 100
+  policies:
+  - sac
+  - diffusion_bc_ddpm
+  - diffusion_rl_ddpm
+  - wm_diffusion_rl
+output_dir: runs/stage51_supplement/full_retrain/s43
+stage51:
+  variant: full
+  training_seed: 43
+  source_config: configs/stage5_replica_s43.yaml
+  reused_full_checkpoint: true
+  shared_sac_and_bc_pretraining: true
+  world_model_reused_from_stage5: true
+  evaluation_seeds_pre_registered: true
+stage51_supplement:
+  variant: full_retrain
+  training_seed: 43
+  parent_config: configs/stage51_full_s43.yaml
+  snapshots:
+  - 0
+  - 50
+  - 100
+  - 250
+  - 500
+  - 1000
+  - 2000
+  - 3000
+  - 4000
+  probe_split: val
+  evaluation_seed_start: 70000
+  evaluation_seeds_are_final_holdout: true
+  control_retrains_from_shared_bc: true
+  world_model_reused: true
+  teacher_reused: true

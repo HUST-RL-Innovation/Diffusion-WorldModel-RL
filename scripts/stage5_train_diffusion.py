@@ -52,11 +52,18 @@ def main(argv=None):
     p.add_argument('--config', default='configs/stage5_pendulum.yaml')
     p.add_argument('--steps', type=int, help='RL fine-tuning gradient steps override')
     p.add_argument('--device', default='cpu')
+    p.add_argument('--fail-if-exists', action='store_true',
+                   help='Protect existing checkpoint and diffusion log (Stage5.1 runs)')
     args = p.parse_args(argv)
     cfg = load_config(args.config)
+    out = ROOT / cfg['diffusion']['checkpoint']
+    log = ROOT / cfg['output_dir'] / 'diffusion_training.csv'
+    if args.fail_if_exists and (out.exists() or log.exists()):
+        raise FileExistsError(f'Refusing to replace checkpoint/log: {out} / {log}')
     torch.set_num_threads(int(cfg.get('torch_threads', 1)))
     seed = int(cfg.get('seed', 42))
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
+    if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
     rng = np.random.default_rng(seed)
     device = torch.device(args.device)
     data = load_transition_batch(ROOT / cfg['data']['train'])
@@ -85,12 +92,10 @@ def main(argv=None):
         raise ValueError('Offline dataset dimensions differ from teacher')
     steps = int(args.steps if args.steps is not None else train['steps'])
     if steps < 1: raise ValueError('steps must be positive')
-    out = ROOT / cfg['diffusion']['checkpoint']
-    log = ROOT / cfg['output_dir'] / 'diffusion_training.csv'
     log.parent.mkdir(parents=True, exist_ok=True)
     fields = ['step','loss','bc','q_loss','imagined_loss','anchor','q_mean','imagined_return','model_disagreement']
     print(f'[diffusion] teacher={critic_path}, world={cfg["world_model"]["checkpoint"]}, BC={init_path}')
-    with log.open('w', newline='', encoding='utf-8') as f:
+    with log.open('x' if args.fail_if_exists else 'w', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=fields); writer.writeheader()
         for step in range(1, steps+1):
             ids = rng.integers(0, len(data), size=int(train['batch_size']))
