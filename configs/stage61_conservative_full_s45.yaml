@@ -1,0 +1,103 @@
+seed: 45
+torch_threads: 1
+env:
+  id: Pendulum-v1
+  horizon: 200
+data:
+  train: data/pendulum/train.npz
+  val: data/pendulum/val.npz
+  test: data/pendulum/test.npz
+sac:
+  checkpoint: checkpoints/hybrid/offline_stable_offline.pt
+  gamma: 0.99
+  online_checkpoint: checkpoints/stage6/s45/sac_online.pt
+world_model:
+  checkpoint: checkpoints/stage5/replicas/45/world_ensemble.pt
+  members: 5
+  hidden_dim: 256
+  pendulum_projection: true
+  steps: 6000
+  batch_size: 256
+  eval_every: 250
+  lr: 0.0003
+  obs_mse_scale: 1.0
+  reward_mse_scale: 1.0
+  max_val_next_obs_mse: 0.1
+  max_val_reward_mse: 1.0
+  online_checkpoint: checkpoints/stage6/s45/world_online.pt
+diffusion:
+  initial_checkpoint: checkpoints/diffusion_pendulum.pt
+  checkpoint: checkpoints/stage5/replicas/45/diffusion_rl.pt
+  steps: 16
+  hidden_dim: 256
+  time_dim: 64
+  training:
+    steps: 4000
+    batch_size: 128
+    lr: 0.0001
+    log_every: 100
+    clip_grad: 5.0
+    imagination_horizon: 2
+    bc_weight: 1.0
+    q_weight: 0.25
+    imagined_weight: 0.1
+    anchor_weight: 0.5
+    uncertainty_weight: 1.0
+  online_checkpoint: checkpoints/stage6/s45/diffusion_online.pt
+planner:
+  candidates: 4
+  horizon: 2
+  uncertainty_weight: 1.0
+  sac_noise: 0.25
+  score_mode: world_full
+  trust_radius: 1.0
+evaluation:
+  seed: 80000
+  episodes: 100
+  heldout_note: Reserve for FINAL evaluation; never tune against it.
+output_dir: runs/stage61/conservative_full/s45
+stage51:
+  variant: full
+  training_seed: 45
+  source_config: configs/stage5_replica_s45.yaml
+  reused_full_checkpoint: true
+  shared_sac_and_bc_pretraining: true
+  world_model_reused_from_stage5: true
+  evaluation_seeds_pre_registered: true
+stage61:
+  variant: conservative_full
+  offline_updates: 200
+  online_steps: 2000
+  online_buffer_capacity: 12000
+  min_online_before_update: 64
+  collection_policy: frozen_diffusion
+  batch_size: 128
+  offline_fraction: 0.85
+  offline_fraction_world: 0.75
+  sac_updates_per_step: 1
+  sac_update_interval: 4
+  diffusion_updates_per_step: 1
+  diffusion_update_interval: 2
+  world_update_interval: 100
+  world_updates_per_interval: 5
+  policy_lr: 1.0e-05
+  world_lr: 1.0e-05
+  sac_actor_lr: 1.0e-05
+  sac_critic_lr: 2.0e-05
+  sac_alpha_lr: 1.0e-05
+  sac_bc_weight: 0.5
+  sac_cql_weight: 0.1
+  sac_reference_weight: 1.0
+  sac_actor_q_weight: 0.5
+  sac_normalized_q: true
+  sac_freeze_actor: false
+  conservative_samples: 4
+  diff_reference_weight: 0.25
+  eval_every: 500
+  dev_seed: 90000
+  dev_episodes: 8
+  outputs:
+    sac: checkpoints/stage61/conservative_full/s45/sac.pt
+    world_model: checkpoints/stage61/conservative_full/s45/world_model.pt
+    diffusion: checkpoints/stage61/conservative_full/s45/diffusion.pt
+    warm_diffusion: checkpoints/stage61/conservative_full/s45/warm_diffusion.pt
