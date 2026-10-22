@@ -1,0 +1,286 @@
+# 基于世界模型的扩散式强化学习算法
+
+## 结项技术报告
+
+**项目类型：** 大学生创新训练项目  
+**项目负责人：** 周家琦  
+**项目成员：** 张祎博、王毅恒、郭亮  
+**指导教师：** 郝义学  
+**实施周期：** 2026.1.1 – 2027.1.1  
+**报告日期：** 2026.10.22
+
+---
+
+## 摘要
+
+本项目围绕“离线为主、少量在线交互、实时推理”的连续控制需求，构建了“任务—数据—评测—世界模型—扩散策略—规划/安全回退”的完整原型。系统包含：
+
+1. 统一的 Pendulum 名义任务、5 个 OOD 扰动任务与 MountainCarContinuous 第二任务接口；
+2. 观测空间 bootstrap ensemble 与潜空间 RSSM 两类世界模型；
+3. SAC、Diffusion BC、Q/Imagine/anchor 扩散 RL、trust-region 世界模型规划器；
+4. 风险感知的安全回退机制；
+5. 完整的多种子、配对 seed、OOD、开环预测与推理时延评测。
+
+核心结论是诚实的：在 Pendulum 上，SAC 仍是最强策略；扩散策略和世界模型规划不能超过 SAC；训练期的 Q/Imagine 项没有成为有效学习信号，真正起作用的是对 SAC actor 的 anchor 蒸馏；trust-region 规划能显著降低扩散策略的灾难性尾部，风险感知回退则能把规划器恢复到 SAC 水平。项目形成了可复现的代码、数据协议、实验表和负结果分析，达到结项/答辩的可交付程度；但距离 CCF-A/B 级新算法成果仍有差距。
+
+---
+
+## 1. 项目目标与完成情况
+
+项目书提出四项研究内容：
+
+| 研究内容 | 完成情况 | 说明 |
+|---|---|---|
+| 1. 离线-在线混合框架 | **完成** | 数据切分、SAC/BC/世界模型/扩散训练、Replay、2000 步在线微调、q_norm、独立评测 |
+| 2. 世界模型强化学习基线 | **基本完成** | 观测空间 ensemble + MPC；新增潜空间 RSSM；未实现完整 Dreamer actor-critic |
+| 3. 基于扩散模型的强化学习策略 | **完成原型** | DDPM/DDIM、Diffusion BC/RL、Q/Imagine/anchor、trust-region planner |
+| 4. 泛化与稳定性改进 | **完成可验证的安全改进** | OOD 基准 + trust-region + 风险感知回退；不是“超过 SAC”的性能改进 |
+
+研究路线五个模块：
+
+| 模块 | 状态 |
+|---|---|
+| 1. 任务-数据-评测 | **完成** |
+| 2. 世界模型学习 | **完成**（ensemble + RSSM） |
+| 3. 策略学习与控制 | **完成**（SAC、离线→在线、q_norm） |
+| 4. 扩散动作生成 | **完成**（BC/RL/planner） |
+| 5. 失效诊断与改进 | **完成**（OOD、归因、安全回退） |
+
+---
+
+## 2. 系统总览
+
+```text
+Stage6.4 任务/数据/评测
+  ├─ Pendulum nominal + 5 OOD
+  ├─ MountainCarContinuous 第二任务接口
+  ├─ 数据量 100%/50%/25% + manifest
+  └─ 统一 budget / reset seeds / 逐 episode CSV
+
+Stage6.5 世界模型
+  ├─ 观测空间 5-member bootstrap ensemble
+  └─ 潜空间 RSSM: h_t, z_t, prior/posterior, decoder, reward head
+
+Stage5/6.3 策略
+  ├─ SAC / offline-to-online / q_norm
+  ├─ Diffusion BC / Diffusion RL
+  └─ anchor 蒸馏 + Q/Imagine（归因显示 Q/Imagine 很弱）
+
+Stage5/6.6 规划与安全
+  ├─ trust-region world-model planner
+  └─ uncertainty-gated SAC fallback
+```
+
+---
+
+## 3. 任务、数据与评测协议（模块 1）
+
+- 任务：`Pendulum-v1` 名义任务；OOD：质量 1.5×、长度 0.8×、重力 12、观测噪声 0.05、动作延迟 1 步；第二任务：`MountainCarContinuous-v0`。
+- 数据：episode 级 train/val/test；Pendulum 数据量 140/70/35 个 train episodes；MountainCar 120 个 random episodes（仅接口脚手架）。
+- 预算：离线 4000 updates、在线 2000 环境步、评估 50–100 episodes、3 个训练 seed；规划 K=4、H=2、δ=1.0。
+- 评测：同一 task 下所有 policy 使用同一组 reset seeds；逐 episode CSV；配对 delta；OOD 退化表。
+- 结果：Stage6.1/6.3 的 15 个在线 run 全部为 2000 新环境步，未超预算。
+
+---
+
+## 4. 世界模型（模块 2）
+
+### 4.1 观测空间 ensemble
+
+5 个 bootstrap residual dynamics 成员，预测 next_obs、reward 和成员分歧度；在 Pendulum 上 one-step next_obs MSE 约 1e-7，20 步开环约 1e-4–1e-3。它是当前 planner 实际使用的模型。
+
+### 4.2 潜空间 RSSM
+
+轻量 RSSM：
+
+```text
+h_t = GRU([z_{t-1}, a_{t-1}], h_{t-1})
+q(z_t | h_t, obs_t), p(z_t | h_t)
+obs_hat_t = Decoder([h_t, z_t]); r_hat_t = RewardHead([h_t, z_t, a_t])
+L = MSE(obs) + MSE(reward) + beta * clamp(KL(q||p), free_bits)
+```
+
+最终 v2 配置：deter 160、latent 32、seq_len 32、6000 steps；3 个数据量 × 3 seeds。
+
+| model | H=1 | H=5 | H=10 | H=20 | H=40 |
+|---|---:|---:|---:|---:|---:|
+| RSSM quality_100 | 0.0174 | 0.0178 | 0.0173 | 0.0706 | 0.1174 |
+| RSSM quality_050 | 0.0282 | 0.0224 | 0.0178 | **0.0420** | **0.0687** |
+| RSSM quality_025 | 0.0250 | 0.0231 | 0.0229 | 0.0885 | 0.1362 |
+| obs ensemble | **1.4e-7** | **1.3e-6** | **4.8e-6** | **5.5e-5** | **0.0547** |
+
+潜变量 `latent = concat(h, z_mean)` 在 test 上的线性 probe：
+
+| target | R² |
+|---|---:|
+| observation | **0.9998** |
+| reward | **0.9984** |
+| action | 0.6201 |
+
+结论：RSSM 的预测精度不如观测 ensemble（latent bottleneck + 随机性），但潜变量几乎线性保留物理状态与奖励，可作为下游 policy/planner 的条件；`z_mean` 单独信息较弱，表征主要由 `h` 承载。
+
+![RSSM 开环预测](docs/results/figures/fig_rssm.png)
+
+---
+
+## 5. 扩散策略、规划与在线微调
+
+### 5.1 基线（60000–60099，3 seeds，100 episodes）
+
+| policy | mean return |
+|---|---:|
+| SAC | **-143.3** |
+| Diffusion BC | -393.2 |
+| Diffusion RL | -264.4 |
+| WM + trust planner | -218.7 |
+
+### 5.2 训练损失归因（Stage6.3-A，匹配复训）
+
+| variant | Diffusion RL | WM + trust |
+|---|---:|---:|
+| full_retrain | -264.0 | -234.1 |
+| bc_only | -367.8 | -324.9 |
+| anchor_only | **-260.8** | **-235.4** |
+| no_anchor | -351.0 | -314.0 |
+| no_q | -261.0 | -236.6 |
+| no_imagine | -266.9 | -241.9 |
+
+结论：**anchor 是必要且几乎充分的**；去掉 anchor 掉 80–87 分；只留 anchor 与 full 相同；Q/Imagine 没有可测收益。Stage5.1 的梯度比例（Q 1.4%、Imagine 0.29%、anchor 11.6%）解释了这一点。
+
+![训练归因](docs/results/figures/fig_attribution.png)
+
+### 5.3 规划器 factorial（Stage6.3-B）
+
+| comparison | delta | 95% CI |
+|---|---:|---:|
+| trust on diffusion/world_full | **+167.7** | [+123.3, +212.0] |
+| world_full vs random under trust | **+40.3** | [+5.4, +75.2] |
+| world_full vs q_only under trust | **+158.2** | [+117.3, +199.1] |
+| world_full vs reward_only under trust | **+118.9** | [+58.8, +179.0] |
+| trust on SAC/world_full | +0.2 | [+0.2, +0.2] |
+
+结论：trust region 是主稳定器，主要降低灾难性尾部（< -500 从 30% 降到 3%）；在 trust 集合内，world_full 分数优于 random/Q-only/reward-only；但规划器不能提升强 SAC 底座。
+
+### 5.4 在线微调（Stage6.3-C）
+
+| metric | q_norm 正常 LR | Stage6.1 1e-5 |
+|---|---:|---:|
+| SAC final - source | **-91.4** | -0.4 |
+| Diffusion final - warmstart | -1.2 | -4.3 |
+| Planner final - source | -4.1 | +9.9 |
+
+结论：Stage6.1 的“稳定”是 near-no-op；正常 LR 确实会更新，但一个 seed 的 SAC 从 -151 掉到 -402，在线数据没有可靠正收益。
+
+---
+
+## 6. OOD 与安全回退（模块 5）
+
+### 6.1 OOD 基准（50 episodes × 3 seeds）
+
+| task | SAC | MLP BC | Diffusion RL | Trust planner |
+|---|---:|---:|---:|---:|
+| nominal | **-144.3** | -148.4 | -236.5 | -219.9 |
+| mass 1.5 | **-191.2** | -217.3 | -384.2 | -349.7 |
+| length 0.8 | **-126.7** | -128.7 | -298.1 | -191.8 |
+| gravity 12 | **-181.6** | -790.9 | -538.2 | -373.8 |
+| noise 0.05 | **-145.1** | -149.1 | -237.7 | -218.3 |
+| delay 1 | **-149.9** | -152.9 | -263.0 | -260.1 |
+
+重力变化是最强 OOD；观测噪声影响很小；动作延迟中等。
+
+### 6.2 风险感知回退
+
+在 planner 选中候选的 ensemble disagreement 超过阈值时，执行冻结 SAC actor。阈值在 dev seeds 121000–121049 上选择，最终在 120000–120099 上报告。
+
+Dev 选择：`safe_0.002`，OOD mean **-177.1**（SAC -177.3，planner -310.9），fallback 20.1%。
+
+最终（100 episodes × 3 seeds）：
+
+| task | planner | SAC | safe_0.002 |
+|---|---:|---:|---:|
+| nominal | -219.5 | -145.6 | **-145.6** |
+| mass 1.5 | -360.1 | -195.2 | **-195.3** |
+| length 0.8 | -197.8 | -124.8 | **-124.9** |
+| gravity 12 | -357.4 | -169.5 | **-169.2** |
+| noise 0.05 | -218.2 | -146.2 | **-146.0** |
+| delay 1 | -257.9 | -151.4 | **-150.8** |
+
+Safe vs planner：+73.9 / +164.8 / +72.9 / +188.2 / +72.2 / +107.1；Safe vs SAC：约 0。  
+结论：**回退机制消除了 planner 的退化，把策略恢复到 SAC 水平；它是安全改进，不是超过 SAC 的性能改进。**
+
+![OOD 与安全回退](docs/results/figures/fig_ood.png)
+
+### 6.3 推理时延（CPU，batch=1，100 次）
+
+| policy | median ms |
+|---|---:|
+| SAC | 0.18 |
+| MLP BC | 0.09 |
+| Diffusion BC/RL | 3.35 |
+| Trust planner | 6.90 |
+| Safe fallback | 7.10 |
+
+Pendulum 控制周期为 50 ms（20 Hz），7.1 ms/action 满足实时控制；GPU 上会更快，但本报告只声称 CPU 结果。
+
+![推理时延](docs/results/figures/fig_latency.png)
+
+---
+
+## 7. 结论
+
+1. 完成了“任务/数据/评测—世界模型—扩散策略—规划—安全回退”的完整可复现原型。
+2. 在 Pendulum 上，SAC 仍是最强；扩散策略/世界模型规划不能超过 SAC，只能在不同程度上接近它。
+3. 训练期 Q/Imagine 没有成为有效信号；anchor 蒸馏是扩散策略提升的主因。这是重要的负结果，避免了继续包装无效机制。
+4. trust-region 规划显著降低扩散策略的尾部失败；风险感知回退进一步把 planner 恢复到 SAC 水平。
+5. 潜空间 RSSM 提供了可用的 latent 表征（状态/奖励 probe R²≈0.999），但预测精度不如观测 ensemble；它更适合作为下游接口/表征模块，而不是替代 ensemble。
+6. 项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
+
+---
+
+## 8. 局限与后续
+
+- 仅在 Pendulum 及 OOD 变体上系统验证；MountainCar 只完成数据/评测脚手架，未训练完整算法。
+- 世界模型是观测 ensemble + 轻量 RSSM，不是完整 DreamerV3；没有 actor-critic imagination training。
+- 在线微调没有可靠正收益；Stage6.1 的稳定是低 LR 的 no-op。
+- 没有真实机器人、MuJoCo/D4RL 或跨任务泛化实验。
+- 后续工作：D4RL 多任务、标准离线 RL 基线（CQL/IQL/Diffusion-QL）、latent policy/actor-critic、真实时延/部署。
+
+---
+
+## 9. 复现与交付
+
+代码分支：
+
+```text
+stage6.2-gradient-diagnostics    # Stage6.2 梯度诊断
+stage6.3-attribution             # A/B/C 归因
+stage6.4-task-data-eval          # 模块1
+stage6.5-latent-world-model      # 模块2
+stage6.6-safe-planner-final      # 模块5 + 结项报告
+```
+
+关键命令：
+
+```bash
+python scripts/stage64_build_data.py --task all
+python scripts/stage65_make_configs_v2.py
+python scripts/stage65_train.py --config configs/stage65_rssm_v2_quality_100_s43.yaml --device cpu
+python scripts/stage65_evaluate.py --checkpoint checkpoints/stage65_v2/rssm_quality_100_s43.pt \
+  --test-data data/stage64/pendulum/quality_100/test.npz --windows 100 --horizon 40
+python scripts/stage66_safe_planner.py --tasks pendulum,pendulum_mass15,pendulum_length08,pendulum_gravity12,pendulum_noise005,pendulum_delay1 \
+  --seeds 43,44,45 --episodes 100 --seed-start 120000 --thresholds 0.002
+python scripts/stage66_latency.py --device cpu --repeats 100
+```
+
+结果与图表：
+
+```text
+docs/results/stage62/   # 梯度诊断
+docs/results/stage63/   # 归因
+docs/results/stage64/   # 任务/数据/OOD
+docs/results/stage65/   # RSSM
+docs/results/stage66/   # 安全回退/时延
+docs/results/figures/   # 报告图
+```
+
+所有 checkpoint、原始 runs 保留在远程 `checkpoints/`、`runs/`，不进入 Git。

@@ -1,0 +1,13 @@
+task,comparison,n_seeds,mean_delta,per_seed
+pendulum,safe_0.002_minus_planner,3,73.91233402743414,74.8;83.5;63.4
+pendulum,safe_0.002_minus_sac,3,-0.01701044648761528,0.0;-0.0;-0.0
+pendulum_mass15,safe_0.002_minus_planner,3,164.75173234753655,159.7;198.9;135.7
+pendulum_mass15,safe_0.002_minus_sac,3,-0.07483302462509366,0.0;0.0;-0.2
+pendulum_length08,safe_0.002_minus_planner,3,72.87054837562631,70.7;73.0;74.9
+pendulum_length08,safe_0.002_minus_sac,3,-0.06321805373304207,-0.1;-0.1;-0.1
+pendulum_gravity12,safe_0.002_minus_planner,3,188.17518171869582,156.1;183.8;224.6
+pendulum_gravity12,safe_0.002_minus_sac,3,0.3450163968695302,-0.0;-0.0;1.1
+pendulum_noise005,safe_0.002_minus_planner,3,72.19647818060486,72.4;77.0;67.2
+pendulum_noise005,safe_0.002_minus_sac,3,0.22513188337186762,0.2;0.2;0.2
+pendulum_delay1,safe_0.002_minus_planner,3,107.08169653079581,116.5;117.8;87.0
+pendulum_delay1,safe_0.002_minus_sac,3,0.5058789985985807,0.5;0.5;0.5
