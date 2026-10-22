@@ -1,0 +1,28 @@
+# Stage6.2 diagnostic ONLY: no policy/model parameter updates.
+seed: 45
+torch_threads: 1
+env:
+  id: Pendulum-v1
+  horizon: 200
+data:
+  val: data/pendulum/val.npz
+sac:
+  checkpoint: checkpoints/hybrid/offline_stable_offline.pt
+  gamma: 0.99
+world_model:
+  checkpoint: checkpoints/stage5/replicas/45/world_ensemble.pt
+diffusion:
+  checkpoint: checkpoints/stage5/replicas/45/diffusion_rl.pt
+stage62:
+  num_states: 48
+  action_source: teacher_and_diffusion
+  candidates: 4
+  horizon: 2
+  long_horizon: 80
+  finite_difference_step: 0.08
+  gradient_step: 0.15
+  sign_threshold: 0.05
+  gain_tolerance: 0.01
+  uncertainty_weight: 1.0
+  trust_radius: 1.0
+output_dir: runs/stage62/diagnostic_s45
