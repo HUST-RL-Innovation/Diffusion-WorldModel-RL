@@ -1,0 +1,48 @@
+# Stage6.4 unified budget and evaluation protocol.
+# This is the single source of truth for task/data/evaluation comparisons.
+version: stage64-v1
+seeds: [43, 44, 45]
+offline_updates: 4000
+online_steps: 2000
+eval_episodes: 50
+planner:
+  candidates: 4
+  horizon: 2
+  trust_radius: 1.0
+tasks:
+  pendulum:
+    env_id: Pendulum-v1
+    horizon: 200
+    eval_seed_start: 120000
+    metric: return
+  pendulum_mass15:
+    env_id: Pendulum-v1
+    horizon: 200
+    eval_seed_start: 120000
+    metric: return
+  pendulum_length08:
+    env_id: Pendulum-v1
+    horizon: 200
+    eval_seed_start: 120000
+    metric: return
+  pendulum_gravity12:
+    env_id: Pendulum-v1
+    horizon: 200
+    eval_seed_start: 120000
+    metric: return
+  pendulum_noise005:
+    env_id: Pendulum-v1
+    horizon: 200
+    eval_seed_start: 120000
+    metric: return
+  pendulum_delay1:
+    env_id: Pendulum-v1
+    horizon: 200
+    eval_seed_start: 120000
+    metric: return
+  mountaincar:
+    env_id: MountainCarContinuous-v0
+    horizon: 999
+    eval_seed_start: 130000
+    metric: return
+    success_threshold: 90.0

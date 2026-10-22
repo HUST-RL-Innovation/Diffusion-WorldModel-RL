@@ -1,0 +1,16 @@
+run,variant,seed,new_environment_interactions,budget_online_steps,within_online_budget,num_updates,offline_warmstart_updates
+runs/stage61/conservative_full/s43,conservative_full,43,2000,2000,True,1269,200
+runs/stage61/conservative_full/s44,conservative_full,44,2000,2000,True,1269,200
+runs/stage61/conservative_full/s45,conservative_full,45,2000,2000,True,1269,200
+runs/stage61/diffusion_only/s43,diffusion_only,43,2000,2000,True,1169,200
+runs/stage61/diffusion_only/s44,diffusion_only,44,2000,2000,True,1169,200
+runs/stage61/diffusion_only/s45,diffusion_only,45,2000,2000,True,1169,200
+runs/stage61/frozen/s43,frozen,43,2000,2000,True,200,200
+runs/stage61/frozen/s44,frozen,44,2000,2000,True,200,200
+runs/stage61/frozen/s45,frozen,45,2000,2000,True,200,200
+runs/stage61/world_diffusion/s43,world_diffusion,43,2000,2000,True,1269,200
+runs/stage61/world_diffusion/s44,world_diffusion,44,2000,2000,True,1269,200
+runs/stage61/world_diffusion/s45,world_diffusion,45,2000,2000,True,1269,200
+runs/stage63/c_qnorm/s43,conservative_full,43,2000,2000,True,1269,200
+runs/stage63/c_qnorm/s44,conservative_full,44,2000,2000,True,1269,200
+runs/stage63/c_qnorm/s45,conservative_full,45,2000,2000,True,1269,200

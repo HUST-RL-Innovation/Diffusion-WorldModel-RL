@@ -1,0 +1,17 @@
+{
+  "task": "mountaincar",
+  "variant": "random_120ep",
+  "env_id": "MountainCarContinuous-v0",
+  "horizon": 999,
+  "policy": "random",
+  "seed": 20261022,
+  "counts": {
+    "train": 83916,
+    "val": 17982,
+    "test": 17982,
+    "episodes": 120
+  },
+  "obs_dim": 2,
+  "action_dim": 1,
+  "note": "low-quality reference data for interface validation; not for SOTA claims"
+}
