@@ -1,0 +1,8 @@
+comparison,new,old,n_seeds,mean_delta,sd_across_seeds,ci95_low,ci95_high
+trust effect on world_full/diffusion,diffusion__world_full__trust1.00,diffusion__world_full__trustnone,3,167.66984479974732,17.85191584181894,123.31964818215059,212.02004141734406
+trust effect on random/diffusion,diffusion__random__trust1.00,diffusion__random__trustnone,3,-7.8546696677128836,8.567204501921802,-29.13850315035369,13.429163814927922
+score effect: world_full vs random under trust,diffusion__world_full__trust1.00,diffusion__random__trust1.00,3,40.29592365976404,14.067686802845014,5.347031832735517,75.24481548679256
+score effect: world_full vs q_only under trust,diffusion__world_full__trust1.00,diffusion__q_only__trust1.00,3,158.23049812705844,16.46654897874163,117.3220213399492,199.13897491416768
+score effect: world_full vs reward_only under trust,diffusion__world_full__trust1.00,diffusion__reward_only__trust1.00,3,118.88983894657513,24.206575526202162,58.752518474175645,179.0271594189746
+trust effect on world_full/SAC,sac__world_full__trust1.00,sac__world_full__trustnone,3,0.22321980120132565,0.006936586764792849,0.20598697366620342,0.24045262873644788
+warm-start diffusion vs source diffusion,warm__world_full__trust1.00,diffusion__world_full__trust1.00,3,-4.286568212660966,16.3040369489935,-44.79131015495481,36.21817372963287
