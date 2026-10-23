@@ -2,6 +2,8 @@
 
 本项目为华中科技大学大学生创新训练项目《基于世界模型的扩散式强化学习算法》的完整代码与实验材料。
 
+**第一次接触项目？** 先读 [`PROJECT_GUIDE_从零理解.md`](PROJECT_GUIDE_从零理解.md) / [`PROJECT_GUIDE_从零理解.docx`](PROJECT_GUIDE_从零理解.docx)：从 DL/RL/WM 零基础讲起，覆盖每个算法、代码入口、实验结果和专有名词。
+
 ## 最终系统
 
 ```text
