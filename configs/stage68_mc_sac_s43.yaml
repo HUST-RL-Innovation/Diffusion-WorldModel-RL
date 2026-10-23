@@ -1,0 +1,50 @@
+seed: 43
+env:
+  id: MountainCarContinuous-v0
+  horizon: 999
+data:
+  offline_train: data/stage67/mountaincar_expert/train.npz
+  offline_val: data/stage67/mountaincar_expert/val.npz
+model:
+  hidden_dim: 256
+training:
+  batch_size: 256
+  gamma: 0.99
+  tau: 0.005
+  actor_lr: 0.0003
+  critic_lr: 0.0003
+  alpha_lr: 0.0003
+  init_alpha: 0.2
+  autotune_alpha: true
+  target_entropy: null
+offline:
+  actor_bc_warmup_updates: 1000
+  gradient_updates: 6000
+  bc_weight: 5.0
+  normalized_actor_q: true
+  actor_q_weight: 1.0
+  validate_every: 500
+  stop_mse_ratio: 2.0
+  stop_patience: 3
+  conservative_weight: 0.1
+  conservative_samples: 4
+  log_every: 500
+online:
+  environment_steps: 1000
+  replay_capacity: 50000
+  random_steps_scratch: 100
+  updates_per_step: 1
+  offline_fraction_start: 0.75
+  offline_fraction_end: 0.2
+  bc_weight_start: 3.0
+  bc_weight_end: 0.1
+  conservative_weight_start: 0.1
+  conservative_weight_end: 0.0
+  log_every: 500
+  eval_every: 1000
+evaluation:
+  episodes: 10
+  seed: 130000
+outputs:
+  directory: runs/stage68/mc_sac
+  checkpoint_directory: checkpoints/stage68

@@ -194,21 +194,39 @@ def main():
         ("数据量 100/50/25%：anchor-only -260.8/-274.3/-267.3，无单调收益。", 0),
     ], size=16)
 
-    # 12 conclusions
-    slide = base_slide(prs, "11 · 结论", "完成了什么，没完成什么")
+    # 11 Dreamer
+    slide = base_slide(prs, "11 · DreamerV1-lite", "潜空间想象 actor-critic")
     add_bullets(slide, [
-        ("完成：任务/数据/评测、ensemble + RSSM、Diffusion BC/RL、trust planner、安全回退、时延、第二任务、latent BC。", 0),
+        ("选 V1：连续高斯 RSSM 已存在；V2 离散 latent、V3 symlog/two-hot 成本高。", 0),
+        ("预训练 Stage6.5 RSSM + latent BC 行为先验 + 1500 步 imagination actor-critic。", 0),
+        ("nominal -144.2，SAC -144.3，MLP BC -148.4：与 SAC 持平。", 0),
+        ("OOD mass/gravity 仍退化；不是从零 Dreamer，也不是 V2/V3。", 0),
+    ], size=16)
+
+    # 12 MountainCar closed loop
+    slide = base_slide(prs, "12 · 第二任务闭环", "SAC + ensemble + trust planner")
+    add_bullets(slide, [
+        ("离线 SAC 90.8（100% success）；WM + SAC planner 90.6（99%）。", 0),
+        ("MLP BC 89.4；Diffusion BC -43.7；Diffusion planner -9.8。", 0),
+        ("planner 没有超过 SAC，但在强底座上不退化；Diffusion 分支失败。", 0),
+        ("结论：第二任务闭环成立；扩散策略需要 value/planning 选择。", 0),
+    ], size=16)
+
+    # 13 conclusions
+    slide = base_slide(prs, "13 · 结论", "完成了什么，没完成什么")
+    add_bullets(slide, [
+        ("完成：任务/数据/评测、ensemble + RSSM、Diffusion BC/RL、trust planner、安全回退、时延、第二任务、latent BC、DreamerV1-lite。", 0),
         ("负结果：Q/Imagine 无效；在线微调无可靠收益；planner 不能超过 SAC；Diffusion BC 在 MountainCar 失败。", 0),
-        ("可用改进：trust-region 降尾部；uncertainty fallback 恢复 SAC 安全性；latent BC 达到 SAC nominal。", 0),
-        ("边界：Pendulum/OOD 为主；第二任务仅专家 BC；不是 D4RL/Dreamer 级成果。", 0),
+        ("可用改进：trust-region 降尾部；uncertainty fallback 恢复 SAC；latent BC/Dreamer 达到 SAC nominal。", 0),
+        ("边界：Pendulum/OOD 为主；Dreamer 是 V1-lite + 预训练 RSSM；不是 D4RL/V3 级成果。", 0),
     ], size=15)
 
     # 13 delivery
-    slide = base_slide(prs, "12 · 交付", "代码、报告、复现")
+    slide = base_slide(prs, "14 · 交付", "代码、报告、复现")
     add_bullets(slide, [
-        ("分支：stage6.2 / 6.3 / 6.4 / 6.5 / 6.6 / 6.7-second-task-latent。", 0),
+        ("分支：stage6.2 … 6.7 / stage7-dreamer-mc-closed-loop。", 0),
         ("报告：FINAL_REPORT.md / FINAL_REPORT.docx；结果：docs/results/。", 0),
-        ("代码：任务/数据/评测、RSSM、归因、planner、safe fallback、latency、第二任务、latent BC。", 0),
+        ("代码：任务/数据/评测、RSSM、归因、planner、fallback、第二任务、latent BC、DreamerV1-lite。", 0),
         ("复现：README_FINAL.md + Slurm CPU/GPU 脚本；checkpoint/runs 在远程。", 0),
     ], size=15)
 

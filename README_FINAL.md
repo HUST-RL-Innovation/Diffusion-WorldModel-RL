@@ -35,7 +35,9 @@ Stage6.6 规划与安全
 - 安全回退：final safe ≈ SAC（六任务与 SAC 差约 0），相对 planner +74/+165/+73/+188/+72/+107；
 - RSSM：H=1 obs MSE 0.0174，H=40 0.1174；latent probe 状态 R²=0.9998、奖励 0.9984；
 - latent BC：nominal -143.5，达到 SAC 水平（-144.3）；
-- 第二任务 MountainCar：MLP BC 89.4（专家 88.9），Diffusion BC 失败；
+- DreamerV1-lite：nominal -144.2，与 SAC 持平；
+- 第二任务闭环：离线 SAC 90.8、WM+SAC planner 90.6（99% success）；
+- 第二任务 Diffusion：MLP BC 89.4 成功，Diffusion BC -43.7 失败；
 - 标准基线：CQL-inspired offline SAC -152.2；
 - 时延（CPU，batch=1）：SAC 0.18 ms、diffusion 3.35 ms、planner 6.90 ms、safe 7.10 ms；
   Pendulum 控制周期 50 ms，满足 20 Hz 实时控制。
@@ -46,7 +48,8 @@ Stage6.6 规划与安全
 - 训练期 Q/Imagine 没有成为有效信号，anchor 蒸馏是主因；这是负结果，不包装成“Q-guided 成功”；
 - trust-region 是尾部风险改进；安全回退把 planner 恢复到 SAC 水平，是安全改进而非性能超越；
 - RSSM 提供可用 latent 表征，latent BC 在 nominal 上达到 SAC 水平，但预测精度不如观测 ensemble；
-- MountainCar 完成专家 BC（MLP 成功、Diffusion 失败），但没有 SAC/世界模型/planner 闭环；
+- DreamerV1-lite 在 nominal 上与 SAC 持平；OOD 仍退化，且用预训练 RSSM + 行为先验，不是从零 V2/V3；
+- MountainCar 完成闭环（离线 SAC + ensemble + planner），但 Diffusion 分支失败；
 - CQL 是 CQL-inspired，不是严格 CQL；数据量 50%/25% 没有单调收益；
 - 未做 D4RL/真实机器人。
 
@@ -59,6 +62,7 @@ stage6.4-task-data-eval
 stage6.5-latent-world-model
 stage6.6-safe-planner-final
 stage6.7-second-task-latent
+stage7-dreamer-mc-closed-loop
 ```
 
 ## 快速复现
@@ -91,6 +95,16 @@ python scripts/stage67_latent_bc.py --train-latents runs/stage65_v2/latents/qual
   --test-latents runs/stage65_v2/latents/quality_100/s43_test_state.npz \
   --out checkpoints/stage67/latent_bc_s43.pt --seed 43 --steps 8000 --device cpu
 python scripts/stage67_latent_eval.py --seeds 43,44,45 --episodes 100 --device cpu
+
+# Stage7：DreamerV1-lite + MountainCar 闭环
+python scripts/stage68_make_dreamer_configs.py
+python scripts/stage68_train_dreamer.py --config configs/stage68_dreamer_s43.yaml --device cuda
+python scripts/stage68_eval_dreamer.py --seeds 43,44,45 --episodes 100 --device cpu
+python scripts/stage68_make_mc_configs.py
+python scripts/train_hybrid.py --mode offline --config configs/stage68_mc_sac_s43.yaml \
+  --seed 43 --run-name mc_sac_s43 --offline-updates 6000 --warmup-updates 1000 --device cuda
+python scripts/stage5_train_model.py --config configs/stage68_mc_world_s43.yaml --device cuda
+python scripts/stage68_eval_mc.py --seeds 43,44,45 --episodes 50 --planner-trust 0.25 --device cpu
 ```
 
 完整报告见 [`FINAL_REPORT.md`](FINAL_REPORT.md) / [`FINAL_REPORT.docx`](FINAL_REPORT.docx)；结果快照见 `docs/results/`；checkpoint 与原始 runs 保留在远程 `checkpoints/`、`runs/`。

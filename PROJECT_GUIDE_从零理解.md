@@ -8,6 +8,8 @@
 > 2. 每个算法/模块具体是什么、代码在哪里、数据怎么流动？
 > 3. 实验结果为什么是这样，哪些结论站得住，哪些还差？
 
+> **Stage7 更新（2026-10-23）**：已补 DreamerV1-lite（预训练 RSSM + latent BC 先验 + latent imagination actor-critic）和第二任务闭环（离线 SAC + ensemble + trust planner）。Dreamer nominal -144.2 与 SAC -144.3 持平；MountainCar planner_sac 90.6（99% success）。后文“仍不足”的部分以此更新为准：Dreamer 不是从零 V2/V3，第二任务 Diffusion 分支仍失败。
+
 ---
 
 ## 0. 一句话概括

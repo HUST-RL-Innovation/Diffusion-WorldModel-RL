@@ -258,6 +258,38 @@ Pendulum 控制周期为 50 ms（20 Hz），7.1 ms/action 满足实时控制；G
 标准基线：CQL-inspired offline SAC（6000 offline updates，3 seeds）回报 **-152.2**；SAC -144.3。  
 数据量消融（anchor-only diffusion）：quality_100 -260.8/-235.4；quality_050 -274.3/-252.5；quality_025 -267.3/-242.2。**数据量没有单调收益**，与 RSSM 的结论一致。
 
+### 6.6 DreamerV1-lite：潜空间想象 actor-critic
+
+选择 **V1** 而不是 V2/V3：Stage6.5 已经是连续高斯 RSSM，V1 的 latent imagination + value baseline 改造成本最低；V2 的离散 latent/KL balancing、V3 的 symlog/two-hot 对 Pendulum 是过度工程。
+
+实现：Stage6.5 预训练 RSSM 冻结 + latent BC 行为先验初始化 actor + 1500 步 latent imagination actor-critic（REINFORCE + value baseline + BC 正则）。
+
+| task | DreamerV1-lite | SAC | MLP BC |
+|---|---:|---:|---:|
+| nominal | **-144.2** | -144.3 | -148.4 |
+| mass 1.5 | -241.2 | **-191.2** | -217.3 |
+| length 0.8 | -123.4 | **-126.7** | -128.7 |
+| gravity 12 | -551.3 | **-181.6** | -790.9 |
+| noise 0.05 | -144.8 | **-145.1** | -149.1 |
+| delay 1 | -155.7 | **-149.9** | -152.9 |
+
+结论：**nominal 与 SAC 持平**，证明 RSSM latent 可以支撑 actor-critic；但 OOD mass/gravity 仍明显退化。该实现是“预训练 RSSM + 行为先验”的 V1-lite，不是从零 Dreamer，也不是 V2/V3。
+
+### 6.7 第二任务闭环：离线 SAC + ensemble + trust planner
+
+MountainCar 专家数据上训练 CQL-inspired 离线 SAC（6000 updates），再训练 5-member ensemble 世界模型（6000 steps），最后用 trust-region planner（K=8, H=3, δ=0.25）评估（3 seeds × 50 episodes）：
+
+| policy | mean | success |
+|---|---:|---:|
+| 专家 heuristic | 88.9 | 100% |
+| 离线 SAC | **90.8** | **100%** |
+| MLP BC | 89.4 | 100% |
+| Diffusion BC | -43.7 | 0% |
+| WM + SAC planner | **90.6** | **99%** |
+| WM + Diffusion planner | -9.8 | 0% |
+
+结论：**第二任务现在有完整闭环**；planner_sac 与 SAC 基本持平（90.6 vs 90.8），说明规划器在强底座上不退化；Diffusion BC/Planner 失败，说明扩散策略需要 value/planning 选择，且近确定性双模态数据上 MLP BC 更合适。
+
 ---
 
 ## 7. 结论
@@ -267,21 +299,22 @@ Pendulum 控制周期为 50 ms（20 Hz），7.1 ms/action 满足实时控制；G
 3. 训练期 Q/Imagine 没有成为有效信号；anchor 蒸馏是扩散策略提升的主因。这是重要的负结果，避免了继续包装无效机制。
 4. trust-region 规划显著降低扩散策略的尾部失败；风险感知回退进一步把 planner 恢复到 SAC 水平。
 5. 潜空间 RSSM 提供了可用的 latent 表征（状态/奖励 probe R²≈0.999），但预测精度不如观测 ensemble；latent BC 在 nominal 上达到 SAC 水平（-143.5 vs -144.3），说明表征可用于下游控制，但 OOD 仍退化。
-6. 第二任务 MountainCar 上，MLP BC 达到 89.4（专家 88.9），Diffusion BC 失败；扩散策略不是“自动更好”，需要 value/planning 选择。
-7. 标准基线 CQL-inspired offline SAC 为 -152.2；数据量 50%/25% 没有单调收益。项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
+6. DreamerV1-lite（预训练 RSSM + latent BC 先验 + latent imagination actor-critic）在 nominal 上 -144.2，与 SAC -144.3 持平；OOD mass/gravity 仍退化。
+7. 第二任务 MountainCar 已有完整闭环：离线 SAC 90.8、WM+SAC planner 90.6（99% success）；MLP BC 89.4；Diffusion BC/Planner 失败。扩散策略不是“自动更好”，需要 value/planning 选择。
+8. 标准基线 CQL-inspired offline SAC 为 -152.2；数据量 50%/25% 没有单调收益。项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
 
 ---
 
 ## 8. 局限与后续
 
-- Pendulum 及 OOD 变体系统验证；MountainCar 只做了专家 BC（MLP/Diffusion），没有 SAC/世界模型/planner 闭环。
-- 世界模型是观测 ensemble + 轻量 RSSM，不是完整 DreamerV3；没有 actor-critic imagination training。
+- Pendulum 及 OOD 变体系统验证；MountainCar 已补离线 SAC + ensemble + planner 闭环，但 Diffusion 分支失败。
+- Dreamer 是 **V1-lite**：预训练 Stage6.5 RSSM + latent BC 行为先验，不是从零训练世界模型，也不是完整 V2/V3（离散 latent、symlog/two-hot、KL balancing 未实现）。
 - 在线微调没有可靠正收益；Stage6.1 的稳定是低 LR 的 no-op。
 - Diffusion BC 在 MountainCar 上失败；说明扩散策略需要 value/planning 选择，不能单独做 BC。
 - CQL 是 CQL-inspired 实现，不是严格 CQL；没有 IQL/TD3+BC 等完整标准基线。
 - 数据量 50%/25% 没有单调收益，当前数据效率结论仍受 seed 方差影响。
 - 没有真实机器人、MuJoCo/D4RL 或跨任务泛化实验。
-- 后续工作：D4RL 多任务、IQL/TD3+BC、latent actor-critic、真实时延/部署。
+- 后续工作：DreamerV2/V3、从零训练 Dreamer、D4RL 多任务、IQL/TD3+BC、真实时延/部署。
 
 ---
 
@@ -296,6 +329,7 @@ stage6.4-task-data-eval          # 模块1
 stage6.5-latent-world-model      # 模块2
 stage6.6-safe-planner-final      # 模块5 + 结项报告
 stage6.7-second-task-latent      # 第二任务 + latent BC + 标准基线
+stage7-dreamer-mc-closed-loop    # DreamerV1-lite + MountainCar 闭环
 ```
 
 关键命令：
@@ -316,6 +350,14 @@ python scripts/stage67_latent_bc.py --train-latents runs/stage65_v2/latents/qual
   --out checkpoints/stage67/latent_bc_s43.pt --seed 43 --steps 8000 --device cpu
 python scripts/stage67_latent_eval.py --tasks pendulum,pendulum_mass15,pendulum_length08,pendulum_gravity12,pendulum_noise005,pendulum_delay1 \
   --seeds 43,44,45 --episodes 100 --device cpu
+python scripts/stage68_make_dreamer_configs.py
+python scripts/stage68_train_dreamer.py --config configs/stage68_dreamer_s43.yaml --device cuda
+python scripts/stage68_eval_dreamer.py --seeds 43,44,45 --episodes 100 --device cpu
+python scripts/stage68_make_mc_configs.py
+python scripts/train_hybrid.py --mode offline --config configs/stage68_mc_sac_s43.yaml \
+  --seed 43 --run-name mc_sac_s43 --offline-updates 6000 --warmup-updates 1000 --device cuda
+python scripts/stage5_train_model.py --config configs/stage68_mc_world_s43.yaml --device cuda
+python scripts/stage68_eval_mc.py --seeds 43,44,45 --episodes 50 --planner-trust 0.25 --device cpu
 ```
 
 结果与图表：
@@ -327,6 +369,7 @@ docs/results/stage64/   # 任务/数据/OOD
 docs/results/stage65/   # RSSM
 docs/results/stage66/   # 安全回退/时延
 docs/results/stage67/   # 第二任务 + latent BC + 标准基线
+docs/results/stage68/   # DreamerV1-lite + MountainCar 闭环
 docs/results/figures/   # 报告图
 ```
 

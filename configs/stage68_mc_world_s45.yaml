@@ -1,0 +1,21 @@
+seed: 45
+env:
+  id: MountainCarContinuous-v0
+  horizon: 999
+data:
+  train: data/stage67/mountaincar_expert/train.npz
+  val: data/stage67/mountaincar_expert/val.npz
+world_model:
+  checkpoint: checkpoints/stage68/mc_world_s45.pt
+  members: 5
+  hidden_dim: 256
+  pendulum_projection: false
+  steps: 6000
+  batch_size: 256
+  eval_every: 250
+  lr: 0.0003
+  obs_mse_scale: 1.0
+  reward_mse_scale: 1.0
+  max_val_next_obs_mse: 0.1
+  max_val_reward_mse: 1.0
+output_dir: runs/stage68/mc_world/s45
