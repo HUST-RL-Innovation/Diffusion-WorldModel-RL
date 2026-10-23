@@ -224,6 +224,40 @@ Pendulum 控制周期为 50 ms（20 Hz），7.1 ms/action 满足实时控制；G
 
 ![推理时延](docs/results/figures/fig_latency.png)
 
+### 6.4 第二任务：MountainCarContinuous 专家 BC
+
+为了回答“结论能否离开 Pendulum”，用 bang-bang 能量泵控制器采集 100 个专家 episode（平均回报 88.9，全部到达目标），episode 级切分后训练 MLP BC 与 Diffusion BC（3 seeds × 50 episodes）：
+
+| policy | mean return | median | success（≥85） |
+|---|---:|---:|---:|
+| 专家 heuristic | 88.9 | 89.1 | 100% |
+| MLP BC | **89.4** | **89.6** | **100%** |
+| Diffusion BC（单样本） | -41.1 | -80.0 | 0% |
+| Diffusion BC（DDIM） | -9.9 | -9.9 | 0% |
+| Diffusion BC（mean-of-8） | -14.3 | -14.3 | 0% |
+| random | -33.2 | -33.2 | 0% |
+| zero | 0.0 | 0.0 | 0% |
+
+结论：**在近确定性、双模态的专家数据上，MLP BC 足够；Diffusion BC 反而失败。** 这是对“扩散策略一定更好”的明确反例，也说明扩散策略需要 value/planning 选择，而不是单独做 BC。
+
+### 6.5 潜空间策略与标准基线
+
+用 Stage6.5 RSSM 的 `h+z` 训练 MLP BC（latent BC），在线评估时用 RSSM posterior 逐步编码：
+
+| task | latent BC | SAC | MLP BC |
+|---|---:|---:|---:|
+| nominal | **-143.5** | -144.3 | -148.4 |
+| mass 1.5 | -236.9 | **-191.2** | -217.3 |
+| length 0.8 | -131.9 | **-126.7** | -128.7 |
+| gravity 12 | -370.9 | **-181.6** | -790.9 |
+| noise 0.05 | **-144.2** | -145.1 | -149.1 |
+| delay 1 | **-145.4** | -149.9 | -152.9 |
+
+结论：**latent BC 在 nominal/noise/delay 上达到 SAC 水平**，证明 RSSM 表征确实可用于下游控制；但 mass/gravity OOD 仍明显退化。
+
+标准基线：CQL-inspired offline SAC（6000 offline updates，3 seeds）回报 **-152.2**；SAC -144.3。  
+数据量消融（anchor-only diffusion）：quality_100 -260.8/-235.4；quality_050 -274.3/-252.5；quality_025 -267.3/-242.2。**数据量没有单调收益**，与 RSSM 的结论一致。
+
 ---
 
 ## 7. 结论
@@ -232,18 +266,22 @@ Pendulum 控制周期为 50 ms（20 Hz），7.1 ms/action 满足实时控制；G
 2. 在 Pendulum 上，SAC 仍是最强；扩散策略/世界模型规划不能超过 SAC，只能在不同程度上接近它。
 3. 训练期 Q/Imagine 没有成为有效信号；anchor 蒸馏是扩散策略提升的主因。这是重要的负结果，避免了继续包装无效机制。
 4. trust-region 规划显著降低扩散策略的尾部失败；风险感知回退进一步把 planner 恢复到 SAC 水平。
-5. 潜空间 RSSM 提供了可用的 latent 表征（状态/奖励 probe R²≈0.999），但预测精度不如观测 ensemble；它更适合作为下游接口/表征模块，而不是替代 ensemble。
-6. 项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
+5. 潜空间 RSSM 提供了可用的 latent 表征（状态/奖励 probe R²≈0.999），但预测精度不如观测 ensemble；latent BC 在 nominal 上达到 SAC 水平（-143.5 vs -144.3），说明表征可用于下游控制，但 OOD 仍退化。
+6. 第二任务 MountainCar 上，MLP BC 达到 89.4（专家 88.9），Diffusion BC 失败；扩散策略不是“自动更好”，需要 value/planning 选择。
+7. 标准基线 CQL-inspired offline SAC 为 -152.2；数据量 50%/25% 没有单调收益。项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
 
 ---
 
 ## 8. 局限与后续
 
-- 仅在 Pendulum 及 OOD 变体上系统验证；MountainCar 只完成数据/评测脚手架，未训练完整算法。
+- Pendulum 及 OOD 变体系统验证；MountainCar 只做了专家 BC（MLP/Diffusion），没有 SAC/世界模型/planner 闭环。
 - 世界模型是观测 ensemble + 轻量 RSSM，不是完整 DreamerV3；没有 actor-critic imagination training。
 - 在线微调没有可靠正收益；Stage6.1 的稳定是低 LR 的 no-op。
+- Diffusion BC 在 MountainCar 上失败；说明扩散策略需要 value/planning 选择，不能单独做 BC。
+- CQL 是 CQL-inspired 实现，不是严格 CQL；没有 IQL/TD3+BC 等完整标准基线。
+- 数据量 50%/25% 没有单调收益，当前数据效率结论仍受 seed 方差影响。
 - 没有真实机器人、MuJoCo/D4RL 或跨任务泛化实验。
-- 后续工作：D4RL 多任务、标准离线 RL 基线（CQL/IQL/Diffusion-QL）、latent policy/actor-critic、真实时延/部署。
+- 后续工作：D4RL 多任务、IQL/TD3+BC、latent actor-critic、真实时延/部署。
 
 ---
 
@@ -257,6 +295,7 @@ stage6.3-attribution             # A/B/C 归因
 stage6.4-task-data-eval          # 模块1
 stage6.5-latent-world-model      # 模块2
 stage6.6-safe-planner-final      # 模块5 + 结项报告
+stage6.7-second-task-latent      # 第二任务 + latent BC + 标准基线
 ```
 
 关键命令：
@@ -270,6 +309,13 @@ python scripts/stage65_evaluate.py --checkpoint checkpoints/stage65_v2/rssm_qual
 python scripts/stage66_safe_planner.py --tasks pendulum,pendulum_mass15,pendulum_length08,pendulum_gravity12,pendulum_noise005,pendulum_delay1 \
   --seeds 43,44,45 --episodes 100 --seed-start 120000 --thresholds 0.002
 python scripts/stage66_latency.py --device cpu --repeats 100
+python scripts/stage67_build_mountaincar_expert.py
+python scripts/stage67_make_configs.py
+python scripts/stage67_latent_bc.py --train-latents runs/stage65_v2/latents/quality_100/s43_train_state.npz \
+  --test-latents runs/stage65_v2/latents/quality_100/s43_test_state.npz \
+  --out checkpoints/stage67/latent_bc_s43.pt --seed 43 --steps 8000 --device cpu
+python scripts/stage67_latent_eval.py --tasks pendulum,pendulum_mass15,pendulum_length08,pendulum_gravity12,pendulum_noise005,pendulum_delay1 \
+  --seeds 43,44,45 --episodes 100 --device cpu
 ```
 
 结果与图表：
@@ -280,6 +326,7 @@ docs/results/stage63/   # 归因
 docs/results/stage64/   # 任务/数据/OOD
 docs/results/stage65/   # RSSM
 docs/results/stage66/   # 安全回退/时延
+docs/results/stage67/   # 第二任务 + latent BC + 标准基线
 docs/results/figures/   # 报告图
 ```
 

@@ -32,6 +32,9 @@ Stage6.6 规划与安全
 - OOD：重力 12 最强，MLP BC -791、SAC -182；
 - 安全回退：final safe ≈ SAC（六任务与 SAC 差约 0），相对 planner +74/+165/+73/+188/+72/+107；
 - RSSM：H=1 obs MSE 0.0174，H=40 0.1174；latent probe 状态 R²=0.9998、奖励 0.9984；
+- latent BC：nominal -143.5，达到 SAC 水平（-144.3）；
+- 第二任务 MountainCar：MLP BC 89.4（专家 88.9），Diffusion BC 失败；
+- 标准基线：CQL-inspired offline SAC -152.2；
 - 时延（CPU，batch=1）：SAC 0.18 ms、diffusion 3.35 ms、planner 6.90 ms、safe 7.10 ms；
   Pendulum 控制周期 50 ms，满足 20 Hz 实时控制。
 
@@ -40,8 +43,10 @@ Stage6.6 规划与安全
 - 在 Pendulum 上，SAC 仍是最强策略；扩散/世界模型规划不能超过 SAC，只能接近；
 - 训练期 Q/Imagine 没有成为有效信号，anchor 蒸馏是主因；这是负结果，不包装成“Q-guided 成功”；
 - trust-region 是尾部风险改进；安全回退把 planner 恢复到 SAC 水平，是安全改进而非性能超越；
-- RSSM 提供可用 latent 表征，但预测精度不如观测 ensemble；
-- MountainCar 只完成数据/评测脚手架，未训练完整算法；未做 D4RL/真实机器人。
+- RSSM 提供可用 latent 表征，latent BC 在 nominal 上达到 SAC 水平，但预测精度不如观测 ensemble；
+- MountainCar 完成专家 BC（MLP 成功、Diffusion 失败），但没有 SAC/世界模型/planner 闭环；
+- CQL 是 CQL-inspired，不是严格 CQL；数据量 50%/25% 没有单调收益；
+- 未做 D4RL/真实机器人。
 
 ## 分支
 
@@ -51,6 +56,7 @@ stage6.3-attribution
 stage6.4-task-data-eval
 stage6.5-latent-world-model
 stage6.6-safe-planner-final
+stage6.7-second-task-latent
 ```
 
 ## 快速复现
@@ -75,6 +81,14 @@ python scripts/stage66_safe_planner.py \
   --seeds 43,44,45 --episodes 100 --seed-start 120000 --thresholds 0.002 --device cpu
 python scripts/stage66_aggregate.py --out runs/stage66/analysis_final
 python scripts/stage66_latency.py --device cpu --repeats 100
+
+# 第二任务 + latent BC
+python scripts/stage67_build_mountaincar_expert.py
+python scripts/stage67_make_configs.py
+python scripts/stage67_latent_bc.py --train-latents runs/stage65_v2/latents/quality_100/s43_train_state.npz \
+  --test-latents runs/stage65_v2/latents/quality_100/s43_test_state.npz \
+  --out checkpoints/stage67/latent_bc_s43.pt --seed 43 --steps 8000 --device cpu
+python scripts/stage67_latent_eval.py --seeds 43,44,45 --episodes 100 --device cpu
 ```
 
 完整报告见 [`FINAL_REPORT.md`](FINAL_REPORT.md) / [`FINAL_REPORT.docx`](FINAL_REPORT.docx)；结果快照见 `docs/results/`；checkpoint 与原始 runs 保留在远程 `checkpoints/`、`runs/`。

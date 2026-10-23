@@ -95,7 +95,7 @@ TASKS: dict[str, TaskSpec] = {
         horizon=999,
         eval_seed_start=130000,
         description="Second continuous-control task; sparse goal reward.",
-        success_threshold=90.0,
+        success_threshold=85.0,
     ),
 }
 

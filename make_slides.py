@@ -176,23 +176,40 @@ def main():
     ], width=6.0, size=15)
     add_image(slide, ROOT / "docs/results/figures/fig_latency.png", 6.7, 1.7, 6.0)
 
-    # 10 conclusions
-    slide = base_slide(prs, "09 · 结论", "完成了什么，没完成什么")
+    # 10 second task
+    slide = base_slide(prs, "09 · 第二任务", "MountainCar：MLP BC 成功，Diffusion 失败")
     add_bullets(slide, [
-        ("完成：任务/数据/评测、ensemble + RSSM、Diffusion BC/RL、trust planner、安全回退、时延。", 0),
-        ("负结果：Q/Imagine 训练项无效；在线微调无可靠收益；planner 不能超过 SAC。", 0),
-        ("可用改进：trust-region 降尾部；uncertainty fallback 恢复 SAC 安全性。", 0),
-        ("边界：Pendulum/OOD 为主；MountainCar 仅接口；不是 D4RL/Dreamer 级成果。", 0),
+        ("专家数据：bang-bang 控制器 100 episodes，平均回报 88.9，全部到达目标。", 0),
+        ("MLP BC：89.4，success 100%；专家 heuristic：88.9。", 0),
+        ("Diffusion BC：单样本 -41.1、DDIM -9.9、mean-of-8 -14.3，均失败。", 0),
+        ("结论：近确定性、双模态数据上 MLP BC 足够；扩散策略需要 value/planning 选择，不能单独 BC。", 0),
     ], size=16)
 
-    # 11 delivery
-    slide = base_slide(prs, "10 · 交付", "代码、报告、复现")
+    # 11 latent policy + baseline
+    slide = base_slide(prs, "10 · 潜空间策略与基线", "RSSM 表征可用于下游控制")
     add_bullets(slide, [
-        ("分支：stage6.2 / 6.3 / 6.4 / 6.5 / 6.6-safe-planner-final。", 0),
+        ("latent BC（h+z）：nominal -143.5，SAC -144.3，MLP BC -148.4。", 0),
+        ("OOD：noise/delay 与 SAC 持平；mass/gravity 仍退化。", 0),
+        ("CQL-inspired offline SAC：-152.2（3 seeds）。", 0),
+        ("数据量 100/50/25%：anchor-only -260.8/-274.3/-267.3，无单调收益。", 0),
+    ], size=16)
+
+    # 12 conclusions
+    slide = base_slide(prs, "11 · 结论", "完成了什么，没完成什么")
+    add_bullets(slide, [
+        ("完成：任务/数据/评测、ensemble + RSSM、Diffusion BC/RL、trust planner、安全回退、时延、第二任务、latent BC。", 0),
+        ("负结果：Q/Imagine 无效；在线微调无可靠收益；planner 不能超过 SAC；Diffusion BC 在 MountainCar 失败。", 0),
+        ("可用改进：trust-region 降尾部；uncertainty fallback 恢复 SAC 安全性；latent BC 达到 SAC nominal。", 0),
+        ("边界：Pendulum/OOD 为主；第二任务仅专家 BC；不是 D4RL/Dreamer 级成果。", 0),
+    ], size=15)
+
+    # 13 delivery
+    slide = base_slide(prs, "12 · 交付", "代码、报告、复现")
+    add_bullets(slide, [
+        ("分支：stage6.2 / 6.3 / 6.4 / 6.5 / 6.6 / 6.7-second-task-latent。", 0),
         ("报告：FINAL_REPORT.md / FINAL_REPORT.docx；结果：docs/results/。", 0),
-        ("代码：任务/数据/评测、RSSM、归因、planner、safe fallback、latency。", 0),
+        ("代码：任务/数据/评测、RSSM、归因、planner、safe fallback、latency、第二任务、latent BC。", 0),
         ("复现：README_FINAL.md + Slurm CPU/GPU 脚本；checkpoint/runs 在远程。", 0),
-        ("后续：D4RL 多任务、标准离线 RL 基线、latent policy/actor-critic。", 0),
     ], size=15)
 
     out = ROOT / "DEFENSE_SLIDES.pptx"

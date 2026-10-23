@@ -1,0 +1,77 @@
+seed: 45
+torch_threads: 1
+env:
+  id: Pendulum-v1
+  horizon: 200
+data:
+  train: data/stage64/pendulum/quality_025/train.npz
+  val: data/stage64/pendulum/quality_025/val.npz
+  test: data/stage64/pendulum/quality_025/test.npz
+sac:
+  checkpoint: checkpoints/hybrid/offline_stable_offline.pt
+  gamma: 0.99
+world_model:
+  checkpoint: checkpoints/stage5/replicas/45/world_ensemble.pt
+  members: 5
+  hidden_dim: 256
+  pendulum_projection: true
+  steps: 6000
+  batch_size: 256
+  eval_every: 250
+  lr: 0.0003
+  obs_mse_scale: 1.0
+  reward_mse_scale: 1.0
+  max_val_next_obs_mse: 0.1
+  max_val_reward_mse: 1.0
+diffusion:
+  initial_checkpoint: checkpoints/diffusion_pendulum.pt
+  checkpoint: checkpoints/stage67/data_quality/quality_025/s45/diffusion_rl.pt
+  steps: 16
+  hidden_dim: 256
+  time_dim: 64
+  training:
+    steps: 4000
+    batch_size: 128
+    lr: 0.0001
+    log_every: 100
+    clip_grad: 5.0
+    imagination_horizon: 2
+    bc_weight: 1.0
+    q_weight: 0.0
+    imagined_weight: 0.0
+    anchor_weight: 0.5
+    uncertainty_weight: 1.0
+planner:
+  candidates: 4
+  horizon: 2
+  uncertainty_weight: 1.0
+  sac_noise: 0.25
+  score_mode: world_full
+  trust_radius: 1.0
+evaluation:
+  episodes: 100
+  seed: 100000
+  policies:
+  - sac
+  - diffusion_bc_ddpm
+  - diffusion_rl_ddpm
+  - wm_diffusion_rl
+output_dir: runs/stage67/data_quality/quality_025/s45
+stage63:
+  experiment: A_matched_training_ablation
+  variant: anchor_only
+  training_seed: 45
+  matched_retrain: true
+  bc_weight: 1.0
+  anchor_weight: 0.5
+  q_weight: 0.0
+  imagined_weight: 0.0
+  eval_seed: 100000
+  eval_episodes: 100
+  note: all variants share BC init, data, teacher, world model, budget and eval seeds
+stage67:
+  experiment: policy_data_quantity
+  quality: quality_025
+  training_seed: 45
+  variant: anchor_only
+  note: same recipe as Stage6.3 anchor_only; only train episodes differ

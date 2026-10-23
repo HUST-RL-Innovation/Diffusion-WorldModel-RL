@@ -29,13 +29,20 @@ from envs.policies import named_heuristic_policy
 from envs.task_registry import PENDULUM_OOD_TASKS, TASKS, is_success, make_task_env
 from models.behavior_cloning.mlp import MLPBehaviorCloningPolicy
 from models.sac.checkpoint import build_sac_agent_from_checkpoint
-from models.stage5 import ResidualWorldModelEnsemble, WorldModelPlanner
+from models.stage5 import ResidualWorldModelEnsemble, WorldModelPlanner, differentiable_ddim
 from scripts.stage5_train_diffusion import build_policy as build_diffusion_policy
 from scripts.stage5_train_diffusion import load_trained_policy
 
 DEFAULT_TASKS = ("pendulum",) + PENDULUM_OOD_TASKS + ("mountaincar",)
 DEFAULT_POLICIES = ("random", "heuristic", "mlp_bc", "sac", "diffusion_bc", "diffusion_rl", "planner")
-PENDULUM_ONLY = {"heuristic", "mlp_bc", "sac", "diffusion_bc", "diffusion_rl", "planner"}
+PENDULUM_ONLY = {"heuristic", "mlp_bc", "sac", "cql", "diffusion_bc", "diffusion_rl", "planner"}
+
+
+def _mountaincar_expert(obs: np.ndarray) -> np.ndarray:
+    position, velocity = (float(x) for x in np.asarray(obs, dtype=np.float32).reshape(-1))
+    if position < -0.5:
+        return np.asarray([1.0], dtype=np.float32)
+    return np.asarray([1.0 if velocity >= 0.0 else -1.0], dtype=np.float32)
 
 
 def _seed_everything(seed: int) -> None:
@@ -91,6 +98,52 @@ def build_policy(name: str, task: str, seed: int, device: torch.device, spec) ->
     if name == "zero":
         return lambda obs: np.zeros_like(low, dtype=np.float32)
 
+    if task == "mountaincar":
+        if name == "heuristic":
+            return _mountaincar_expert
+        if name == "mlp_bc":
+            path = ROOT / f"checkpoints/stage67/mountaincar_mlp_bc_s{seed}.pt"
+            if not path.is_file():
+                return None
+            ckpt = torch.load(path, map_location=device, weights_only=False)
+            model = MLPBehaviorCloningPolicy(
+                int(ckpt["obs_dim"]), int(ckpt["action_dim"]), hidden_dim=int(ckpt["hidden_dim"]),
+                action_low=ckpt["action_low"], action_high=ckpt["action_high"],
+            ).to(device)
+            model.load_state_dict(ckpt["policy_state_dict"])
+            model.eval()
+            return lambda obs: model(
+                torch.as_tensor(obs, dtype=torch.float32, device=device).reshape(1, -1)
+            )[0].detach().cpu().numpy()
+        if name in {"diffusion_bc", "diffusion_bc_mean", "diffusion_bc_ddim"}:
+            path = ROOT / f"checkpoints/stage67/mountaincar_diffusion_s{seed}.pt"
+            if not path.is_file():
+                return None
+            ckpt = torch.load(path, map_location=device, weights_only=False)
+            source = ckpt["config"]
+            cfg = {"diffusion": {
+                "hidden_dim": int(source["denoiser"]["hidden_dim"]),
+                "time_dim": int(source["denoiser"]["time_dim"]),
+                "steps": int(source["policy"]["num_diffusion_steps"]),
+            }}
+            dims = (int(ckpt["obs_dim"]), int(ckpt["action_dim"]),
+                    np.asarray(ckpt["action_low"]), np.asarray(ckpt["action_high"]))
+            policy = build_diffusion_policy(cfg, dims, device)
+            policy.load_state_dict(ckpt["policy_state_dict"])
+            policy.eval()
+            if name == "diffusion_bc_mean":
+                return lambda obs: policy.sample_mean(
+                    torch.as_tensor(obs, dtype=torch.float32, device=device).reshape(1, -1), num_samples=8
+                )[0].detach().cpu().numpy()
+            if name == "diffusion_bc_ddim":
+                return lambda obs: differentiable_ddim(
+                    policy, torch.as_tensor(obs, dtype=torch.float32, device=device).reshape(1, -1)
+                )[0].detach().cpu().numpy()
+            return lambda obs: policy.sample(
+                torch.as_tensor(obs, dtype=torch.float32, device=device).reshape(1, -1)
+            )[0].detach().cpu().numpy()
+        return None
+
     if not TASKS[task].is_pendulum:
         return None
 
@@ -104,6 +157,13 @@ def build_policy(name: str, task: str, seed: int, device: torch.device, spec) ->
     )
     if name == "sac":
         return lambda obs: teacher.act(obs, deterministic=True)
+
+    if name == "cql":
+        path = ROOT / f"checkpoints/hybrid/stage67_cql_s{seed}_offline.pt"
+        if not path.is_file():
+            return None
+        agent, _ = build_sac_agent_from_checkpoint(path, device=device)
+        return lambda obs: agent.act(obs, deterministic=True)
 
     if name == "mlp_bc":
         model = _load_mlp_bc(device)
@@ -260,7 +320,8 @@ def main(argv=None) -> None:
     for task in tasks:
         for policy in policies:
             if not TASKS[task].is_pendulum and policy in PENDULUM_ONLY:
-                continue
+                if not (task == "mountaincar" and policy in {"heuristic", "mlp_bc", "diffusion_bc", "diffusion_bc_mean", "diffusion_bc_ddim"}):
+                    continue
             for seed in seeds:
                 evaluate_task_policy(task, policy, seed, args.episodes, device, out_root)
 
