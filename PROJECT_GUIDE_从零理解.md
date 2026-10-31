@@ -8,7 +8,7 @@
 > 2. 每个算法/模块具体是什么、代码在哪里、数据怎么流动？
 > 3. 实验结果为什么是这样，哪些结论站得住，哪些还差？
 
-> **Stage7 更新（2026-10-23）**：已补 DreamerV1-lite（预训练 RSSM + latent BC 先验 + latent imagination actor-critic）和第二任务闭环（离线 SAC + ensemble + trust planner）。Dreamer nominal -144.2 与 SAC -144.3 持平；MountainCar planner_sac 90.6（99% success）。后文“仍不足”的部分以此更新为准：Dreamer 不是从零 V2/V3，第二任务 Diffusion 分支仍失败。
+> **Stage7 / 7.1 更新（2026-10-31）**：第二任务闭环已完成（离线 SAC + ensemble + trust planner，planner_sac 90.6/99%）。DreamerV1-lite 的旧实现存在 critic 未训练的梯度问题；Stage7.1 修正后，Dreamer+BC prior nominal -156.0，无 BC prior -1297.5，latent BC -143.5。**Dreamer 结果主要来自行为先验，不能归因于有效的想象学习**；后文相关表述以本更新为准。
 
 ---
 
@@ -976,9 +976,9 @@ Ensemble 直接在观测空间拟合残差，Pendulum 动力学简单，5 个 ML
 
 ### 仍不足
 
-- 没有完整 Dreamer/RSSM actor-critic；
+- Dreamer 是 V1-lite；Stage7.1 修正 critic 后结果主要来自行为先验，不能证明想象学习有效；
 - Diffusion 没有用 RSSM latent 做想象训练；
-- MountainCar 没有 SAC/世界模型/planner 闭环；
+- MountainCar 已有 SAC/世界模型/planner 闭环，但 Diffusion 分支失败；
 - CQL 是 CQL-inspired，不是严格 CQL；
 - 没有 IQL/TD3+BC；
 - 没有 D4RL/MuJoCo/真实机器人；

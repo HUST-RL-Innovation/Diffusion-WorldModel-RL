@@ -38,7 +38,10 @@ class LatentPolicy(nn.Module):
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--train-latents", required=True)
-    p.add_argument("--test-latents", required=True)
+    p.add_argument("--val-latents", default=None,
+                   help="validation split for checkpoint selection; recommended")
+    p.add_argument("--test-latents", required=True,
+                   help="independent test split; never used for model selection")
     p.add_argument("--out", required=True)
     p.add_argument("--seed", type=int, default=43)
     p.add_argument("--steps", type=int, default=8000)
@@ -51,6 +54,17 @@ def main(argv=None) -> None:
     device = torch.device(args.device)
     train = np.load(ROOT / args.train_latents)
     test = np.load(ROOT / args.test_latents)
+    if args.val_latents:
+        val_data = np.load(ROOT / args.val_latents)
+        zv = torch.as_tensor(val_data["latent"], dtype=torch.float32, device=device)
+        av = torch.as_tensor(val_data["actions"], dtype=torch.float32, device=device)
+        selection_split = "val"
+    else:
+        # Legacy fallback: old checkpoints used test for selection.  The
+        # corrected experiment always passes --val-latents.
+        zv = torch.as_tensor(test["latent"], dtype=torch.float32, device=device)
+        av = torch.as_tensor(test["actions"], dtype=torch.float32, device=device)
+        selection_split = "test_legacy"
     z = torch.as_tensor(train["latent"], dtype=torch.float32, device=device)
     a = torch.as_tensor(train["actions"], dtype=torch.float32, device=device)
     zt = torch.as_tensor(test["latent"], dtype=torch.float32, device=device)
@@ -59,6 +73,7 @@ def main(argv=None) -> None:
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     rng = np.random.default_rng(args.seed)
     best = float("inf")
+    best_test_mse = None
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     for step in range(1, args.steps + 1):
@@ -68,16 +83,21 @@ def main(argv=None) -> None:
         opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
         if step % 500 == 0 or step == args.steps:
             with torch.no_grad():
-                val = F.mse_loss(model(zt), at).item()
+                val = F.mse_loss(model(zv), av).item()
+                test_mse = F.mse_loss(model(zt), at).item()
             if val < best:
                 best = val
+                best_test_mse = test_mse
                 torch.save({"model_state_dict": model.state_dict(), "latent_dim": int(z.shape[1]),
                             "action_dim": int(a.shape[1]), "hidden": args.hidden,
                             "action_low": model.low.cpu().numpy(), "action_high": model.high.cpu().numpy(),
-                            "val_mse": val, "step": step}, out)
-            print(f"[stage67] step={step} train={loss.item():.5f} val={val:.5f}", flush=True)
+                            "val_mse": val, "test_mse": test_mse, "selection_split": selection_split,
+                            "step": step}, out)
+            print(f"[stage67] step={step} train={loss.item():.5f} val={val:.5f} test={test_mse:.5f}", flush=True)
     (out.parent / (out.stem + "_summary.json")).write_text(
-        json.dumps({"best_val_mse": best, "checkpoint": str(out.relative_to(ROOT))}, indent=2), encoding="utf-8"
+        json.dumps({"selection_split": selection_split, "best_val_mse": best,
+                    "test_mse_at_best": best_test_mse, "checkpoint": str(out.relative_to(ROOT))}, indent=2),
+        encoding="utf-8"
     )
 
 

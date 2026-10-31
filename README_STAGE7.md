@@ -1,5 +1,7 @@
 # Stage7 — DreamerV1-lite 与 MountainCar 闭环
 
+> **Stage7.1 更正**：旧 Dreamer 实现的 critic 在 `no_grad` 中计算，未训练；旧 nominal -144.2 不能作为想象学习证据。修正后 Dreamer+BC prior nominal -156.0，无 BC prior -1297.5；详见 `STAGE71_RESULTS.md`。
+
 本阶段补两件事：
 
 1. 在 Stage6.5 RSSM 上补 **DreamerV1-lite** 的 latent imagination actor-critic；

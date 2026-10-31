@@ -244,16 +244,17 @@ Pendulum 控制周期为 50 ms（20 Hz），7.1 ms/action 满足实时控制；G
 
 用 Stage6.5 RSSM 的 `h+z` 训练 MLP BC（latent BC），在线评估时用 RSSM posterior 逐步编码：
 
-| task | latent BC | SAC | MLP BC |
+| task | latent BC（val 选择） | SAC | MLP BC |
 |---|---:|---:|---:|
 | nominal | **-143.5** | -144.3 | -148.4 |
-| mass 1.5 | -236.9 | **-191.2** | -217.3 |
-| length 0.8 | -131.9 | **-126.7** | -128.7 |
-| gravity 12 | -370.9 | **-181.6** | -790.9 |
-| noise 0.05 | **-144.2** | -145.1 | -149.1 |
-| delay 1 | **-145.4** | -149.9 | -152.9 |
+| mass 1.5 | -246.8 | **-191.2** | -217.3 |
+| length 0.8 | -133.8 | **-126.7** | -128.7 |
+| gravity 12 | -312.8 | **-181.6** | -790.9 |
+| noise 0.05 | **-144.0** | -145.1 | -149.1 |
+| delay 1 | **-145.6** | -149.9 | -152.9 |
 
-结论：**latent BC 在 nominal/noise/delay 上达到 SAC 水平**，证明 RSSM 表征确实可用于下游控制；但 mass/gravity OOD 仍明显退化。
+结论：**latent BC 在 nominal/noise/delay 上达到 SAC 水平**，证明 RSSM 表征确实可用于下游控制；但 mass/gravity OOD 仍明显退化。  
+**注：该表为 Stage7.1 修正结果；模型选择使用 val，test 独立。旧版用 test 选模型，已废弃。**
 
 标准基线：CQL-inspired offline SAC（6000 offline updates，3 seeds）回报 **-152.2**；SAC -144.3。  
 数据量消融（anchor-only diffusion）：quality_100 -260.8/-235.4；quality_050 -274.3/-252.5；quality_025 -267.3/-242.2。**数据量没有单调收益**，与 RSSM 的结论一致。
@@ -264,16 +265,18 @@ Pendulum 控制周期为 50 ms（20 Hz），7.1 ms/action 满足实时控制；G
 
 实现：Stage6.5 预训练 RSSM 冻结 + latent BC 行为先验初始化 actor + 1500 步 latent imagination actor-critic（REINFORCE + value baseline + BC 正则）。
 
-| task | DreamerV1-lite | SAC | MLP BC |
-|---|---:|---:|---:|
-| nominal | **-144.2** | -144.3 | -148.4 |
-| mass 1.5 | -241.2 | **-191.2** | -217.3 |
-| length 0.8 | -123.4 | **-126.7** | -128.7 |
-| gravity 12 | -551.3 | **-181.6** | -790.9 |
-| noise 0.05 | -144.8 | **-145.1** | -149.1 |
-| delay 1 | -155.7 | **-149.9** | -152.9 |
+**重要更正：** 旧实现 `imagine_rollout` 在 `torch.no_grad()` 内计算 value，导致 `critic_loss.requires_grad == False`，critic 完全没有训练；因此旧版 nominal -144.2 不能作为“想象学习有效”的证据。Stage7.1 已修正，并在 EPIC A100 上重跑 3 seeds。修正后结果：
 
-结论：**nominal 与 SAC 持平**，证明 RSSM latent 可以支撑 actor-critic；但 OOD mass/gravity 仍明显退化。该实现是“预训练 RSSM + 行为先验”的 V1-lite，不是从零 Dreamer，也不是 V2/V3。
+| task | Dreamer + BC prior | Dreamer 无 BC prior | latent BC |
+|---|---:|---:|---:|
+| nominal | **-156.0 ± 21.1** | -1297.5 ± 74.2 | **-143.5** |
+| mass 1.5 | -240.0 ± 22.8 | -1267.8 ± 55.8 | -246.8 |
+| length 0.8 | -134.7 ± 20.5 | -1346.3 ± 152.4 | -133.8 |
+| gravity 12 | -569.0 ± 297.8 | -1317.6 ± 105.6 | -312.8 |
+| noise 0.05 | -155.5 ± 19.3 | -1297.6 ± 73.9 | -144.0 |
+| delay 1 | -158.8 ± 21.6 | -1301.5 ± 71.3 | -145.6 |
+
+结论：修正 critic 后，Dreamer + BC prior 的 nominal 为 **-156.0**，差于 latent BC **-143.5**；去掉 BC prior 后崩到 **-1297.5**。因此，**当前 Dreamer 结果主要来自行为先验，而不是有效的 latent imagination actor-critic**；没有证据支持想象学习带来正收益。
 
 ### 6.7 第二任务闭环：离线 SAC + ensemble + trust planner
 
@@ -299,7 +302,7 @@ MountainCar 专家数据上训练 CQL-inspired 离线 SAC（6000 updates），�
 3. 训练期 Q/Imagine 没有成为有效信号；anchor 蒸馏是扩散策略提升的主因。这是重要的负结果，避免了继续包装无效机制。
 4. trust-region 规划显著降低扩散策略的尾部失败；风险感知回退进一步把 planner 恢复到 SAC 水平。
 5. 潜空间 RSSM 提供了可用的 latent 表征（状态/奖励 probe R²≈0.999），但预测精度不如观测 ensemble；latent BC 在 nominal 上达到 SAC 水平（-143.5 vs -144.3），说明表征可用于下游控制，但 OOD 仍退化。
-6. DreamerV1-lite（预训练 RSSM + latent BC 先验 + latent imagination actor-critic）在 nominal 上 -144.2，与 SAC -144.3 持平；OOD mass/gravity 仍退化。
+6. DreamerV1-lite 的旧实现存在 critic 未训练问题；Stage7.1 修正后，Dreamer + BC prior nominal -156.0，无 BC prior -1297.5，latent BC -143.5。**当前结果主要来自行为先验，不能归因于有效的想象学习**。
 7. 第二任务 MountainCar 已有完整闭环：离线 SAC 90.8、WM+SAC planner 90.6（99% success）；MLP BC 89.4；Diffusion BC/Planner 失败。扩散策略不是“自动更好”，需要 value/planning 选择。
 8. 标准基线 CQL-inspired offline SAC 为 -152.2；数据量 50%/25% 没有单调收益。项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
 
@@ -308,7 +311,7 @@ MountainCar 专家数据上训练 CQL-inspired 离线 SAC（6000 updates），�
 ## 8. 局限与后续
 
 - Pendulum 及 OOD 变体系统验证；MountainCar 已补离线 SAC + ensemble + planner 闭环，但 Diffusion 分支失败。
-- Dreamer 是 **V1-lite**：预训练 Stage6.5 RSSM + latent BC 行为先验，不是从零训练世界模型，也不是完整 V2/V3（离散 latent、symlog/two-hot、KL balancing 未实现）。
+- Dreamer 是 **V1-lite**：预训练 Stage6.5 RSSM + latent BC 行为先验，不是从零训练世界模型，也不是完整 V2/V3（离散 latent、symlog/two-hot、KL balancing 未实现）；Stage7.1 修正 critic 后仍无证据表明 imagination 带来正收益。
 - 在线微调没有可靠正收益；Stage6.1 的稳定是低 LR 的 no-op。
 - Diffusion BC 在 MountainCar 上失败；说明扩散策略需要 value/planning 选择，不能单独做 BC。
 - CQL 是 CQL-inspired 实现，不是严格 CQL；没有 IQL/TD3+BC 等完整标准基线。
@@ -330,6 +333,7 @@ stage6.5-latent-world-model      # 模块2
 stage6.6-safe-planner-final      # 模块5 + 结项报告
 stage6.7-second-task-latent      # 第二任务 + latent BC + 标准基线
 stage7-dreamer-mc-closed-loop    # DreamerV1-lite + MountainCar 闭环
+stage7.1-corrected-experiments   # critic 修复 + latent BC val/test 修正
 ```
 
 关键命令：
@@ -358,6 +362,10 @@ python scripts/train_hybrid.py --mode offline --config configs/stage68_mc_sac_s4
   --seed 43 --run-name mc_sac_s43 --offline-updates 6000 --warmup-updates 1000 --device cuda
 python scripts/stage5_train_model.py --config configs/stage68_mc_world_s43.yaml --device cuda
 python scripts/stage68_eval_mc.py --seeds 43,44,45 --episodes 50 --planner-trust 0.25 --device cpu
+# Stage7.1 corrected (EPIC A100): see README_STAGE7_1_CORRECTED.md / slurm/epic
+python scripts/stage71_make_configs.py
+python scripts/stage67_latent_bc.py --train-latents ... --val-latents ... --test-latents ... \
+  --out checkpoints/stage71/latent_bc_val_s43.pt --seed 43 --device cuda
 ```
 
 结果与图表：
@@ -370,6 +378,7 @@ docs/results/stage65/   # RSSM
 docs/results/stage66/   # 安全回退/时延
 docs/results/stage67/   # 第二任务 + latent BC + 标准基线
 docs/results/stage68/   # DreamerV1-lite + MountainCar 闭环
+docs/results/stage71/   # Stage7.1 critic/val-test 修正实验
 docs/results/figures/   # 报告图
 ```
 

@@ -195,13 +195,13 @@ def main():
     ], size=16)
 
     # 11 Dreamer
-    slide = base_slide(prs, "11 · DreamerV1-lite", "潜空间想象 actor-critic")
+    slide = base_slide(prs, "11 · DreamerV1-lite", "修正 critic 后：行为先验主导")
     add_bullets(slide, [
         ("选 V1：连续高斯 RSSM 已存在；V2 离散 latent、V3 symlog/two-hot 成本高。", 0),
-        ("预训练 Stage6.5 RSSM + latent BC 行为先验 + 1500 步 imagination actor-critic。", 0),
-        ("nominal -144.2，SAC -144.3，MLP BC -148.4：与 SAC 持平。", 0),
-        ("OOD mass/gravity 仍退化；不是从零 Dreamer，也不是 V2/V3。", 0),
-    ], size=16)
+        ("修正 critic 梯度后重跑：Dreamer+BC prior nominal -156.0；无 BC prior -1297.5。", 0),
+        ("旧 -144.2 实现 critic 未训练，不能作为想象学习证据；结果主要来自行为先验。", 0),
+        ("不是从零 Dreamer，也不是 V2/V3；latent BC 仍是更稳的基线（-143.5）。", 0),
+    ], size=15)
 
     # 12 MountainCar closed loop
     slide = base_slide(prs, "12 · 第二任务闭环", "SAC + ensemble + trust planner")
@@ -217,14 +217,14 @@ def main():
     add_bullets(slide, [
         ("完成：任务/数据/评测、ensemble + RSSM、Diffusion BC/RL、trust planner、安全回退、时延、第二任务、latent BC、DreamerV1-lite。", 0),
         ("负结果：Q/Imagine 无效；在线微调无可靠收益；planner 不能超过 SAC；Diffusion BC 在 MountainCar 失败。", 0),
-        ("可用改进：trust-region 降尾部；uncertainty fallback 恢复 SAC；latent BC/Dreamer 达到 SAC nominal。", 0),
+        ("可用改进：trust-region 降尾部；uncertainty fallback 恢复 SAC；latent BC 达到 SAC nominal；Dreamer 结论已更正。", 0),
         ("边界：Pendulum/OOD 为主；Dreamer 是 V1-lite + 预训练 RSSM；不是 D4RL/V3 级成果。", 0),
     ], size=15)
 
     # 13 delivery
     slide = base_slide(prs, "14 · 交付", "代码、报告、复现")
     add_bullets(slide, [
-        ("分支：stage6.2 … 6.7 / stage7-dreamer-mc-closed-loop。", 0),
+        ("分支：stage6.2 … 6.7 / stage7 / stage7.1-corrected-experiments。", 0),
         ("报告：FINAL_REPORT.md / FINAL_REPORT.docx；结果：docs/results/。", 0),
         ("代码：任务/数据/评测、RSSM、归因、planner、fallback、第二任务、latent BC、DreamerV1-lite。", 0),
         ("复现：README_FINAL.md + Slurm CPU/GPU 脚本；checkpoint/runs 在远程。", 0),

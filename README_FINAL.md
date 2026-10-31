@@ -34,8 +34,9 @@ Stage6.6 规划与安全
 - OOD：重力 12 最强，MLP BC -791、SAC -182；
 - 安全回退：final safe ≈ SAC（六任务与 SAC 差约 0），相对 planner +74/+165/+73/+188/+72/+107；
 - RSSM：H=1 obs MSE 0.0174，H=40 0.1174；latent probe 状态 R²=0.9998、奖励 0.9984；
-- latent BC：nominal -143.5，达到 SAC 水平（-144.3）；
-- DreamerV1-lite：nominal -144.2，与 SAC 持平；
+- latent BC（val 选择）：nominal -143.5，达到 SAC 水平（-144.3）；
+- DreamerV1-lite（Stage7.1 修正 critic）：nominal -156.0；无 BC prior -1297.5；
+- Stage7.1 latent BC（val 选择）：nominal -143.5，test 独立；
 - 第二任务闭环：离线 SAC 90.8、WM+SAC planner 90.6（99% success）；
 - 第二任务 Diffusion：MLP BC 89.4 成功，Diffusion BC -43.7 失败；
 - 标准基线：CQL-inspired offline SAC -152.2；
@@ -48,7 +49,7 @@ Stage6.6 规划与安全
 - 训练期 Q/Imagine 没有成为有效信号，anchor 蒸馏是主因；这是负结果，不包装成“Q-guided 成功”；
 - trust-region 是尾部风险改进；安全回退把 planner 恢复到 SAC 水平，是安全改进而非性能超越；
 - RSSM 提供可用 latent 表征，latent BC 在 nominal 上达到 SAC 水平，但预测精度不如观测 ensemble；
-- DreamerV1-lite 在 nominal 上与 SAC 持平；OOD 仍退化，且用预训练 RSSM + 行为先验，不是从零 V2/V3；
+- DreamerV1-lite 修正 critic 后 nominal -156.0；无 BC prior -1297.5，说明结果主要来自行为先验，不是有效想象学习；
 - MountainCar 完成闭环（离线 SAC + ensemble + planner），但 Diffusion 分支失败；
 - CQL 是 CQL-inspired，不是严格 CQL；数据量 50%/25% 没有单调收益；
 - 未做 D4RL/真实机器人。
@@ -63,6 +64,7 @@ stage6.5-latent-world-model
 stage6.6-safe-planner-final
 stage6.7-second-task-latent
 stage7-dreamer-mc-closed-loop
+stage7.1-corrected-experiments
 ```
 
 ## 快速复现

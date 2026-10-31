@@ -85,8 +85,9 @@ def imagine_rollout(world, actor: LatentActorCritic, h: Tensor, z: Tensor,
         log_prob = dist.log_prob(u).sum(dim=-1)
         entropy = dist.entropy().sum(dim=-1)
         if mode == "reinforce":
+            # Critic must keep its graph; detach only the actor's baseline.
+            value = actor.value(feat)
             with torch.no_grad():
-                value = actor.value(feat)
                 h_next, z_next, _, _, reward = world.imagine_step(h, z, action.detach())
             h, z = h_next.detach(), z_next.detach()
         else:

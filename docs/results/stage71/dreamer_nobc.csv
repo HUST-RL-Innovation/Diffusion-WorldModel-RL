@@ -1,0 +1,7 @@
+task,policy,n_seeds,mean,sd
+pendulum,dreamer_nobc_fixed,3,-1297.5241196358181,74.19603796348588
+pendulum_delay1,dreamer_nobc_fixed,3,-1301.4951338876772,71.31057183937878
+pendulum_gravity12,dreamer_nobc_fixed,3,-1317.582559416752,105.6331549282568
+pendulum_length08,dreamer_nobc_fixed,3,-1346.2921335988467,152.39616530213448
+pendulum_mass15,dreamer_nobc_fixed,3,-1267.817370104546,55.80986462249785
+pendulum_noise005,dreamer_nobc_fixed,3,-1297.609799088007,73.85956788527312
