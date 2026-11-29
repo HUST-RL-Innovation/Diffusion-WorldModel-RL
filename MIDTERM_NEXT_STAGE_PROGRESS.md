@@ -39,13 +39,14 @@
 - 保守规划与回退机制已在 Stage6.6 复验：safe 六任务 ≈ SAC，相对 planner +72~+188；本轮未重复。
 - latent diffusion 标准化后 nominal 从 -596.0 改善到 -221.6；进一步加 Q/Imagine/Anchor 到 -189.7，但仍不如 latent BC -143.5。
 - **LunarLander 闭环**：ensemble + planner_sac 226.4/90%，略高于 SAC 216.4/88%，但低于 MLP BC 237.0、TD3+BC 248.7；Diffusion planner -168.3。
+- **Lunar safe 重标定**：dev 145000–145049；阈值 0.03 → 223.5/89%，0.05 → 219.6/89%，都低于无回退 planner 226.4/90%；Lunar 上不应使用当前回退机制。
 - **IQL**：nominal -144.5，mass -189.8，length -122.0，gravity -167.0；与 SAC 持平/部分更好，是当前最强标准离线基线。
+- **更强 latent 融合**：qstrong/qonly/imagine 的 s43 探针到 -180~-185；但 imagine 3 seeds mean -193.7，未复现，权重扫描不是瓶颈。
 
 未完成：
 
-- `RSSM + diffusion` 的真正联合训练（同一目标端到端）仍未完成；当前是“latent 条件 + Q/Imagine/Anchor”的融合目标；
-- 真实机器人/MuJoCo 未接入；
-- Lunar safe 阈值 1.0 未触发，需要重新标定。
+- `RSSM + diffusion` 的真正端到端联合训练仍未完成；当前是“latent 条件 + Q/Imagine/Anchor”的融合目标；
+- 真实机器人/MuJoCo 未接入。
 
 ## 3. 2027 年 1 月：冻结、统一指标、归档、复现检查
 

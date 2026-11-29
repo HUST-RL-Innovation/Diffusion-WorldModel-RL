@@ -1,0 +1,28 @@
+seed: 44
+data:
+  train: runs/stage65_v2/latents/quality_100/s44_train_state.npz
+  val: runs/stage65_v2/latents/quality_100/s44_val_state.npz
+policy:
+  num_diffusion_steps: 16
+  action_low:
+  - -2.0
+  action_high:
+  - 2.0
+denoiser:
+  hidden_dim: 256
+  time_dim: 64
+initial_checkpoint: checkpoints/stage72/latent_diffusion_norm_s44.pt
+teacher: checkpoints/hybrid/offline_stable_offline.pt
+world: checkpoints/stage5/replicas/44/world_ensemble.pt
+training:
+  steps: 4000
+  batch_size: 128
+  lr: 0.0001
+  gamma: 0.99
+  horizon: 2
+  bc_weight: 1.0
+  q_weight: 1.0
+  imagine_weight: 0.25
+  anchor_weight: 0.1
+output: checkpoints/stage78/latent_diffusion_qstrong_s44.pt
+output_dir: runs/stage78/train_qstrong/s44

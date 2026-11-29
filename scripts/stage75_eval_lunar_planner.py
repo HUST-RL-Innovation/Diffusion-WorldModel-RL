@@ -60,7 +60,9 @@ def main(argv=None) -> None:
     p.add_argument("--horizon", type=int, default=4)
     p.add_argument("--trust", type=float, default=0.25)
     p.add_argument("--safe-threshold", type=float, default=1.0)
+    p.add_argument("--policies", default="sac,mlp_bc,td3bc,planner_sac,planner_diffusion,safe_sac")
     args = p.parse_args(argv)
+    policies = [x.strip() for x in args.policies.split(",") if x.strip()]
     device = torch.device(args.device); torch.set_num_threads(1)
     for seed in [int(x) for x in args.seeds.split(",") if x.strip()]:
         teacher = build_sac_agent_from_checkpoint(ROOT / "checkpoints/stage74/sac_lunar_s43.pt", device=device)[0]
@@ -76,7 +78,7 @@ def main(argv=None) -> None:
                                                    horizon=args.horizon, source="diffusion",
                                                    sampler="ddim", trust_radius=args.trust),
         }
-        for name in ("sac", "mlp_bc", "td3bc", "planner_sac", "planner_diffusion", "safe_sac"):
+        for name in policies:
             out = ROOT / args.out_root / name / f"s{seed}"
             if out.exists():
                 print("skip", out); continue
@@ -112,7 +114,11 @@ def main(argv=None) -> None:
                                  "reset_seed": reset_seed, "return": ret, "length": length})
             finally:
                 env.close()
-            out.mkdir(parents=True, exist_ok=True)
+            try:
+                out.mkdir(parents=True, exist_ok=True)
+            except FileExistsError:
+                if not out.is_dir():
+                    raise
             with (out / "episodes.csv").open("x", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
             returns = np.asarray([r["return"] for r in rows])
