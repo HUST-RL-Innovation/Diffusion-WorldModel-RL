@@ -20,6 +20,7 @@ from models.behavior_cloning import MLPBehaviorCloningPolicy
 from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
 from models.sac.checkpoint import build_sac_agent_from_checkpoint
 from models.stage73 import TD3BCAgent
+from models.stage76 import IQLAgent
 from envs import make_env_from_config
 
 
@@ -50,6 +51,13 @@ def load_td3(path, device):
     agent.actor.load_state_dict(ckpt["actor"]); agent.eval(); return agent
 
 
+def load_iql(path, device):
+    ckpt = torch.load(path, map_location=device, weights_only=False)
+    agent = IQLAgent(int(ckpt["obs_dim"]), int(ckpt["action_dim"]), ckpt["action_low"], ckpt["action_high"],
+                     hidden=int(ckpt["hidden"]), device=device)
+    agent.actor.load_state_dict(ckpt["actor"]); agent.eval(); return agent
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seeds", default="43,44,45")
@@ -64,7 +72,8 @@ def main(argv=None) -> None:
         mlp = load_mlp(ROOT / f"checkpoints/stage74/mlp_lunar_s{seed}.pt", device)
         diff = load_diff(ROOT / f"checkpoints/stage74/diffusion_lunar_s{seed}.pt", device)
         td3 = load_td3(ROOT / f"checkpoints/stage74/td3bc_lunar_s{seed}.pt", device)
-        for name in ("sac", "mlp_bc", "diffusion_bc", "td3bc"):
+        iql = load_iql(ROOT / f"checkpoints/stage76/iql_lunar_s{seed}.pt", device)
+        for name in ("sac", "mlp_bc", "diffusion_bc", "td3bc", "iql"):
             out = ROOT / args.out_root / name / f"s{seed}"
             if out.exists():
                 print("skip", out); continue
@@ -88,8 +97,10 @@ def main(argv=None) -> None:
                         elif name == "diffusion_bc":
                             with torch.no_grad():
                                 action = diff.sample(torch.as_tensor(obs, dtype=torch.float32, device=device).reshape(1, -1))[0].cpu().numpy()
-                        else:
+                        elif name == "td3bc":
                             action = td3.act(obs)
+                        else:
+                            action = iql.act(obs)
                         obs, reward, terminated, truncated, _ = step_env_full(env, np.clip(action, spec.action_low, spec.action_high))
                         ret += float(reward); length += 1
                         if terminated or truncated:

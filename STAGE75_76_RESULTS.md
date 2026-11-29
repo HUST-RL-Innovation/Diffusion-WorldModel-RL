@@ -60,3 +60,15 @@ IQL（expectile V + AWR + BC stabilizer），3 seeds × 100 episodes：
 
 结论：IQL 是当前最强的标准离线基线；nominal 与 SAC 只差 1.2 分，mass/length/gravity 更好。  
 说明“离线训练不能超过 SAC”并不成立：**真正做 Q/V 改进的离线 RL 可以在部分任务上超过 SAC**；纯 BC/anchor 才被 SAC 封顶。
+
+LunarLander 上补测 IQL（3 seeds × 50 episodes）：
+
+| policy | mean | success |
+|---|---:|---:|
+| SAC | 216.4 | 88% |
+| MLP BC | 237.0 | 91% |
+| TD3+BC | **248.7** | **95%** |
+| IQL | 231.2 | 90% |
+| Diffusion BC | -43.1 | 0% |
+
+IQL 超过确定性 SAC，但低于 TD3+BC；多维任务上 TD3+BC 仍是最强离线基线。
