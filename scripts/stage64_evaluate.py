@@ -30,12 +30,13 @@ from envs.task_registry import PENDULUM_OOD_TASKS, TASKS, is_success, make_task_
 from models.behavior_cloning.mlp import MLPBehaviorCloningPolicy
 from models.sac.checkpoint import build_sac_agent_from_checkpoint
 from models.stage5 import ResidualWorldModelEnsemble, WorldModelPlanner, differentiable_ddim
+from models.stage73 import TD3BCAgent
 from scripts.stage5_train_diffusion import build_policy as build_diffusion_policy
 from scripts.stage5_train_diffusion import load_trained_policy
 
 DEFAULT_TASKS = ("pendulum",) + PENDULUM_OOD_TASKS + ("mountaincar",)
 DEFAULT_POLICIES = ("random", "heuristic", "mlp_bc", "sac", "diffusion_bc", "diffusion_rl", "planner")
-PENDULUM_ONLY = {"heuristic", "mlp_bc", "sac", "cql", "diffusion_bc", "diffusion_rl", "planner"}
+PENDULUM_ONLY = {"heuristic", "mlp_bc", "sac", "cql", "td3bc", "diffusion_bc", "diffusion_rl", "planner"}
 
 
 def _mountaincar_expert(obs: np.ndarray) -> np.ndarray:
@@ -163,6 +164,20 @@ def build_policy(name: str, task: str, seed: int, device: torch.device, spec) ->
         if not path.is_file():
             return None
         agent, _ = build_sac_agent_from_checkpoint(path, device=device)
+        return lambda obs: agent.act(obs, deterministic=True)
+
+    if name == "td3bc":
+        path = ROOT / f"checkpoints/stage73/td3bc_s{seed}.pt"
+        if not path.is_file():
+            return None
+        ckpt = torch.load(path, map_location=device, weights_only=False)
+        agent = TD3BCAgent(
+            int(ckpt["obs_dim"]), int(ckpt["action_dim"]), ckpt["action_low"], ckpt["action_high"],
+            hidden=int(ckpt["hidden"]), device=device,
+        )
+        agent.actor.load_state_dict(ckpt["actor"])
+        agent.q1.load_state_dict(ckpt["q1"]); agent.q2.load_state_dict(ckpt["q2"])
+        agent.eval()
         return lambda obs: agent.act(obs, deterministic=True)
 
     if name == "mlp_bc":

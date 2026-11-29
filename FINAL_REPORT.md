@@ -293,6 +293,37 @@ MountainCar 专家数据上训练 CQL-inspired 离线 SAC（6000 updates），�
 
 结论：**第二任务现在有完整闭环**；planner_sac 与 SAC 基本持平（90.6 vs 90.8），说明规划器在强底座上不退化；Diffusion BC/Planner 失败，说明扩散策略需要 value/planning 选择，且近确定性双模态数据上 MLP BC 更合适。
 
+### 6.8 潜空间扩散融合（Stage7.2）
+
+把 diffusion 的条件从原始观测换成 Stage6.5 RSSM 的 `h+z`，训练 latent-conditioned diffusion BC，并在评估时用 posterior 在线编码（3 seeds × 100 episodes）：
+
+| task | latent diffusion | latent BC | obs Diffusion BC | SAC |
+|---|---:|---:|---:|---:|
+| nominal | -596.0 | **-143.5** | -393.2 | **-143.3** |
+| mass 1.5 | -814.2 | **-246.8** | — | **-191.2** |
+| length 0.8 | -747.1 | **-133.8** | — | **-126.7** |
+| gravity 12 | -958.9 | **-312.8** | — | **-181.6** |
+| noise 0.05 | -612.3 | **-144.0** | — | **-145.1** |
+| delay 1 | -634.6 | **-145.6** | — | **-149.9** |
+
+结论：**潜空间条件本身没有形成有效融合**；latent diffusion 比 latent BC 和 obs Diffusion BC 都差。扩散只给候选，缺少 value/planning 选择；latent 条件维度高、采样方差大。  
+诊断：s44 上用 SAC Q 对 K=8 候选做 Q-filter，nominal 反而 -1165.8（单 seed 诊断，未作为正式 3-seed 结果），说明当前 Q 对 latent-diffusion 候选外推不可靠。
+
+### 6.9 标准基线：TD3+BC（Stage7.3）
+
+3 seeds × 100 episodes：
+
+| task | TD3+BC | SAC | MLP BC |
+|---|---:|---:|---:|
+| nominal | **-146.4** | -143.3 | -148.4 |
+| mass 1.5 | **-199.3** | -191.2 | -217.3 |
+| length 0.8 | **-123.5** | -126.7 | -128.7 |
+| gravity 12 | **-226.0** | -181.6 | -790.9 |
+| noise 0.05 | **-147.2** | -145.1 | -149.1 |
+| delay 1 | **-149.8** | -149.9 | -152.9 |
+
+结论：TD3+BC 是强而稳定的标准离线 RL 基线；nominal 仅比 SAC 差约 3 分，重力 OOD 远好于 MLP BC。它补上了“标准基线”的一项，但不改变“没有超过 SAC”的主结论。
+
 ---
 
 ## 7. 结论
@@ -304,7 +335,9 @@ MountainCar 专家数据上训练 CQL-inspired 离线 SAC（6000 updates），�
 5. 潜空间 RSSM 提供了可用的 latent 表征（状态/奖励 probe R²≈0.999），但预测精度不如观测 ensemble；latent BC 在 nominal 上达到 SAC 水平（-143.5 vs -144.3），说明表征可用于下游控制，但 OOD 仍退化。
 6. DreamerV1-lite 的旧实现存在 critic 未训练问题；Stage7.1 修正后，Dreamer + BC prior nominal -156.0，无 BC prior -1297.5，latent BC -143.5。**当前结果主要来自行为先验，不能归因于有效的想象学习**。
 7. 第二任务 MountainCar 已有完整闭环：离线 SAC 90.8、WM+SAC planner 90.6（99% success）；MLP BC 89.4；Diffusion BC/Planner 失败。扩散策略不是“自动更好”，需要 value/planning 选择。
-8. 标准基线 CQL-inspired offline SAC 为 -152.2；数据量 50%/25% 没有单调收益。项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
+8. 标准基线 CQL-inspired offline SAC 为 -152.2；TD3+BC 为 -146.4，接近 SAC；数据量 50%/25% 没有单调收益。
+9. latent-conditioned diffusion（RSSM `h+z`）nominal -596.0，比 latent BC 和 obs Diffusion BC 都差；单纯换条件不构成有效融合。
+10. 项目达到结项/答辩的可交付程度；但“新算法超过 SAC”或 CCF-A/B 级贡献尚未成立。
 
 ---
 
@@ -314,10 +347,11 @@ MountainCar 专家数据上训练 CQL-inspired 离线 SAC（6000 updates），�
 - Dreamer 是 **V1-lite**：预训练 Stage6.5 RSSM + latent BC 行为先验，不是从零训练世界模型，也不是完整 V2/V3（离散 latent、symlog/two-hot、KL balancing 未实现）；Stage7.1 修正 critic 后仍无证据表明 imagination 带来正收益。
 - 在线微调没有可靠正收益；Stage6.1 的稳定是低 LR 的 no-op。
 - Diffusion BC 在 MountainCar 上失败；说明扩散策略需要 value/planning 选择，不能单独做 BC。
-- CQL 是 CQL-inspired 实现，不是严格 CQL；没有 IQL/TD3+BC 等完整标准基线。
+- CQL 是 CQL-inspired 实现，不是严格 CQL；已补 TD3+BC，但没有 IQL。
+- latent-conditioned diffusion 失败：单纯把条件换成 RSSM latent 不构成有效融合，仍需 value/planning 或联合训练。
 - 数据量 50%/25% 没有单调收益，当前数据效率结论仍受 seed 方差影响。
-- 没有真实机器人、MuJoCo/D4RL 或跨任务泛化实验。
-- 后续工作：DreamerV2/V3、从零训练 Dreamer、D4RL 多任务、IQL/TD3+BC、真实时延/部署。
+- 没有真实机器人、MuJoCo/D4RL、多维动作任务或跨任务泛化实验。
+- 后续工作：DreamerV2/V3、从零训练 Dreamer、D4RL 多任务、IQL、多维动作任务、真实时延/部署。
 
 ---
 
@@ -334,6 +368,7 @@ stage6.6-safe-planner-final      # 模块5 + 结项报告
 stage6.7-second-task-latent      # 第二任务 + latent BC + 标准基线
 stage7-dreamer-mc-closed-loop    # DreamerV1-lite + MountainCar 闭环
 stage7.1-corrected-experiments   # critic 修复 + latent BC val/test 修正
+stage7.2-7.3-fusion-baselines    # latent diffusion + TD3+BC
 ```
 
 关键命令：
@@ -366,6 +401,12 @@ python scripts/stage68_eval_mc.py --seeds 43,44,45 --episodes 50 --planner-trust
 python scripts/stage71_make_configs.py
 python scripts/stage67_latent_bc.py --train-latents ... --val-latents ... --test-latents ... \
   --out checkpoints/stage71/latent_bc_val_s43.pt --seed 43 --device cuda
+# Stage7.2/7.3 (hep0)
+python scripts/stage72_make_configs.py
+python scripts/stage72_train_latent_diffusion.py --config configs/stage72_latent_diffusion_s43.yaml --device cpu
+python scripts/stage72_eval_latent_diffusion.py --seeds 43,44,45 --episodes 100 --device cpu
+python scripts/stage73_make_configs.py
+python scripts/stage73_train_td3bc.py --config configs/stage73_td3bc_s43.yaml --device cpu
 ```
 
 结果与图表：
@@ -379,6 +420,8 @@ docs/results/stage66/   # 安全回退/时延
 docs/results/stage67/   # 第二任务 + latent BC + 标准基线
 docs/results/stage68/   # DreamerV1-lite + MountainCar 闭环
 docs/results/stage71/   # Stage7.1 critic/val-test 修正实验
+docs/results/stage72/   # latent-conditioned diffusion
+docs/results/stage73/   # TD3+BC
 docs/results/figures/   # 报告图
 ```
 

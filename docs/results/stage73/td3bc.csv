@@ -1,0 +1,7 @@
+task,policy,n_seeds,mean
+pendulum,td3bc,3,-146.4
+pendulum_mass15,td3bc,3,-199.3
+pendulum_length08,td3bc,3,-123.5
+pendulum_gravity12,td3bc,3,-226.0
+pendulum_noise005,td3bc,3,-147.2
+pendulum_delay1,td3bc,3,-149.8

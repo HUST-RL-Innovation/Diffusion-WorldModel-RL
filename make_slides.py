@@ -212,8 +212,17 @@ def main():
         ("结论：第二任务闭环成立；扩散策略需要 value/planning 选择。", 0),
     ], size=16)
 
-    # 13 conclusions
-    slide = base_slide(prs, "13 · 结论", "完成了什么，没完成什么")
+    # 13 fusion + baseline
+    slide = base_slide(prs, "13 · 融合与标准基线", "latent diffusion 失败；TD3+BC 很强")
+    add_bullets(slide, [
+        ("latent-conditioned diffusion：nominal -596.0，比 latent BC -143.5 和 obs Diffusion BC -393.2 都差。", 0),
+        ("单纯把条件换成 RSSM latent 不构成有效融合；仍缺 value/planning 选择。", 0),
+        ("TD3+BC：nominal -146.4，gravity -226.0；标准离线基线接近 SAC。", 0),
+        ("结论：标准基线补齐；潜空间融合仍是负结果，不能包装成成功。", 0),
+    ], size=16)
+
+    # 14 conclusions
+    slide = base_slide(prs, "14 · 结论", "完成了什么，没完成什么")
     add_bullets(slide, [
         ("完成：任务/数据/评测、ensemble + RSSM、Diffusion BC/RL、trust planner、安全回退、时延、第二任务、latent BC、DreamerV1-lite。", 0),
         ("负结果：Q/Imagine 无效；在线微调无可靠收益；planner 不能超过 SAC；Diffusion BC 在 MountainCar 失败。", 0),
@@ -222,9 +231,9 @@ def main():
     ], size=15)
 
     # 13 delivery
-    slide = base_slide(prs, "14 · 交付", "代码、报告、复现")
+    slide = base_slide(prs, "15 · 交付", "代码、报告、复现")
     add_bullets(slide, [
-        ("分支：stage6.2 … 6.7 / stage7 / stage7.1-corrected-experiments。", 0),
+        ("分支：stage6.2 … 6.7 / stage7 / stage7.1 / stage7.2-7.3。", 0),
         ("报告：FINAL_REPORT.md / FINAL_REPORT.docx；结果：docs/results/。", 0),
         ("代码：任务/数据/评测、RSSM、归因、planner、fallback、第二任务、latent BC、DreamerV1-lite。", 0),
         ("复现：README_FINAL.md + Slurm CPU/GPU 脚本；checkpoint/runs 在远程。", 0),

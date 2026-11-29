@@ -39,7 +39,8 @@ Stage6.6 规划与安全
 - Stage7.1 latent BC（val 选择）：nominal -143.5，test 独立；
 - 第二任务闭环：离线 SAC 90.8、WM+SAC planner 90.6（99% success）；
 - 第二任务 Diffusion：MLP BC 89.4 成功，Diffusion BC -43.7 失败；
-- 标准基线：CQL-inspired offline SAC -152.2；
+- 标准基线：CQL-inspired -152.2；TD3+BC -146.4；
+- 潜空间扩散融合：latent diffusion nominal -596.0，负结果；
 - 时延（CPU，batch=1）：SAC 0.18 ms、diffusion 3.35 ms、planner 6.90 ms、safe 7.10 ms；
   Pendulum 控制周期 50 ms，满足 20 Hz 实时控制。
 
@@ -51,7 +52,8 @@ Stage6.6 规划与安全
 - RSSM 提供可用 latent 表征，latent BC 在 nominal 上达到 SAC 水平，但预测精度不如观测 ensemble；
 - DreamerV1-lite 修正 critic 后 nominal -156.0；无 BC prior -1297.5，说明结果主要来自行为先验，不是有效想象学习；
 - MountainCar 完成闭环（离线 SAC + ensemble + planner），但 Diffusion 分支失败；
-- CQL 是 CQL-inspired，不是严格 CQL；数据量 50%/25% 没有单调收益；
+- latent-conditioned diffusion 失败（nominal -596.0），单纯换条件不构成有效融合；
+- CQL 是 CQL-inspired，不是严格 CQL；已补 TD3+BC；数据量 50%/25% 没有单调收益；
 - 未做 D4RL/真实机器人。
 
 ## 分支
@@ -65,6 +67,7 @@ stage6.6-safe-planner-final
 stage6.7-second-task-latent
 stage7-dreamer-mc-closed-loop
 stage7.1-corrected-experiments
+stage7.2-7.3-fusion-baselines
 ```
 
 ## 快速复现

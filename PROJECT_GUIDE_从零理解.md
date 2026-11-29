@@ -8,7 +8,7 @@
 > 2. 每个算法/模块具体是什么、代码在哪里、数据怎么流动？
 > 3. 实验结果为什么是这样，哪些结论站得住，哪些还差？
 
-> **Stage7 / 7.1 更新（2026-10-31）**：第二任务闭环已完成（离线 SAC + ensemble + trust planner，planner_sac 90.6/99%）。DreamerV1-lite 的旧实现存在 critic 未训练的梯度问题；Stage7.1 修正后，Dreamer+BC prior nominal -156.0，无 BC prior -1297.5，latent BC -143.5。**Dreamer 结果主要来自行为先验，不能归因于有效的想象学习**；后文相关表述以本更新为准。
+> **Stage7 / 7.1 / 7.2–7.3 更新（2026-11-29）**：第二任务闭环已完成（离线 SAC + ensemble + trust planner，planner_sac 90.6/99%）。DreamerV1-lite 旧实现存在 critic 未训练问题；Stage7.1 修正后，Dreamer+BC prior nominal -156.0，无 BC prior -1297.5，latent BC -143.5。**Dreamer 结果主要来自行为先验，不能归因于有效想象学习**。Stage7.2 的 latent-conditioned diffusion 失败（nominal -596.0）；Stage7.3 的 TD3+BC 作为标准基线达到 -146.4。后文相关表述以本更新为准。
 
 ---
 
