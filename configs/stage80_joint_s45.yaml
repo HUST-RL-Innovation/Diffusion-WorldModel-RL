@@ -1,0 +1,18 @@
+seed: 45
+data:
+  train: data/stage64/pendulum/quality_100/train.npz
+  val: data/stage64/pendulum/quality_100/val.npz
+world: checkpoints/stage65_v2/rssm_quality_100_s45.pt
+initial_policy: checkpoints/stage72/latent_diffusion_norm_s45.pt
+training:
+  steps: 1000
+  batch_size: 8
+  seq_len: 16
+  world_lr: 5.0e-05
+  policy_lr: 0.0001
+  beta: 0.05
+  free_bits: 0.02
+  diffusion_weight: 0.5
+output_dir: runs/stage80/joint/s45
+world_out: checkpoints/stage80/joint_world_s45.pt
+policy_out: checkpoints/stage80/joint_policy_s45.pt

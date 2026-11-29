@@ -1,0 +1,7 @@
+task,policy,n_seeds,mean
+pendulum,joint_rssm_diffusion,3,-241.3
+pendulum_mass15,joint_rssm_diffusion,3,-404.5
+pendulum_length08,joint_rssm_diffusion,3,-306.2
+pendulum_gravity12,joint_rssm_diffusion,3,-656.8
+pendulum_noise005,joint_rssm_diffusion,3,-245.6
+pendulum_delay1,joint_rssm_diffusion,3,-250.1

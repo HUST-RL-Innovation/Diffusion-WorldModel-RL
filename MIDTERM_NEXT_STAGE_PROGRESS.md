@@ -43,10 +43,11 @@
 - **IQL**：nominal -144.5，mass -189.8，length -122.0，gravity -167.0；与 SAC 持平/部分更好，是当前最强标准离线基线。
 - **更强 latent 融合**：qstrong/qonly/imagine 的 s43 探针到 -180~-185；但 imagine 3 seeds mean -193.7，未复现，权重扫描不是瓶颈。
 - **latent-space planning**：RSSM prior + latent diffusion 候选 + latent BC 锚，nominal -150.3，明显优于 latent diffusion RL -189.7，接近 latent BC -143.5；mass -246.2 与 latent BC 持平，gravity -376.1 仍差。
+- **端到端联合训练**：RSSM + latent diffusion 联合优化 1000 steps，nominal -241.3，显著差于 latent BC/planning；朴素端到端 destabilizes，需要 freeze/alternating 或梯度尺度控制。
 
 未完成：
 
-- `RSSM + diffusion` 的真正端到端联合训练仍未完成；当前是“latent 条件 + Q/Imagine/Anchor”与“latent planning”；
+- 真正稳定的端到端 RSSM+diffusion 训练仍未成立；当前最佳 latent 路线是 latent BC 或 latent planning；
 - 真实机器人/MuJoCo 未接入。
 
 ## 3. 2027 年 1 月：冻结、统一指标、归档、复现检查

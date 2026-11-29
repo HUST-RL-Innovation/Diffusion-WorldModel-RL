@@ -178,6 +178,18 @@ class LatentRSSM(nn.Module):
             a_prev = act[:, t]
         return torch.stack(hs, dim=1), torch.stack(zs, dim=1)
 
+    def encode_sequence_state_grad(self, obs: Tensor, act: Tensor) -> tuple[Tensor, Tensor]:
+        """Gradient-enabled version for joint world-model/policy training."""
+        batch, steps, _ = obs.shape
+        h, z, a_prev = self.init_state(batch, obs.device)
+        hs, zs = [], []
+        for t in range(steps):
+            h, z, post, _, _, _ = self.observe_step(h, z, a_prev, obs[:, t], act[:, t])
+            hs.append(h)
+            zs.append(post.mean)
+            a_prev = act[:, t]
+        return torch.stack(hs, dim=1), torch.stack(zs, dim=1)
+
     @torch.no_grad()
     def encode_sequence(self, obs: Tensor, act: Tensor) -> Tensor:
         """Posterior means [B,T,L] (the stochastic component only)."""
