@@ -1,0 +1,71 @@
+# 中期检查后的推进记录（hep0）
+
+对应《项目中期检查表》第五部分“下阶段研究计划及主要措施”。
+
+## 1. 2026 年 11 月：修正潜空间训练梯度与验证集使用
+
+已完成：
+
+- Dreamer `reinforce` 的 critic 梯度修复：value 不再放在 `no_grad` 内；
+- latent BC 增加 `--val-latents`：val 选 checkpoint，test 独立；
+- 增加 Dreamer with-BC / without-BC 对照；
+- 结果（3 seeds × 100 episodes）：
+  - latent BC（val 选择）nominal **-143.5**；
+  - Dreamer + BC prior nominal **-156.0 ± 21.1**；
+  - Dreamer 无 BC prior nominal **-1297.5 ± 74.2**；
+  - 结论：Dreamer 结果主要来自行为先验，不是有效想象学习。
+
+对应代码：`models/stage68/dreamer.py`、`scripts/stage67_latent_bc.py`、`tests/test_stage68.py`。  
+对应结果：`docs/results/stage71/`。
+
+## 2. 2026 年 12 月：潜空间与扩散融合、保守规划复验、代表性任务与标准基线
+
+已完成：
+
+- **latent-conditioned diffusion**：条件从 obs 换成 RSSM `h+z`；
+  - nominal **-596.0**，比 latent BC -143.5、obs Diffusion BC -393.2 都差；
+  - 明确负结果：单纯换条件不构成有效融合，仍需 value/planning 或联合训练。
+- **TD3+BC 标准离线基线**：
+  - nominal **-146.4**，mass **-199.3**，length **-123.5**，gravity **-226.0**，noise **-147.2**，delay **-149.8**；
+  - 接近 SAC -143.3，明显强于 MLP BC。
+- 保守规划与回退机制已在 Stage6.6 复验：safe 六任务 ≈ SAC，相对 planner +72~+188；本轮未重复。
+
+未完成：
+
+- 多维动作任务（LunarLanderContinuous/BipedalWalker 或自定义 2D 任务）尚未接入；
+- `RSSM + diffusion` 的联合训练/value-selection 闭环尚未成立；
+- IQL 等更多标准基线未补。
+
+## 3. 2027 年 1 月：冻结、统一指标、归档、复现检查
+
+待做：
+
+- 统一 `docs/results/` 与 `runs/` 的指标口径；
+- 归档数据、checkpoint、日志、代码版本（manifest + SHA256）；
+- 在一台干净机器上跑 `README_FINAL` 的复现检查；
+- 冻结最终方案，不再新增主实验。
+
+## 4. 2027 年 2–3 月：结题材料、答辩、论文问题
+
+待做：
+
+- 结题报告/答辩 PPT 定稿；
+- Q&A、Demo 录屏；
+- 凝练论文问题（不把大创结项与论文投稿混在一起）。
+
+## 当前 hep0 位置
+
+```text
+代码/数据/checkpoint：
+~/workspace/Diffusion-WorldModel-RL
+
+运行结果：
+~/workspace/Diffusion-WorldModel-RL/runs/stage72/
+~/workspace/Diffusion-WorldModel-RL/runs/stage73/
+
+结果快照：
+docs/results/stage72/
+docs/results/stage73/
+```
+
+远程结果仍在 `/workspace`/RAID 上，重要结果需另存备份。
