@@ -1,0 +1,33 @@
+seed: 43
+
+env:
+  id: LunarLanderContinuous-v3
+  horizon: 1000
+
+model:
+  hidden_dim: 256
+
+replay:
+  capacity: 200000
+
+training:
+  total_steps: 150000
+  start_steps: 10000
+  update_after: 1000
+  update_every: 1
+  updates_per_step: 1
+  batch_size: 256
+  gamma: 0.99
+  tau: 0.005
+  actor_lr: 0.0003
+  critic_lr: 0.0003
+  alpha_lr: 0.0003
+  init_alpha: 0.2
+  autotune_alpha: true
+  target_entropy: null
+  log_every: 2000
+  eval_every: 10000
+  eval_episodes: 10
+  checkpoint_dir: checkpoints/stage74
+  checkpoint_name: sac_lunar_s43.pt
+  last_checkpoint_name: sac_lunar_s43_last.pt

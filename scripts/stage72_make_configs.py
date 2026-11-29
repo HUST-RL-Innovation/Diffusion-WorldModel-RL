@@ -36,21 +36,30 @@ def build(seed: int) -> dict:
     }
 
 
+def build_norm(seed: int) -> dict:
+    cfg = build(seed)
+    cfg["normalize"] = True
+    cfg["output"] = f"checkpoints/stage72/latent_diffusion_norm_s{seed}.pt"
+    cfg["output_dir"] = f"runs/stage72/train_norm/s{seed}"
+    return cfg
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--check", action="store_true")
     args = p.parse_args(argv)
     for seed in SEEDS:
-        path = ROOT / "configs" / f"stage72_latent_diffusion_s{seed}.yaml"
-        cfg = build(seed)
-        if path.exists():
-            if yaml.safe_load(path.read_text(encoding="utf-8")) != cfg:
-                raise FileExistsError(f"config differs: {path}")
-        elif args.check:
-            raise FileNotFoundError(path)
-        else:
-            path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
-            print(f"[created] {path.relative_to(ROOT)}")
+        for name, cfg in ((f"stage72_latent_diffusion_s{seed}", build(seed)),
+                          (f"stage72_latent_diffusion_norm_s{seed}", build_norm(seed))):
+            path = ROOT / "configs" / f"{name}.yaml"
+            if path.exists():
+                if yaml.safe_load(path.read_text(encoding="utf-8")) != cfg:
+                    raise FileExistsError(f"config differs: {path}")
+            elif args.check:
+                raise FileNotFoundError(path)
+            else:
+                path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+                print(f"[created] {path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

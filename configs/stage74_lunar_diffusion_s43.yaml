@@ -1,0 +1,23 @@
+seed: 43
+env:
+  id: LunarLanderContinuous-v3
+  horizon: 1000
+data:
+  dataset_dir: data/stage74/lunarlander/sac_s43
+policy:
+  condition_type: obs
+  num_diffusion_steps: 16
+denoiser:
+  hidden_dim: 256
+  time_dim: 64
+training:
+  steps: 10000
+  batch_size: 256
+  learning_rate: 0.0003
+  log_every: 100
+  eval_every: 250
+  eval_batch_size: 1024
+  checkpoint_dir: checkpoints/stage74
+  checkpoint_name: diffusion_lunar_s43.pt
+world_model:
+  checkpoint: checkpoints/world_model_pendulum.pt

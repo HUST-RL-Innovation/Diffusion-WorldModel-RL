@@ -1,0 +1,22 @@
+seed: 45
+data:
+  train: data/stage74/lunarlander/sac_s43/train.npz
+  val: data/stage74/lunarlander/sac_s43/val.npz
+action_low:
+- -1.0
+- -1.0
+action_high:
+- 1.0
+- 1.0
+training:
+  steps: 8000
+  batch_size: 256
+  hidden: 256
+  gamma: 0.99
+  tau: 0.005
+  lr: 0.0003
+  policy_noise: 0.2
+  noise_clip: 0.5
+  bc_coef: 1.0
+output: checkpoints/stage74/td3bc_lunar_s45.pt
+output_dir: runs/stage74/td3bc/s45

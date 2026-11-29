@@ -52,6 +52,12 @@ def main(argv=None) -> None:
     a = torch.as_tensor(train["actions"], dtype=torch.float32, device=device)
     zv = torch.as_tensor(val["latent"], dtype=torch.float32, device=device)
     av = torch.as_tensor(val["actions"], dtype=torch.float32, device=device)
+    latent_mean = latent_std = None
+    if bool(cfg.get("normalize", False)):
+        latent_mean = z.mean(dim=0, keepdim=True)
+        latent_std = z.std(dim=0, keepdim=True).clamp_min(1e-6)
+        z = (z - latent_mean) / latent_std
+        zv = (zv - latent_mean) / latent_std
     dcfg = cfg["denoiser"]
     denoiser = ConditionalMLPDenoiser(
         action_dim=int(a.shape[1]), condition_dim=int(z.shape[1]),
@@ -90,6 +96,8 @@ def main(argv=None) -> None:
                                 "latent_dim": int(z.shape[1]), "action_dim": int(a.shape[1]),
                                 "action_low": np.asarray(cfg["policy"]["action_low"]),
                                 "action_high": np.asarray(cfg["policy"]["action_high"]),
+                                "latent_mean": None if latent_mean is None else latent_mean.cpu().numpy(),
+                                "latent_std": None if latent_std is None else latent_std.cpu().numpy(),
                                 "best_val_loss": best, "best_step": best_step}, out)
                 print(f"[stage72] {step}/{steps} train={float(loss):.5f} val={val_loss:.5f} best={best:.5f}", flush=True)
     (out.parent / (out.stem + "_summary.json")).write_text(

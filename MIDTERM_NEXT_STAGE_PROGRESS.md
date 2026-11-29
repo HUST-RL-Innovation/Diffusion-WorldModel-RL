@@ -28,13 +28,22 @@
 - **TD3+BC 标准离线基线**：
   - nominal **-146.4**，mass **-199.3**，length **-123.5**，gravity **-226.0**，noise **-147.2**，delay **-149.8**；
   - 接近 SAC -143.3，明显强于 MLP BC。
+- **多维动作任务：LunarLanderContinuous-v3（2D 动作）**：
+  - SAC teacher 150k steps，best eval 253.96；数据 100 episodes，平均 233.08；
+  - 50 episodes × 3 seeds：
+    - SAC 216.4 / 88%；
+    - MLP BC 237.0 / 91%；
+    - TD3+BC 248.7 / 95%；
+    - Diffusion BC -43.1 / 0%。
+  - 结论：多维任务上 BC/TD3+BC 可以超过 SAC 的确定性评估（数据为随机 SAC，数据均值 233），Diffusion 仍失败。
 - 保守规划与回退机制已在 Stage6.6 复验：safe 六任务 ≈ SAC，相对 planner +72~+188；本轮未重复。
+- latent diffusion 标准化后 nominal 从 -596.0 改善到 -221.6，但仍不如 latent BC -143.5。
 
 未完成：
 
-- 多维动作任务（LunarLanderContinuous/BipedalWalker 或自定义 2D 任务）尚未接入；
 - `RSSM + diffusion` 的联合训练/value-selection 闭环尚未成立；
-- IQL 等更多标准基线未补。
+- IQL 等更多标准基线未补；
+- 真实机器人/MuJoCo 未接入。
 
 ## 3. 2027 年 1 月：冻结、统一指标、归档、复现检查
 

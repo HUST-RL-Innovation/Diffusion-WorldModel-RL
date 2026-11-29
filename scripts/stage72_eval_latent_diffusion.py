@@ -37,7 +37,12 @@ def load_policy(path, device):
         action_low=ckpt["action_low"], action_high=ckpt["action_high"],
     ).to(device)
     policy.load_state_dict(ckpt["policy_state_dict"]); policy.eval()
-    return policy
+    mean = ckpt.get("latent_mean")
+    std = ckpt.get("latent_std")
+    if mean is not None and std is not None:
+        mean = torch.as_tensor(mean, dtype=torch.float32, device=device)
+        std = torch.as_tensor(std, dtype=torch.float32, device=device)
+    return policy, mean, std
 
 
 def main(argv=None) -> None:
@@ -63,7 +68,7 @@ def main(argv=None) -> None:
         teacher, _ = build_sac_agent_from_checkpoint(ROOT / args.teacher, device=device)
     for seed in [int(x) for x in args.seeds.split(",") if x.strip()]:
         world = LatentRSSM.from_checkpoint(str(ROOT / args.rssm.format(seed=seed)), device=device)
-        policy = load_policy(ROOT / args.policy.format(seed=seed), device)
+        policy, latent_mean, latent_std = load_policy(ROOT / args.policy.format(seed=seed), device)
         for task in [x.strip() for x in args.tasks.split(",") if x.strip()]:
             env = make_task_env(task, seed=seed)
             spec = infer_env_spec(env)
@@ -86,6 +91,8 @@ def main(argv=None) -> None:
                         h, z_s, post, _, _, _ = world.observe_step(h, z, a_prev, obs_t, torch.zeros_like(a_prev))
                         z = post.mean
                         cond = torch.cat([h, z], dim=-1)
+                        if latent_mean is not None:
+                            cond = (cond - latent_mean) / latent_std
                         with torch.no_grad():
                             if teacher is None:
                                 action = policy.sample(cond)[0].detach().cpu().numpy()

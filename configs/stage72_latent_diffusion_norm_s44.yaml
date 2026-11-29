@@ -1,0 +1,21 @@
+seed: 44
+data:
+  train: runs/stage65_v2/latents/quality_100/s44_train_state.npz
+  val: runs/stage65_v2/latents/quality_100/s44_val_state.npz
+policy:
+  num_diffusion_steps: 16
+  action_low:
+  - -2.0
+  action_high:
+  - 2.0
+denoiser:
+  hidden_dim: 256
+  time_dim: 64
+training:
+  steps: 8000
+  batch_size: 256
+  learning_rate: 0.0003
+  eval_batch_size: 1024
+output: checkpoints/stage72/latent_diffusion_norm_s44.pt
+output_dir: runs/stage72/train_norm/s44
+normalize: true
