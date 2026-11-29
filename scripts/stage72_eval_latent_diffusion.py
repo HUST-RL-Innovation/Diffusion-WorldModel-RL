@@ -110,7 +110,11 @@ def main(argv=None) -> None:
                                  "reset_seed": reset_seed, "return": ret, "length": length})
             finally:
                 env.close()
-            out.mkdir(parents=True, exist_ok=True)
+            try:
+                out.mkdir(parents=True, exist_ok=True)
+            except FileExistsError:
+                if not out.is_dir():
+                    raise
             with (out / "episodes.csv").open("x", newline="", encoding="utf-8") as f:
                 writer = csv.DictWriter(f, fieldnames=list(rows[0])); writer.writeheader(); writer.writerows(rows)
             returns = np.asarray([r["return"] for r in rows])

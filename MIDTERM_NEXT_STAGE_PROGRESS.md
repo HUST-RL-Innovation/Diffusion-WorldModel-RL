@@ -37,13 +37,15 @@
     - Diffusion BC -43.1 / 0%。
   - 结论：多维任务上 BC/TD3+BC 可以超过 SAC 的确定性评估（数据为随机 SAC，数据均值 233），Diffusion 仍失败。
 - 保守规划与回退机制已在 Stage6.6 复验：safe 六任务 ≈ SAC，相对 planner +72~+188；本轮未重复。
-- latent diffusion 标准化后 nominal 从 -596.0 改善到 -221.6，但仍不如 latent BC -143.5。
+- latent diffusion 标准化后 nominal 从 -596.0 改善到 -221.6；进一步加 Q/Imagine/Anchor 到 -189.7，但仍不如 latent BC -143.5。
+- **LunarLander 闭环**：ensemble + planner_sac 226.4/90%，略高于 SAC 216.4/88%，但低于 MLP BC 237.0、TD3+BC 248.7；Diffusion planner -168.3。
+- **IQL**：nominal -144.5，mass -189.8，length -122.0，gravity -167.0；与 SAC 持平/部分更好，是当前最强标准离线基线。
 
 未完成：
 
-- `RSSM + diffusion` 的联合训练/value-selection 闭环尚未成立；
-- IQL 等更多标准基线未补；
-- 真实机器人/MuJoCo 未接入。
+- `RSSM + diffusion` 的真正联合训练（同一目标端到端）仍未完成；当前是“latent 条件 + Q/Imagine/Anchor”的融合目标；
+- 真实机器人/MuJoCo 未接入；
+- Lunar safe 阈值 1.0 未触发，需要重新标定。
 
 ## 3. 2027 年 1 月：冻结、统一指标、归档、复现检查
 

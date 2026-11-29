@@ -1,0 +1,7 @@
+task,policy,n_seeds,mean,success_rate
+lunarlander,sac,3,216.4,0.88
+lunarlander,mlp_bc,3,237.0,0.91
+lunarlander,td3bc,3,248.7,0.95
+lunarlander,planner_sac,3,226.4,0.90
+lunarlander,planner_diffusion,3,-168.3,0.00
+lunarlander,safe_sac,3,226.4,0.90

@@ -1,0 +1,56 @@
+"""Train IQL-style offline baseline on Pendulum."""
+from __future__ import annotations
+
+import argparse
+import csv
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from models.stage76 import IQLAgent
+from utils import load_config, load_transition_batch
+
+
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--config", required=True)
+    p.add_argument("--device", default="cpu")
+    args = p.parse_args(argv)
+    cfg = load_config(args.config); seed = int(cfg["seed"])
+    random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
+    device = torch.device(args.device)
+    data = load_transition_batch(ROOT / cfg["data"]["train"])
+    obs = torch.as_tensor(data.obs, dtype=torch.float32)
+    act = torch.as_tensor(data.actions, dtype=torch.float32)
+    rew = torch.as_tensor(data.rewards, dtype=torch.float32)
+    nobs = torch.as_tensor(data.next_obs, dtype=torch.float32)
+    term = torch.as_tensor(getattr(data, "terminals", np.zeros_like(data.rewards)), dtype=torch.float32)
+    agent = IQLAgent(obs.shape[1], act.shape[1], cfg["action_low"], cfg["action_high"],
+                     hidden=int(cfg["training"]["hidden"]), gamma=float(cfg["training"]["gamma"]),
+                     tau=float(cfg["training"]["tau"]), beta=float(cfg["training"]["beta"]),
+                     lr=float(cfg["training"]["lr"]), device=device)
+    rng = np.random.default_rng(seed); steps = int(cfg["training"]["steps"]); batch = int(cfg["training"]["batch_size"])
+    out = ROOT / cfg["output"]; out.parent.mkdir(parents=True, exist_ok=True)
+    log = ROOT / cfg["output_dir"] / "training.csv"; log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("x", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["step", "q", "v", "actor", "adv"]); w.writeheader()
+        for step in range(1, steps + 1):
+            ids = torch.as_tensor(rng.integers(0, len(obs), size=batch), dtype=torch.long)
+            info = agent.update({"obs": obs[ids], "actions": act[ids], "rewards": rew[ids],
+                                 "next_obs": nobs[ids], "terminals": term[ids]})
+            if step % 500 == 0 or step == steps:
+                w.writerow({"step": step, **info}); f.flush()
+                print(f"[stage76] {step}/{steps} q={info['q']:.3f} v={info['v']:.3f} actor={info['actor']:.4f}", flush=True)
+    torch.save({**agent.checkpoint(), "config": cfg, "seed": seed}, out)
+    print(f"[stage76] saved {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

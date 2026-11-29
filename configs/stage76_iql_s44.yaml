@@ -1,0 +1,18 @@
+seed: 44
+data:
+  train: data/stage64/pendulum/quality_100/train.npz
+  val: data/stage64/pendulum/quality_100/val.npz
+action_low:
+- -2.0
+action_high:
+- 2.0
+training:
+  steps: 12000
+  batch_size: 256
+  hidden: 256
+  gamma: 0.99
+  tau: 0.7
+  beta: 0.5
+  lr: 0.0003
+output: checkpoints/stage76/iql_s44.pt
+output_dir: runs/stage76/iql/s44
