@@ -1,0 +1,7 @@
+task,policy,n_seeds,mean
+pendulum,latent_plan,3,-150.3
+pendulum_mass15,latent_plan,3,-246.2
+pendulum_length08,latent_plan,3,-135.3
+pendulum_gravity12,latent_plan,3,-376.1
+pendulum_noise005,latent_plan,3,-149.4
+pendulum_delay1,latent_plan,3,-155.0

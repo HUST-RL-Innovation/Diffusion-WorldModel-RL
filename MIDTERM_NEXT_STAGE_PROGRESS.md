@@ -42,10 +42,11 @@
 - **Lunar safe 重标定**：dev 145000–145049；阈值 0.03 → 223.5/89%，0.05 → 219.6/89%，都低于无回退 planner 226.4/90%；Lunar 上不应使用当前回退机制。
 - **IQL**：nominal -144.5，mass -189.8，length -122.0，gravity -167.0；与 SAC 持平/部分更好，是当前最强标准离线基线。
 - **更强 latent 融合**：qstrong/qonly/imagine 的 s43 探针到 -180~-185；但 imagine 3 seeds mean -193.7，未复现，权重扫描不是瓶颈。
+- **latent-space planning**：RSSM prior + latent diffusion 候选 + latent BC 锚，nominal -150.3，明显优于 latent diffusion RL -189.7，接近 latent BC -143.5；mass -246.2 与 latent BC 持平，gravity -376.1 仍差。
 
 未完成：
 
-- `RSSM + diffusion` 的真正端到端联合训练仍未完成；当前是“latent 条件 + Q/Imagine/Anchor”的融合目标；
+- `RSSM + diffusion` 的真正端到端联合训练仍未完成；当前是“latent 条件 + Q/Imagine/Anchor”与“latent planning”；
 - 真实机器人/MuJoCo 未接入。
 
 ## 3. 2027 年 1 月：冻结、统一指标、归档、复现检查
