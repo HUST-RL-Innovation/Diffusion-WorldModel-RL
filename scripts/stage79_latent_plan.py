@@ -19,6 +19,7 @@ from envs import infer_env_spec, reset_env, step_env_full
 from envs.task_registry import PENDULUM_OOD_TASKS, TASKS, make_task_env
 from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
 from models.stage65 import LatentRSSM
+from models.sac.checkpoint import build_sac_agent_from_checkpoint
 from scripts.stage67_latent_bc import LatentPolicy
 
 DEFAULT_TASKS = ("pendulum",) + PENDULUM_OOD_TASKS
@@ -59,10 +60,13 @@ def main(argv=None) -> None:
     p.add_argument("--horizon", type=int, default=3)
     p.add_argument("--trust", type=float, default=0.5)
     p.add_argument("--gamma", type=float, default=0.99)
+    p.add_argument("--terminal-q", action="store_true", help="add gamma^H * min(Q1,Q2) at the rollout tail")
+    p.add_argument("--teacher", default="checkpoints/hybrid/offline_stable_offline.pt")
     p.add_argument("--device", default="cpu")
     p.add_argument("--out-root", default="runs/stage79/latent_plan_eval")
     args = p.parse_args(argv)
     device = torch.device(args.device); torch.set_num_threads(1)
+    teacher = build_sac_agent_from_checkpoint(ROOT / args.teacher, device=device)[0] if args.terminal_q else None
     for seed in [int(x) for x in args.seeds.split(",") if x.strip()]:
         world = LatentRSSM.from_checkpoint(str(ROOT / f"checkpoints/stage65_v2/rssm_quality_100_s{seed}.pt"), device=device)
         diff, mean, std = load_diffusion(ROOT / f"checkpoints/stage72/latent_diffusion_norm_s{seed}.pt", device)
@@ -94,12 +98,16 @@ def main(argv=None) -> None:
                                 cands = cands[keep]
                             best_a, best_score = None, -float("inf")
                             for a0 in cands:
-                                hh, zz = h, z; a = a0.reshape(1, -1); score = 0.0
+                                hh, zz = h, z; a = a0.reshape(1, -1); score = 0.0; obs_hat = None
                                 for t in range(args.horizon):
-                                    hh, zz, _, _, reward = world.imagine_step(hh, zz, a)
+                                    hh, zz, _, obs_hat, reward = world.imagine_step(hh, zz, a)
                                     score += (args.gamma ** t) * float(reward.mean())
                                     if t + 1 < args.horizon:
                                         a = bc(torch.cat([hh, zz], dim=-1))
+                                if teacher is not None:
+                                    next_a = bc(torch.cat([hh, zz], dim=-1))
+                                    q = torch.minimum(teacher.q1(obs_hat, next_a), teacher.q2(obs_hat, next_a))
+                                    score += (args.gamma ** args.horizon) * float(q.mean())
                                 if score > best_score:
                                     best_score = score; best_a = a0
                             action = best_a.detach().cpu().numpy()
