@@ -45,6 +45,9 @@
 - **latent-space planning**：RSSM prior + latent diffusion 候选 + latent BC 锚，nominal -150.3，明显优于 latent diffusion RL -189.7，接近 latent BC -143.5；mass -246.2 与 latent BC 持平，gravity -376.1 仍差。
 - **端到端联合训练**：RSSM + latent diffusion 联合优化 1000 steps，nominal -241.3，显著差于 latent BC/planning；朴素端到端 destabilizes，需要 freeze/alternating 或梯度尺度控制。
 - **候选规模机制审计**：同一 32 候选池；nominal planner 访问状态 K=4/32 的 80 步优势 -0.310/-1.439；真实两步 + 终端 Q 仍 -1.437；去掉终端 Q 更差（-2.358）；闭环 K=4→32 平均回报 -407.8→-723.6（nominal）、-438.3→-868.9（gravity）。
+- **终端 Q 校准**：α=0.5 在 dev 选中；final K=32 从 -723.6/-868.9 改善到 -654.8/-828.0，但没有追平 K=4（-325.0/-464.7）。
+- **状态自适应 K**：disagreement>0.003 用 K=4，否则 K=32；final -393.4/-419.9，平均 K≈20，优于固定 K=20（-602.3/-762.5）。
+- **Lunar 跨任务审计**：oracle 80 步 +4.5~+7.2，pred/true2+Q 接近 0，pred-oracle 重合≈随机；Lunar diffusion 闭环全 0%，需要更强 proposal。
 
 未完成：
 

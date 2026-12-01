@@ -26,6 +26,7 @@ def main(argv=None) -> None:
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--gravity", type=float, required=True)
     p.add_argument("--candidates", type=int, required=True)
+    p.add_argument("--alpha", type=float, default=1.0)
     p.add_argument("--episodes", type=int, default=50)
     p.add_argument("--seed-start", type=int, default=150000)
     p.add_argument("--out-root", default="runs/stage83/closed_loop_k")
@@ -38,7 +39,8 @@ def main(argv=None) -> None:
     world = ResidualWorldModelEnsemble.from_checkpoint(models / "world_ensemble.pt", device=device)
     diffusion = load_trained_policy(models / "diffusion_rl.pt", {}, teacher, torch.device(device))
     planner = WorldModelPlanner(world, teacher, diffusion, candidates=args.candidates, horizon=2,
-                                source="diffusion", sampler="ddpm", trust_radius=None)
+                                source="diffusion", sampler="ddpm", trust_radius=None,
+                                bootstrap_weight=args.alpha)
     env = gym.make("Pendulum-v1", g=args.gravity)
     out = ROOT / args.out_root / f"g{args.gravity:g}" / f"K{args.candidates}" / f"s{args.seed}"
     if out.exists():
