@@ -50,6 +50,7 @@
 - **Q-gap 自适应**：|Q1-Q2|>0.2 用 K=4，否则 K=32；final -393.4/-429.4，平均 K≈17；组合触发 dev 更差，未采用。仍不如固定 K=4（nominal -325.0）。
 - **Q-LCB 终端价值**：tail_q=min(Q1,Q2)-β|Q1-Q2|，β=1.0；K=32 final -563.7/-788.5，优于 α=0.5 的 -654.8/-828.0，但仍不如 K=4；Q-gap+K=4+Q-LCB 组合 -420.5/-425.3，没有新增益。
 - **候选 margin 自适应 K**：K=4 候选 top1-top2 margin<0.01 时扩到 K=32；final -394.9/-478.2，mean K≈13；nominal 与 Q-gap 自适应相近，gravity 更差，仍不如固定 K=4。
+- **K=4 局部扰动**：在 K=4 最优候选附近采样 M 个高斯扰动再评分；dev best -299.9，低于 K=4 baseline -253.5；局部细化失败，说明瓶颈在评分排序而非候选精度。
 - **Lunar 跨任务审计**：oracle 80 步 +4.5~+7.2，pred/true2+Q 接近 0，pred-oracle 重合≈随机；Lunar diffusion 闭环全 0%，需要更强 proposal。
 
 未完成：
