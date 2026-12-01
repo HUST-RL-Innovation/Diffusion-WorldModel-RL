@@ -53,6 +53,7 @@
 - **K=4 局部扰动**：在 K=4 最优候选附近采样 M 个高斯扰动再评分；dev best -299.9，低于 K=4 baseline -253.5；局部细化失败，说明瓶颈在评分排序而非候选精度。
 - **Lunar proposal 修复**：用 SAC 动作+噪声替代 diffusion 候选，闭环从 0% 提升到 65–69%；但 K=4→32 的 mean 基本持平（188.7→180.1），没有复现 Pendulum 的候选规模退化。
 - **Lunar trust-region 强 planner**：SAC 候选 + trust 0.25，K=4/8/16/32 mean 228.1/232.6/234.2/234.3，success 91/92/93/89%；强 planner 下候选数不退化，说明 Pendulum 的候选规模效应是条件性的，不是普适规律。
+- **Pendulum proposal×trust 2×2**：diffusion 无 trust K32 -654.8/-828.0；加 trust 1.0 后 -274.8/-339.7；SAC 候选无 trust K32 -184.5/-241.7；SAC+trust K32 -170.6/-228.0。候选规模退化主要是“弱 proposal + 无 trust”的交互，不是普遍规律。
 - **Lunar 跨任务审计**：oracle 80 步 +4.5~+7.2，pred/true2+Q 接近 0，pred-oracle 重合≈随机；Lunar diffusion 闭环全 0%，需要更强 proposal。
 
 未完成：
