@@ -51,6 +51,7 @@
 - **Q-LCB 终端价值**：tail_q=min(Q1,Q2)-β|Q1-Q2|，β=1.0；K=32 final -563.7/-788.5，优于 α=0.5 的 -654.8/-828.0，但仍不如 K=4；Q-gap+K=4+Q-LCB 组合 -420.5/-425.3，没有新增益。
 - **候选 margin 自适应 K**：K=4 候选 top1-top2 margin<0.01 时扩到 K=32；final -394.9/-478.2，mean K≈13；nominal 与 Q-gap 自适应相近，gravity 更差，仍不如固定 K=4。
 - **K=4 局部扰动**：在 K=4 最优候选附近采样 M 个高斯扰动再评分；dev best -299.9，低于 K=4 baseline -253.5；局部细化失败，说明瓶颈在评分排序而非候选精度。
+- **Lunar proposal 修复**：用 SAC 动作+噪声替代 diffusion 候选，闭环从 0% 提升到 65–69%；但 K=4→32 的 mean 基本持平（188.7→180.1），没有复现 Pendulum 的候选规模退化。
 - **Lunar 跨任务审计**：oracle 80 步 +4.5~+7.2，pred/true2+Q 接近 0，pred-oracle 重合≈随机；Lunar diffusion 闭环全 0%，需要更强 proposal。
 
 未完成：
