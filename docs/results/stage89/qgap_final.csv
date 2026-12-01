@@ -1,0 +1,3 @@
+gravity,threshold,n_seeds,mean,median,tail500,mean_k
+10,0.2,3,-393.4,-233.2,14.3,17.2
+12,0.2,3,-429.4,-358.3,14.3,16.4
