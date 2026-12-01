@@ -44,6 +44,7 @@
 - **更强 latent 融合**：qstrong/qonly/imagine 的 s43 探针到 -180~-185；但 imagine 3 seeds mean -193.7，未复现，权重扫描不是瓶颈。
 - **latent-space planning**：RSSM prior + latent diffusion 候选 + latent BC 锚，nominal -150.3，明显优于 latent diffusion RL -189.7，接近 latent BC -143.5；mass -246.2 与 latent BC 持平，gravity -376.1 仍差。
 - **端到端联合训练**：RSSM + latent diffusion 联合优化 1000 steps，nominal -241.3，显著差于 latent BC/planning；朴素端到端 destabilizes，需要 freeze/alternating 或梯度尺度控制。
+- **候选规模机制审计**：同一 32 候选池；nominal planner 访问状态 K=4/32 的 80 步优势 -0.310/-1.439；真实两步 + 终端 Q 仍 -1.437；去掉终端 Q 更差（-2.358）；闭环 K=4→32 平均回报 -407.8→-723.6（nominal）、-438.3→-868.9（gravity）。
 
 未完成：
 
