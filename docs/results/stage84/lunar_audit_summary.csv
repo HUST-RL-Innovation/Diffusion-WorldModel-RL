@@ -1,0 +1,4 @@
+group,pred_long_gain,trueq_long_gain,oracle_long_gain,random_long_gain,pred_oracle_agree,pred_trueq_agree
+validation,0.755,0.599,7.212,-1.233,0.056,0.065
+sac_visited,0.060,0.000,4.481,0.315,0.028,0.028
+planner_visited,0.018,0.000,4.939,0.385,0.028,0.019

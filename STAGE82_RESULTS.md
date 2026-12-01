@@ -28,6 +28,26 @@
 - nominal 的 oracle 80 步仍有 +0.642，**候选池里有好动作，瓶颈在评分**。
 - random choice K=32 nominal -0.812，仍比 pred -1.439 好，说明预测排序本身有害。
 
+## 2×2 对照：predicted vs random × no radius vs fixed radius
+
+同一候选池的 80 步平均收益（K=4/32）：
+
+| 状态来源 | K | pred, no radius | random, no radius | pred, radius 1.0 | random, radius 1.0 |
+|---|---:|---:|---:|---:|---:|
+| validation | 4 | +0.177 | +0.020 | -0.114 | -0.049 |
+| validation | 32 | +0.183 | -0.019 | -0.077 | -0.084 |
+| visited nominal | 4 | -0.310 | -0.639 | -0.054 | -0.178 |
+| visited nominal | 32 | -1.439 | -0.812 | -0.350 | -0.263 |
+| visited gravity | 4 | +0.974 | -0.241 | +0.491 | +0.153 |
+| visited gravity | 32 | +1.679 | +0.299 | +1.131 | +0.651 |
+
+读法：
+
+- validation 上 radius 明显伤害（+0.183 → -0.077），说明固定半径不是普适改进；
+- visited nominal 上 radius 帮助 pred（-1.439 → -0.350），但 random 也改善（-0.812 → -0.263），所以不能把收益全归因于“筛掉高分坏动作”；
+- visited gravity 上 radius 伤害 pred（+1.679 → +1.131）；
+- **半径与选择规则存在状态相关交互，固定半径不是稳定方法。**
+
 ## 结论
 
 这不是“候选越多越差”这么简单，而是：
