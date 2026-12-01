@@ -14,7 +14,7 @@ class WorldModelPlanner:
                  uncertainty_weight: float = 1.0, source: str = "diffusion",
                  sac_noise: float = 0.25, sampler: str = "ddim",
                  score_mode: str = "world_full", trust_radius: float | None = None,
-                 bootstrap_weight: float = 1.0):
+                 bootstrap_weight: float = 1.0, q_gap_penalty: float = 0.0):
         if candidates < 1:
             raise ValueError("candidates must be >= 1")
         if source not in {"diffusion", "sac"}:
@@ -41,6 +41,10 @@ class WorldModelPlanner:
         if not np.isfinite(bootstrap_weight) or bootstrap_weight < 0:
             raise ValueError("bootstrap_weight must be finite and non-negative")
         self.bootstrap_weight = bootstrap_weight
+        q_gap_penalty = float(q_gap_penalty)
+        if not np.isfinite(q_gap_penalty) or q_gap_penalty < 0:
+            raise ValueError("q_gap_penalty must be finite and non-negative")
+        self.q_gap_penalty = q_gap_penalty
 
     @torch.no_grad()
     def propose(self, obs: Tensor) -> Tensor:
@@ -85,7 +89,8 @@ class WorldModelPlanner:
             values, unc = imagined_value(
                 repeated_obs, flat_actions, self.world, self.teacher,
                 self.gamma, self.horizon, self.uncertainty_weight,
-                bootstrap_weight=0.0 if self.score_mode == "reward_only" else self.bootstrap_weight)
+                bootstrap_weight=0.0 if self.score_mode == "reward_only" else self.bootstrap_weight,
+                q_gap_penalty=self.q_gap_penalty)
         scores = values.reshape(b, k)
         if self.trust_radius is not None:
             # Hard trust region around candidate 0; score candidate 0 normally.

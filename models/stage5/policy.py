@@ -66,7 +66,8 @@ def differentiable_ddpm(policy: GaussianDiffusionPolicy, obs: Tensor,
 
 def imagined_value(obs: Tensor, act: Tensor, world: ResidualWorldModelEnsemble,
                    critic, gamma: float, horizon: int, uncertainty_weight: float = 1.0,
-                   bootstrap_weight: float = 1.0) -> tuple[Tensor, Tensor]:
+                   bootstrap_weight: float = 1.0,
+                   q_gap_penalty: float = 0.0) -> tuple[Tensor, Tensor]:
     """Differentiable short-horizon imagined return with a frozen SAC actor/critic.
 
     Subsequent model actions come from deterministic SAC actor; the first is the
@@ -87,8 +88,8 @@ def imagined_value(obs: Tensor, act: Tensor, world: ResidualWorldModelEnsemble,
             action, _ = critic.actor.sample(state, deterministic=True, with_logprob=False)
     if bootstrap_weight:
         final_action, _ = critic.actor.sample(state, deterministic=True, with_logprob=False)
-        tail_q = torch.minimum(critic.q1(state, final_action),
-                               critic.q2(state, final_action))
+        q1, q2 = critic.q1(state, final_action), critic.q2(state, final_action)
+        tail_q = torch.minimum(q1, q2) - q_gap_penalty * (q1 - q2).abs()
         total = total + gamma ** horizon * bootstrap_weight * tail_q
     return total, total_unc / horizon
 
