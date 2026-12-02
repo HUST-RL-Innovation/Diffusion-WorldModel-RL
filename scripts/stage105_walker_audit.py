@@ -19,6 +19,7 @@ from models.diffusion import ConditionalMLPDenoiser, GaussianDiffusionPolicy
 from models.stage5 import ResidualWorldModelEnsemble, WorldModelPlanner
 from models.stage5.policy import imagined_value
 from models.stage73 import TD3BCAgent
+from models.stage76 import IQLAgent
 
 
 class TeacherAdapter:
@@ -58,6 +59,13 @@ def load_diff(path):
     p.load_state_dict(c["policy_state_dict"]); p.eval(); return p
 
 
+def load_iql(path):
+    c = torch.load(path, map_location="cpu", weights_only=False)
+    a = IQLAgent(int(c["obs_dim"]), int(c["action_dim"]), c["action_low"], c["action_high"],
+                 hidden=int(c["hidden"]), device="cpu")
+    a.actor.load_state_dict(c["actor"]); a.eval(); return a
+
+
 def teacher_action(teacher, obs):
     a, _ = teacher.actor.sample(torch.as_tensor(obs, dtype=torch.float32).reshape(1, -1),
                                 deterministic=True, with_logprob=False)
@@ -80,6 +88,17 @@ def branch_long(env, teacher, seed, prefix, first, gamma=0.99, horizon=80):
         if done: break
         obs, r, term, trunc, _ = env.step(teacher_action(teacher, obs))
         ret += gamma ** t * r; done = bool(term or trunc)
+    return ret
+
+
+def policy_long(env, policy, seed, prefix, gamma=0.99, horizon=80):
+    obs = replay(env, seed, prefix)
+    ret = 0.0
+    for t in range(horizon):
+        obs, r, term, trunc, _ = env.step(np.asarray(policy.act(obs), dtype=np.float32))
+        ret += gamma ** t * r
+        if term or trunc:
+            break
     return ret
 
 
@@ -110,6 +129,7 @@ def main(argv=None) -> None:
     teacher = load_teacher(ROOT / f"checkpoints/stage104/td3bc_walker_s{args.seed}.pt")
     world = ResidualWorldModelEnsemble.from_checkpoint(str(ROOT / f"checkpoints/stage104/world_walker_s{args.seed}.pt"), device="cpu")
     diff = load_diff(ROOT / f"checkpoints/stage104/diffusion_bc_walker_s{args.seed}.pt")
+    iql = load_iql(ROOT / f"checkpoints/stage107/iql_walker_s{args.seed}.pt")
     planner = WorldModelPlanner(world, teacher, diff, candidates=4, horizon=2, source="diffusion",
                                 sampler="ddpm", trust_radius=None)
     env = gym.make("Walker2d-v4")
@@ -152,6 +172,7 @@ def main(argv=None) -> None:
                                int(twoq.argmax()), int(longs.argmax()))
             ref = longs[0]
             baseline = branch_long(env, teacher, reset_seed, prefix, teacher_action(teacher, obs0))
+            baseline_iql = policy_long(env, iql, reset_seed, prefix)
             rows.append({"group": group, "state": sidx,
                          "pred4_long_gain": float(longs[p4] - ref),
                          "pred32_long_gain": float(longs[p32] - ref),
@@ -162,6 +183,11 @@ def main(argv=None) -> None:
                          "pred32_vs_baseline": float(longs[p32] - baseline),
                          "trueq_vs_baseline": float(longs[qi] - baseline),
                          "oracle_vs_baseline": float(longs[li] - baseline),
+                         "iql_long": float(baseline_iql),
+                         "pred4_vs_iql": float(longs[p4] - baseline_iql),
+                         "pred32_vs_iql": float(longs[p32] - baseline_iql),
+                         "trueq_vs_iql": float(longs[qi] - baseline_iql),
+                         "oracle_vs_iql": float(longs[li] - baseline_iql),
                          "pred32_oracle_agree": int(p32 == li),
                          "pred4_oracle_agree": int(p4 == li),
                          "pred_trueq_agree": int(p32 == qi),

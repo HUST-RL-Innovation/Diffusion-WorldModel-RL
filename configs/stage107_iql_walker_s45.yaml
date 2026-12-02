@@ -1,0 +1,28 @@
+seed: 45
+data:
+  train: data/stage104/walker2d/train.npz
+  val: data/stage104/walker2d/val.npz
+action_low:
+- -1.0
+- -1.0
+- -1.0
+- -1.0
+- -1.0
+- -1.0
+action_high:
+- 1.0
+- 1.0
+- 1.0
+- 1.0
+- 1.0
+- 1.0
+training:
+  steps: 12000
+  batch_size: 256
+  hidden: 256
+  gamma: 0.99
+  tau: 0.7
+  beta: 0.5
+  lr: 0.0003
+output: checkpoints/stage107/iql_walker_s45.pt
+output_dir: runs/stage107/iql_walker/s45

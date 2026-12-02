@@ -14,23 +14,22 @@ Minari `mujoco/walker2d/medium-v0`:
 
 | group | pred4 vs TD3BC | pred32 vs TD3BC | true2+Q vs TD3BC | oracle vs TD3BC |
 |---|---:|---:|---:|---:|
-| TD3BC visited | -2.870 | -7.083 | -5.830 | **+28.958** |
-| planner visited | -2.615 | -7.169 | -9.063 | **+22.486** |
+| TD3BC visited | -6.493 | -8.561 | -5.602 | **+28.297** |
+| planner visited | -3.628 | -1.725 | -2.953 | **+22.483** |
 
-Relative to the diffusion reference:
-
-| group | pred4 gain | pred32 gain | true2+Q gain | oracle gain |
+| group | pred4 vs IQL | pred32 vs IQL | true2+Q vs IQL | oracle vs IQL |
 |---|---:|---:|---:|---:|
-| TD3BC visited | 2.088 | -2.125 | -0.872 | 33.916 |
-| planner visited | 3.339 | -1.215 | -3.109 | 28.440 |
+| TD3BC visited | -18.511 | -20.578 | -17.620 | **+16.279** |
+| planner visited | -13.287 | -11.385 | -12.612 | **+12.824** |
 
 Findings:
 
-- **strong baseline gap**: the pool contains +22~+29 over TD3BC, but both K=4
-  and K=32 model selections are worse than TD3BC on average;
-- K=32 is worse than K=4;
+- **strong baseline gap**: the pool contains +22~+29 over TD3BC and +13~+16
+  over IQL, but both K=4 and K=32 model selections are worse than the baselines;
+- K=32 is worse than K=4 in point estimate, but the K32-K4 difference is not
+  statistically significant on Walker2d;
 - true2+Q does not fix selection;
-- pred-oracle agreement is 1.9-5.6%, near chance.
+- pred-oracle agreement is near chance.
 
 This is now a public, high-dimensional task with a strong offline baseline, and
 it supports the "scoring is the bottleneck" claim.
@@ -41,9 +40,9 @@ Train a linear harm predictor on two Walker2d seeds, test on the third.
 
 | test seed | AUC | policy vs baseline | always K4 | always K32 |
 |---:|---:|---:|---:|---:|
-| 43 | 0.458 | +18.322 | +17.812 | +13.504 |
-| 44 | 0.451 | -10.179 | -9.951 | -14.458 |
-| 45 | 0.506 | -16.744 | -16.089 | -20.424 |
+| 43 | 0.517 | +16.381 | +11.348 | +17.200 |
+| 44 | 0.338 | -9.423 | -9.891 | -10.755 |
+| 45 | 0.409 | -15.990 | -16.639 | -21.874 |
 
 The scalar features (score std, margin, uncertainty, Q gap, action std) do not
 predict K32 harm. This negative result is important: the predictive-diagnostic
@@ -54,7 +53,7 @@ route is not established yet.
 Route A now has:
 
 - a third **public task** (Minari Walker2d, 17-D obs / 6-D action);
-- a **strong baseline oracle gap** (+22~+29 over TD3BC);
+- a **strong baseline oracle gap** (+22~+29 over TD3BC, +13~+16 over IQL);
 - corrected branch protocol with reset-seed replay;
 - honest negative result for the simple predictor.
 
