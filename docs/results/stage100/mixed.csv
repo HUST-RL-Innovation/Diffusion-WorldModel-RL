@@ -1,0 +1,5 @@
+method,diff_candidates,trust_diff,n_seeds,mean,median,success_rate
+SAC_only,0,,3,228.1,247.5,0.91
+mixed,4,0.5,3,223.9,242.7,0.83
+mixed,8,0.5,3,226.1,249.3,0.83
+mixed,4,1.0,3,195.4,242.7,0.73
