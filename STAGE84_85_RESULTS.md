@@ -1,5 +1,7 @@
 # Stage8.4 / 8.5：LunarLander 候选审计与闭环 K 扫描
 
+> **注意：Stage8.4 的 Lunar 分支写入了归一化 observation，而不是 Box2D 物理状态，本文件第 1 节数字作废。修正版见 `STAGE103_RESULTS.md` 与 `docs/results/stage103/README.md`。第 2 节闭环 K 扫描不依赖该分支协议。**
+
 ## 1. Lunar 候选审计（3 seeds × 36 states/group，K=32）
 
 | 状态来源 | pred 80步收益 | true2+Q 80步收益 | oracle 80步收益 | random 80步 | pred-oracle 重合 |

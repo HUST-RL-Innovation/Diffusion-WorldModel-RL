@@ -1,0 +1,3 @@
+group,n_states,pred_long_gain,trueq_long_gain,oracle_long_gain,pred_oracle_agree,pred_trueq_agree,verify_obs_error
+sac_visited,108,-0.419,0.296,2.158,0.028,0.065,0.0
+planner_visited,108,-0.093,0.356,1.812,0.046,0.157,0.0

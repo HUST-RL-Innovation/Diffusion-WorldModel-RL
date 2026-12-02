@@ -9,7 +9,13 @@
 - 3 seeds x 50 episodes
 
 Existing cells reused from Stage8.5 (diffusion+trust) and Stage9.5/9.6 (SAC);
-the new cells are diffusion without trust.
+the new cells are diffusion without trust. `trust=none` is implemented as
+`--trust 100` because `stage75_eval_lunar_planner.py` parses `--trust` as float;
+the corrected launcher archives this explicitly.
+
+The diffusion+trust 0.25 cells in this table are reused from Stage8.5 and were
+not rerun with a shared anchor in this stage; treat the source/trust interaction
+as exploratory until the unified Protocol v2 Lunar rerun.
 
 ## Results
 

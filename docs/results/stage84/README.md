@@ -1,4 +1,9 @@
-# Stage8.4 Lunar candidate audit
+# Stage8.4 Lunar candidate audit (INVALID — superseded by Stage10.3)
+
+> **WARNING:** this script wrote normalized observations into `env.unwrapped.state`,
+> which is not the Box2D physical state. The oracle/pred-oracle numbers below are
+> invalid. Use `docs/results/stage103/README.md` for the corrected reset-seed
+> action-prefix replay audit.
 
 3 seeds x 36 states/group, K=32 diffusion candidates.
 

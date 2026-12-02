@@ -1,0 +1,9 @@
+source,trust,gravity,K4_mean,K32_mean
+diffusion,none,10,-375.3,-654.8
+diffusion,1.0,10,-254.4,-274.8
+sac,none,10,-174.4,-184.5
+sac,1.0,10,-167.6,-170.6
+diffusion,none,12,-408.4,-828.0
+diffusion,1.0,12,-427.5,-339.7
+sac,none,12,-216.9,-241.7
+sac,1.0,12,-192.6,-228.0
