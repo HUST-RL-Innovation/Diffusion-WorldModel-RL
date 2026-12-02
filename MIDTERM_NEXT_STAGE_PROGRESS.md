@@ -57,6 +57,7 @@
 - **Lunar proposal×trust 2×2**：diffusion 无 trust K4/K32 -164.8/-225.2；diffusion+trust .25 -162.2/-164.9；SAC 无 trust 188.7/180.1；SAC+trust 228.1/234.3。跨任务复现“弱 proposal + 无 trust 才退化”。
 - **配对 bootstrap**：Pendulum diffusion 无 trust K32-K4 =-329.7/-363.3（CI 均负）；diffusion+trust g12 +80.0（CI 正）；SAC+trust -3.2/-35.4；Lunar diffusion 无 trust -60.5（CI 负）。退化统计显著且条件性成立。
 - **SAC+diffusion 混合候选**：强 SAC planner 228.1/91%；混入 4/8 个 diffusion 候选后 223.9/226.1，success 83%；trust_diff=1.0 降到 195.4。混合候选无收益。
+- **训练阶段 diffusion prior**：TD3+BC actor 加 diffusion BC 先验，prior weights 0/0.05/0.1/0.25；s43 nominal -146.0/-151.1/-152.0/-157.0，单调变差；训练阶段辅助先验不成立。
 - **Lunar 跨任务审计**：oracle 80 步 +4.5~+7.2，pred/true2+Q 接近 0，pred-oracle 重合≈随机；Lunar diffusion 闭环全 0%，需要更强 proposal。
 
 未完成：

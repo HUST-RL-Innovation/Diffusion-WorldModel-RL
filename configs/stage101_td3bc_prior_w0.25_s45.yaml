@@ -1,0 +1,22 @@
+seed: 45
+data:
+  train: data/stage64/pendulum/quality_100/train.npz
+  val: data/stage64/pendulum/quality_100/val.npz
+action_low:
+- -2.0
+action_high:
+- 2.0
+prior: data/stage101/diffusion_prior_s45.npz
+training:
+  steps: 8000
+  batch_size: 256
+  hidden: 256
+  gamma: 0.99
+  tau: 0.005
+  lr: 0.0003
+  policy_noise: 0.2
+  noise_clip: 0.5
+  bc_coef: 1.0
+  prior_coef: 0.25
+output: checkpoints/stage101/td3bc_prior_w0.25_s45.pt
+output_dir: runs/stage101/td3bc_prior/w0.25/s45

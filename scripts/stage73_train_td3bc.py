@@ -1,4 +1,4 @@
-"""Train the TD3+BC offline baseline on the fixed Pendulum dataset."""
+﻿"""Train the TD3+BC offline baseline on the fixed Pendulum dataset."""
 from __future__ import annotations
 
 import argparse
@@ -33,11 +33,17 @@ def main(argv=None) -> None:
     rewards = torch.as_tensor(data.rewards, dtype=torch.float32)
     next_obs = torch.as_tensor(data.next_obs, dtype=torch.float32)
     terminals = torch.as_tensor(getattr(data, "terminals", np.zeros_like(data.rewards)), dtype=torch.float32)
+    prior_actions = None
+    if cfg.get("prior"):
+        prior_actions = torch.as_tensor(np.load(ROOT / cfg["prior"])["actions"], dtype=torch.float32)
+        if len(prior_actions) != len(obs):
+            raise ValueError("prior actions must align with training data")
     agent = TD3BCAgent(
         obs.shape[1], actions.shape[1], cfg["action_low"], cfg["action_high"],
         hidden=int(cfg["training"]["hidden"]), gamma=float(cfg["training"]["gamma"]),
         tau=float(cfg["training"]["tau"]), policy_noise=float(cfg["training"]["policy_noise"]),
         noise_clip=float(cfg["training"]["noise_clip"]), bc_coef=float(cfg["training"]["bc_coef"]),
+        prior_coef=float(cfg["training"].get("prior_coef", 0.0)),
         lr=float(cfg["training"]["lr"]), device=device,
     )
     rng = np.random.default_rng(seed)
@@ -48,8 +54,11 @@ def main(argv=None) -> None:
         writer = csv.DictWriter(f, fieldnames=["step", "critic", "actor", "bc", "q"]); writer.writeheader()
         for step in range(1, steps + 1):
             ids = torch.as_tensor(rng.integers(0, len(obs), size=batch), dtype=torch.long)
-            info = agent.update({"obs": obs[ids], "actions": actions[ids], "rewards": rewards[ids],
-                                 "next_obs": next_obs[ids], "terminals": terminals[ids]})
+            batch_data = {"obs": obs[ids], "actions": actions[ids], "rewards": rewards[ids],
+                     "next_obs": next_obs[ids], "terminals": terminals[ids]}
+            if prior_actions is not None:
+                batch_data["prior_actions"] = prior_actions[ids]
+            info = agent.update(batch_data)
             if step % 500 == 0 or step == steps:
                 writer.writerow({"step": step, **info}); f.flush()
                 print(f"[stage73] {step}/{steps} critic={info['critic']:.3f} actor={info['actor']:.3f} bc={info['bc']:.4f}", flush=True)
@@ -59,3 +68,4 @@ def main(argv=None) -> None:
 
 if __name__ == "__main__":
     main()
+

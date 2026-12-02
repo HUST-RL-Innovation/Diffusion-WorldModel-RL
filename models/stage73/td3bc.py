@@ -20,7 +20,7 @@ class TD3BCAgent(nn.Module):
     def __init__(self, obs_dim: int, action_dim: int, action_low, action_high,
                  hidden: int = 256, gamma: float = 0.99, tau: float = 0.005,
                  policy_noise: float = 0.2, noise_clip: float = 0.5,
-                 bc_coef: float = 1.0, lr: float = 3e-4, device="cpu"):
+                 bc_coef: float = 1.0, prior_coef: float = 0.0, lr: float = 3e-4, device="cpu"):
         super().__init__()
         self.obs_dim = int(obs_dim)
         self.action_dim = int(action_dim)
@@ -30,6 +30,7 @@ class TD3BCAgent(nn.Module):
         self.policy_noise = float(policy_noise)
         self.noise_clip = float(noise_clip)
         self.bc_coef = float(bc_coef)
+        self.prior_coef = float(prior_coef)
         self.device = torch.device(device)
         self.register_buffer("low", torch.tensor(action_low, dtype=torch.float32))
         self.register_buffer("high", torch.tensor(action_high, dtype=torch.float32))
@@ -78,6 +79,9 @@ class TD3BCAgent(nn.Module):
         bc = F.mse_loss(pi, act)
         q_scale = q_pi.abs().detach().clamp_min(1e-6)
         actor_loss = -q_pi / q_scale + self.bc_coef * bc
+        if self.prior_coef > 0 and "prior_actions" in batch:
+            prior = batch["prior_actions"].to(self.device)
+            actor_loss = actor_loss + self.prior_coef * F.mse_loss(pi, prior)
         self.actor_opt.zero_grad(set_to_none=True); actor_loss.backward(); self.actor_opt.step()
         with torch.no_grad():
             for src, dst in ((self.actor, self.target_actor), (self.q1, self.target_q1), (self.q2, self.target_q2)):
