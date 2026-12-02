@@ -60,6 +60,8 @@
 - **训练阶段 diffusion prior**：TD3+BC actor 加 diffusion BC 先验，prior weights 0/0.05/0.1/0.25；s43 nominal -146.0/-151.1/-152.0/-157.0，单调变差；训练阶段辅助先验不成立。
 - **Protocol v2（嵌套候选池）**：diffusion 无 trust K4/K32 -375.3/-654.8（g10）、-408.4/-828.0（g12）；trust 1.0 -254.4/-274.8、-427.5/-339.7；SAC 几乎平；random/subset 对照支持“评分选择是瓶颈”。
 - **Lunar 反事实修正**：reset-seed + 动作前缀重放，max_verify=0；SAC visited oracle +2.158，true2+Q +0.296，pred -0.419；planner visited oracle +1.812，true2+Q +0.356，pred -0.093；Stage8.4 旧数字作废。
+- **Minari Walker2d 复验**：mujoco/walker2d/medium-v0（1044 episodes，obs17/action6），TD3BC teacher + diffusion BC + 5-member world model；3 seeds × 18 states/group。K4/K32 均差于 TD3BC baseline（-2.6~-7.2），oracle 比 TD3BC 高 +22.5~+29.0；pred-oracle 重合 1.9~5.6%。公开高维任务支持“候选池有空间、评分选不出”。
+- **Walker2d 预测器**：score std/margin/unc/Q gap/action std 训练线性 harm 预测器，held-out seed AUC 0.45~0.51；预测规则失败，需报告负结果。
 - **Lunar 跨任务审计**：oracle 80 步 +4.5~+7.2，pred/true2+Q 接近 0，pred-oracle 重合≈随机；Lunar diffusion 闭环全 0%，需要更强 proposal。
 
 未完成：

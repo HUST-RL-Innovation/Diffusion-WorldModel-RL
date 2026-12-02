@@ -1,0 +1,17 @@
+seed: 43
+torch_threads: 1
+data:
+  train: data/stage104/walker2d/train.npz
+  val: data/stage104/walker2d/val.npz
+world_model:
+  checkpoint: checkpoints/stage104/world_walker_s43.pt
+  members: 5
+  hidden_dim: 256
+  pendulum_projection: false
+  steps: 6000
+  batch_size: 256
+  eval_every: 250
+  lr: 0.0003
+  obs_mse_scale: 1.0
+  reward_mse_scale: 1.0
+output_dir: runs/stage104/world/s43

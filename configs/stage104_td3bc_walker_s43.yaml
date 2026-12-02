@@ -1,0 +1,30 @@
+seed: 43
+data:
+  train: data/stage104/walker2d/train.npz
+  val: data/stage104/walker2d/val.npz
+action_low:
+- -1.0
+- -1.0
+- -1.0
+- -1.0
+- -1.0
+- -1.0
+action_high:
+- 1.0
+- 1.0
+- 1.0
+- 1.0
+- 1.0
+- 1.0
+training:
+  steps: 10000
+  batch_size: 256
+  hidden: 256
+  gamma: 0.99
+  tau: 0.005
+  lr: 0.0003
+  policy_noise: 0.2
+  noise_clip: 0.5
+  bc_coef: 1.0
+output: checkpoints/stage104/td3bc_walker_s43.pt
+output_dir: runs/stage104/td3bc/s43
