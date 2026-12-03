@@ -1,0 +1,8 @@
+generator,candidates,mean_return,goal_hit_rate
+existing,4,-154.4,1.00
+existing,32,-152.9,1.00
+goal_mlp,4,-900.2,0.14
+goal_mlp,32,-840.6,0.14
+goal_diff,4,-908.1,0.31
+goal_diff,32,-543.6,0.46
+teacher,4,-149.2,1.00

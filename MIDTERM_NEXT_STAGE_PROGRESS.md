@@ -63,6 +63,7 @@
 - **Minari Walker2d 复验**：mujoco/walker2d/medium-v0（1044 episodes，obs17/action6），TD3BC teacher + diffusion BC + 5-member world model；3 seeds × 18 states/group。K4/K32 均差于 TD3BC baseline（-2.6~-7.2），oracle 比 TD3BC 高 +22.5~+29.0；pred-oracle 重合 1.9~5.6%。公开高维任务支持“候选池有空间、评分选不出”。
 - **Walker2d 预测器**：score std/margin/unc/Q gap/action std 训练线性 harm 预测器，held-out seed AUC 0.45~0.51；预测规则失败，需报告负结果。
 - **Walker2d IQL 强基线**：IQL 闭环 1554.2 vs TD3BC 1324.2（高方差）；状态级 oracle 相对 IQL +16.3/+12.8，pred 相对 IQL -18.5/-13.3；bootstrap CI 支持 oracle/scoring gap，但 K32-K4 的 CI 跨 0，Walker 不支持显著 K 退化。
+- **Pendulum goal-conditioned pilot**：未来状态目标 + upright 测试目标；goal MLP/扩散闭环 -900/-543（K32），远差于 existing diffusion -153 和 teacher -149；候选池 oracle 也低于 baseline。该 goal-construction 失败，不扩展 Lunar/Walker。
 - **Lunar 跨任务审计**：oracle 80 步 +4.5~+7.2，pred/true2+Q 接近 0，pred-oracle 重合≈随机；Lunar diffusion 闭环全 0%，需要更强 proposal。
 
 未完成：
