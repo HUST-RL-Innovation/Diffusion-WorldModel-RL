@@ -2,8 +2,9 @@
 
 ## Stage 11 实验记录
 
-本分支包含截至 Stage 11.2 的代码和结果。各阶段依次累积，原始训练归档与模型权重单独保留。
+本分支包含截至 Stage 11.3 的代码和结果。各阶段依次累积，原始训练归档与模型权重单独保留。
 
+- [Stage 11.3　冻结 IQL 的独立 FQE 评分](STAGE113_RESULTS.md)
 - [Stage 11.2　候选评分与闭环对照](STAGE112_RESULTS.md)
 - [Stage 11.1　Walker2d 同续跑策略分支审计](STAGE111_RESULTS.md)
 - [Stage 11.0　Pendulum 目标条件与前瞻步数](STAGE110_RESULTS.md)
