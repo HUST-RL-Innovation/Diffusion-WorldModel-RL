@@ -1,0 +1,3 @@
+task,same_direction,n,pearson,full_wins_first,full_wins_fresh
+walker,7,8,0.7406465101289037,2,3
+hopper,8,8,0.9797056093119256,4,4

@@ -2,8 +2,9 @@
 
 ## Stage 11 实验记录
 
-本分支包含截至 Stage 11.7 的代码和结果。各阶段依次累积，原始训练归档与模型权重单独保留。
+本分支包含截至 Stage 11.8 的代码和结果。各阶段依次累积，原始训练归档与模型权重单独保留。
 
+- [Stage 11.8　自适应搜索范围与独立起点复测](STAGE118_RESULTS.md)
 - [Stage 11.7　搜索范围、介入时机与模型互换](STAGE117_RESULTS.md)
 - [Stage 11.6　局部搜索的方向与介入机制](STAGE116_RESULTS.md)
 - [Stage 11.5　局部 FQE 排序跨任务验证](STAGE115_RESULTS.md)
