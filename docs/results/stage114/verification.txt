@@ -1,0 +1,17 @@
+Verified 5 source dependencies
+Verified 15 frozen checkpoints by SHA-256
+code checked 3 hashes
+raw checked 74 hashes
+confirm_code checked 3 hashes
+confirm_raw checked 74 hashes
+transfer_code checked 1 hashes
+transfer_raw checked 72 hashes
+Rejected first_index edit: Intervention mismatch (43, 260000) ('fqe', 80)
+Rejected count edit: Intervention mismatch (43, 260000) ('fqe', 80)
+Rejected prefix_hash edit: Different prefix (43, 260000) ('fqe', 80)
+Rejected window_hash edit: Unpaired 80-step window (43, 260000) ('fqe', 80)
+Rejected first_index edit: Intervention mismatch (43, 270000) next
+Rejected count edit: Intervention mismatch (43, 270000) next
+Rejected critic edit: Critic mismatch (43, 270000) next
+Rejected period edit: Period (43, 270000)
+Three cohorts, replay, overlaps and 8 negative checks passed
