@@ -1,0 +1,67 @@
+{
+  "repo": ".",
+  "output": "runs/stage110_goal_followup_20261204/h10/s45",
+  "data": "data/stage64/pendulum/quality_100",
+  "seed": 45,
+  "eval_start": 342000,
+  "lookahead": 10,
+  "steps": 2000,
+  "batch": 256,
+  "episodes": 30,
+  "audit_episodes": 10,
+  "length": 200,
+  "goal_weight": 1.0,
+  "train_support": {
+    "10": {
+      "examples": 26600,
+      "goal_hits": 22354,
+      "hard_starts": 205,
+      "hard_goal_hits": 0
+    },
+    "32": {
+      "examples": 23520,
+      "goal_hits": 21985,
+      "hard_starts": 205,
+      "hard_goal_hits": 12
+    },
+    "64": {
+      "examples": 19040,
+      "goal_hits": 18998,
+      "hard_starts": 205,
+      "hard_goal_hits": 189
+    }
+  },
+  "val_support": {
+    "10": {
+      "examples": 5700,
+      "goal_hits": 4667,
+      "hard_starts": 63,
+      "hard_goal_hits": 0
+    },
+    "32": {
+      "examples": 5040,
+      "goal_hits": 4618,
+      "hard_starts": 63,
+      "hard_goal_hits": 1
+    },
+    "64": {
+      "examples": 4080,
+      "goal_hits": 4064,
+      "hard_starts": 63,
+      "hard_goal_hits": 53
+    }
+  },
+  "torch": "2.6.0+cu124",
+  "gymnasium": "1.4.0",
+  "numpy": "2.2.6",
+  "sha256": {
+    "data/stage64/pendulum/quality_100/train.npz": "bf56c47e06dd6605bbf9789cc12da6ac37a34118a8f4aaa583dcc05662b336eb",
+    "data/stage64/pendulum/quality_100/val.npz": "343784f130b474848b0a864ee806b74faee6232ba22f510d6303b68c45663980",
+    "checkpoints/hybrid/offline_stable_offline.pt": "5602ec2b88c10a88c48af60729794ccd5768e23716d8e2994a905878042c6d6a",
+    "checkpoints/stage5/replicas/45/world_ensemble.pt": "86621547d67d67aa3963d77986be8161e1a4ba08a9475aa958376ff6642f30aa",
+    "checkpoints/stage5/replicas/45/diffusion_rl.pt": "854039059de24df27d6f2084c5009173f3d1d7eca8a6c8e22dedf96d98a09c69"
+  },
+  "runner_sha256": "80b995adff397367495ba9dbead7f4221a911294fe43474e8256d89df37a2be6",
+  "generated_candidates": 32,
+  "scorer": "learned 2-step + frozen SAC terminal Q - final-state goal penalty"
+}

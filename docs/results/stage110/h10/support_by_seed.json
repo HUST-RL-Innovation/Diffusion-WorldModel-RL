@@ -1,0 +1,128 @@
+{
+  "s43": {
+    "train": {
+      "10": {
+        "examples": 26600,
+        "goal_hits": 22354,
+        "hard_starts": 205,
+        "hard_goal_hits": 0
+      },
+      "32": {
+        "examples": 23520,
+        "goal_hits": 21985,
+        "hard_starts": 205,
+        "hard_goal_hits": 12
+      },
+      "64": {
+        "examples": 19040,
+        "goal_hits": 18998,
+        "hard_starts": 205,
+        "hard_goal_hits": 189
+      }
+    },
+    "val": {
+      "10": {
+        "examples": 5700,
+        "goal_hits": 4667,
+        "hard_starts": 63,
+        "hard_goal_hits": 0
+      },
+      "32": {
+        "examples": 5040,
+        "goal_hits": 4618,
+        "hard_starts": 63,
+        "hard_goal_hits": 1
+      },
+      "64": {
+        "examples": 4080,
+        "goal_hits": 4064,
+        "hard_starts": 63,
+        "hard_goal_hits": 53
+      }
+    }
+  },
+  "s44": {
+    "train": {
+      "10": {
+        "examples": 26600,
+        "goal_hits": 22354,
+        "hard_starts": 205,
+        "hard_goal_hits": 0
+      },
+      "32": {
+        "examples": 23520,
+        "goal_hits": 21985,
+        "hard_starts": 205,
+        "hard_goal_hits": 12
+      },
+      "64": {
+        "examples": 19040,
+        "goal_hits": 18998,
+        "hard_starts": 205,
+        "hard_goal_hits": 189
+      }
+    },
+    "val": {
+      "10": {
+        "examples": 5700,
+        "goal_hits": 4667,
+        "hard_starts": 63,
+        "hard_goal_hits": 0
+      },
+      "32": {
+        "examples": 5040,
+        "goal_hits": 4618,
+        "hard_starts": 63,
+        "hard_goal_hits": 1
+      },
+      "64": {
+        "examples": 4080,
+        "goal_hits": 4064,
+        "hard_starts": 63,
+        "hard_goal_hits": 53
+      }
+    }
+  },
+  "s45": {
+    "train": {
+      "10": {
+        "examples": 26600,
+        "goal_hits": 22354,
+        "hard_starts": 205,
+        "hard_goal_hits": 0
+      },
+      "32": {
+        "examples": 23520,
+        "goal_hits": 21985,
+        "hard_starts": 205,
+        "hard_goal_hits": 12
+      },
+      "64": {
+        "examples": 19040,
+        "goal_hits": 18998,
+        "hard_starts": 205,
+        "hard_goal_hits": 189
+      }
+    },
+    "val": {
+      "10": {
+        "examples": 5700,
+        "goal_hits": 4667,
+        "hard_starts": 63,
+        "hard_goal_hits": 0
+      },
+      "32": {
+        "examples": 5040,
+        "goal_hits": 4618,
+        "hard_starts": 63,
+        "hard_goal_hits": 1
+      },
+      "64": {
+        "examples": 4080,
+        "goal_hits": 4064,
+        "hard_starts": 63,
+        "hard_goal_hits": 53
+      }
+    }
+  }
+}
