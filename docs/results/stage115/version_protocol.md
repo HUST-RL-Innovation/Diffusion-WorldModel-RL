@@ -1,0 +1,7 @@
+# Stage 11.5 | Walker2d version sensitivity
+
+Added during the main jobs, before reading their return values. These checks are secondary and use the same 144 resets (290000–290143). Gymnasium changed Walker2d's right foot friction and healthy reward between v4 and v5. [Gymnasium history](https://gymnasium.farama.org/environments/mujoco/walker2d/#version-history)
+
+Run old targets 43 and 44 on both versions. Run new targets 46, 47 and 48 on v4 and reuse their v5 observations from the primary grid. Use the same fixed actions, noise generation rules, DDPM settings, scoring models, start and period as the main grid, allowing different trajectories across versions. Each pair holds its actor, proposal and critics fixed. Keep seven core arms and historical FQE 45. The nine fresh source refits belong to the main v5 follow-up.
+
+For each target group separately report historical 45 minus direct IQL and historical 45 minus matched local FQE. Report each version and the change in those two contrasts from v4 to v5. For comparison also report matched local FQE minus direct IQL and local uniform. Use descriptive 95% shared-reset bootstrap intervals (20,000 draws), no joint main test. These are paired simulator comparisons, not additional training seeds or a third task. The version comparison changes multiple environmental details. No specific cause is isolated. Old targets and historical critic had been seen during prior simulator selection.

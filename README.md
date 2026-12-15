@@ -2,8 +2,9 @@
 
 ## Stage 11 实验记录
 
-本分支包含截至 Stage 11.4 的代码和结果。各阶段依次累积，原始训练归档与模型权重单独保留。
+本分支包含截至 Stage 11.5 的代码和结果。各阶段依次累积，原始训练归档与模型权重单独保留。
 
+- [Stage 11.5　局部 FQE 排序跨任务验证](STAGE115_RESULTS.md)
 - [Stage 11.4　介入频率、局部排序与评分迁移](STAGE114_RESULTS.md)
 - [Stage 11.3　冻结 IQL 的独立 FQE 评分](STAGE113_RESULTS.md)
 - [Stage 11.2　候选评分与闭环对照](STAGE112_RESULTS.md)
