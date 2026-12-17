@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 TASKS = ["walker", "hopper"]
@@ -32,6 +33,7 @@ def main(argv=None):
     p.add_argument("--profile", choices=("full", "smoke"), default="full")
     p.add_argument("--device", default="cuda")
     p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--wait-actor", action="store_true", help="FQE: wait until the IQL actor exists")
     args = p.parse_args(argv)
     if args.index is not None:
         task, seed = job_for(args.index)
@@ -50,6 +52,10 @@ def main(argv=None):
         data_dir = "data/stage104/walker2d" if task == "walker" else "runs/stage115_local_rank_20261212/hopper"
         if out.exists():
             print(f"exists, skip {out}"); return
+        if args.wait_actor:
+            while not actor.exists():
+                print(f"waiting for actor {actor}", flush=True)
+                time.sleep(30)
         run([py, "-B", "scripts/stage130/train_fqe_twin.py",
              "--repo", repo, "--seed", seed, "--fit-seed", seed,
              "--actor-path", actor, "--data-dir", data_dir,

@@ -22,25 +22,30 @@ Stage 12.0 matching contrast (LF32−Shuffle). They answer a different question.
 12 new seeds per task, **84–95**; seeds not used in Stage 11.8–12.0. All raw/code output is outside the Git branch under
 `~/workspace/Diffusion-WorldModel-RL/runs/stage130/` and `checkpoints/stage130/` on hep0.
 
-| Role | Steps | Config | Array |
-|---|---:|---|---|
-| IQL actor | 200,000 | `configs/iql_*_s{84..95}.yaml` | `15299` (running) |
-| Twin-Q FQE | 100,000 | `fqe_*` (2 independent critics) | `15306` (afterok IQL) |
-| WM with done head | 30,000 | `world_done_*` | `15307` |
-| WM no-done ablation | 30,000 | `world_nodone_*` | `15308` |
-| DDPM proposal | 50,000 | `diff_*` | `15309` |
+| Role | Steps | Config | Array | Device |
+|---|---:|---|---|---|
+| IQL actor | 200,000 | `configs/iql_*_s{84..95}.yaml` | `15299` (running) | GPU |
+| Twin-Q FQE | 100,000 | `fqe_*` (2 independent critics) | `15452` | CPU (24 concurrent, waits for actors) |
+| WM with done head | 30,000 | `world_done_*` | `15449` | CPU |
+| WM no-done ablation | 30,000 | `world_nodone_*` | `15450` | CPU |
+| DDPM proposal | 50,000 | `diff_*` | `15451` | CPU |
 
 Mapping for array index 0–23: `task = walker if idx < 12 else hopper`; `seed = 84 + idx % 12`.
 Every job requests `--gres=gpu:L40:1`, 4 CPUs, 32 GB; logs in `runs/stage130/logs/`.
 
-Evaluation arrays (queued with dependencies):
+CPU FQE/WM/DDPM were started after benchmarking single-thread CPU throughput
+(FQE 2k steps 20s; WM 1k steps 21s; DDPM 1k steps 55s) and cancelling the
+GPU-queued versions. This overlaps them with GPU IQL and avoids waiting for the
+GPU queue serially; smoke tests verified the same code paths on GPU.
+
+Evaluation arrays (queued with dependencies on the CPU roles):
 
 | Evaluation | Array |
 |---|---|
-| standard test, done WM | `15332` |
-| standard calibration, done WM | `15333` |
-| standard test, no-done WM | `15334` |
-| dense5 test, done WM | `15335` |
+| standard test, done WM | `15585` |
+| standard calibration, done WM | `15586` |
+| standard test, no-done WM | `15587` |
+| dense5 test, done WM | `15588` |
 | dense1 test, 6 seeds (pilot) | submit after dense5 |
 
 ### P1-2 termination-head ablation
