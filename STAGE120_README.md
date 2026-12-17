@@ -6,6 +6,7 @@ current paper draft.
 
 **Branch:** `stage12.0-calibration-budget`  
 **Base:** `stage11.8-adaptive-range` (Stage 11.8 and earlier remain available there)  
+**Repository:** <https://github.com/HUST-RL-Innovation/Diffusion-WorldModel-RL>  
 **Raw data:** not in Git; see [DATA_AVAILABILITY.md](DATA_AVAILABILITY.md) and
 [REPRODUCE.md](REPRODUCE.md).
 

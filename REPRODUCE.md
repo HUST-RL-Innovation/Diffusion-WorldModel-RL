@@ -9,7 +9,7 @@ weights, and archive bundles are external; see
 
 ```bash
 git clone --branch stage12.0-calibration-budget \
-  https://github.com/MrZhou-1234/Diffusion-WorldModel-RL.git
+  https://github.com/HUST-RL-Innovation/Diffusion-WorldModel-RL.git
 cd Diffusion-WorldModel-RL
 ```
 
