@@ -1,0 +1,27 @@
+{
+  "models_per_task": 24,
+  "batches": 8,
+  "resets_per_batch": 32,
+  "calibration_episodes": 36864,
+  "selectors": [
+    "LF32",
+    "M8",
+    "LF12",
+    "LF8",
+    "M32",
+    "Pool8"
+  ],
+  "tie_orders": {
+    "LF32": "L,F",
+    "M8": "B,L,F",
+    "LF12": "L,F",
+    "LF8": "L,F",
+    "M32": "B,L,F"
+  },
+  "files": {
+    "choices.csv": "12413c21d070b1342f858c65cd3ce7fe37937cfb9033230aaa9725e8c3a80489",
+    "pool8_choices.csv": "bfa4266bd217a64ba6be3a9636d9053b49ab9fe504811378886b7b5ac229eb06",
+    "calibration_means.csv": "17160a90ec17720d217e933326158bc244be15c349119261d7349a1d7975c1fd"
+  },
+  "code_sha256": "cd9447bd799dc875c7fb78c42a3db214f56a99820ba99995c47e3caa4ccc24e7"
+}

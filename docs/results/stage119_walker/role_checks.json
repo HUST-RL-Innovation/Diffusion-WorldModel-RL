@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "files": 256,
+  "reset_rows": 4096,
+  "episodes": 16384,
+  "pairs": 4,
+  "blocks": 2,
+  "resets": 64,
+  "arms": [
+    "F",
+    "P4",
+    "L_Hleft",
+    "L_Hright"
+  ],
+  "first_decision_obs_exec_pool_score_equal_across_arms": true,
+  "F_P4_first_near_absent": true,
+  "unique_keys": true,
+  "unique_indices_0_255": true,
+  "all_resets": true
+}

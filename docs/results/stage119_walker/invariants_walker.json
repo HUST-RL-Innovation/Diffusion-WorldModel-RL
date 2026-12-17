@@ -1,0 +1,243 @@
+{
+  "h_only": {
+    "passed": true,
+    "failures": []
+  },
+  "cq_only": {
+    "passed": true,
+    "failures": []
+  },
+  "repeat": {
+    "passed": true,
+    "failures": []
+  },
+  "old_replay": {
+    "passed": true,
+    "failures": [],
+    "rows": [
+      {
+        "reset": 500000,
+        "old_cap": "B",
+        "arms": {
+          "B": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 860.8153736897834,
+            "new_return": 860.8153736897834,
+            "old_length": 206,
+            "new_length": 206,
+            "old_selected": [],
+            "new_selected": []
+          },
+          "L": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 1.3379099868740272,
+            "new_return": 1.3379099868740272,
+            "old_length": 15,
+            "new_length": 15,
+            "old_selected": [
+              11,
+              27
+            ],
+            "new_selected": [
+              11,
+              27
+            ]
+          },
+          "F": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 4085.9245552405728,
+            "new_return": 4085.9245552405728,
+            "old_length": 729,
+            "new_length": 729,
+            "old_selected": [
+              1,
+              13,
+              24,
+              15,
+              29,
+              27,
+              23,
+              24,
+              17,
+              26,
+              3,
+              1,
+              3,
+              25,
+              27,
+              21
+            ],
+            "new_selected": [
+              1,
+              13,
+              24,
+              15,
+              29,
+              27,
+              23,
+              24,
+              17,
+              26,
+              3,
+              1,
+              3,
+              25,
+              27,
+              21
+            ]
+          }
+        }
+      },
+      {
+        "reset": 500001,
+        "old_cap": "B",
+        "arms": {
+          "B": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 2422.4288668038607,
+            "new_return": 2422.4288668038607,
+            "old_length": 472,
+            "new_length": 472,
+            "old_selected": [],
+            "new_selected": []
+          },
+          "L": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 3027.805741243786,
+            "new_return": 3027.805741243786,
+            "old_length": 596,
+            "new_length": 596,
+            "old_selected": [
+              0,
+              1,
+              17,
+              20,
+              18,
+              6,
+              8,
+              19,
+              0,
+              12,
+              6,
+              15,
+              8,
+              11,
+              14,
+              31
+            ],
+            "new_selected": [
+              0,
+              1,
+              17,
+              20,
+              18,
+              6,
+              8,
+              19,
+              0,
+              12,
+              6,
+              15,
+              8,
+              11,
+              14,
+              31
+            ]
+          },
+          "F": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 1798.903409478493,
+            "new_return": 1798.903409478493,
+            "old_length": 367,
+            "new_length": 367,
+            "old_selected": [
+              31,
+              12,
+              2,
+              3,
+              19,
+              18,
+              18,
+              29,
+              5,
+              27,
+              26,
+              3,
+              20,
+              13,
+              22,
+              13
+            ],
+            "new_selected": [
+              31,
+              12,
+              2,
+              3,
+              19,
+              18,
+              18,
+              29,
+              5,
+              27,
+              26,
+              3,
+              20,
+              13,
+              22,
+              13
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "qa_episodes": 192,
+  "qa_resets": [
+    600000,
+    600001
+  ],
+  "task": "walker",
+  "passed": true
+}

@@ -1,0 +1,81 @@
+{
+ "r05": {
+  "code/fit.sbatch": "5ba1a5d7da8e5f249704fd478f7150b621863d5e2e956bcf9037e14bc94d657b",
+  "code/fit_new.py": "ee4631a22f0d1e7a47f2240b0781d8ad81a4eaef19985bbe6c08599869eb74b8",
+  "code/smoke.py": "3ebbb0b590c15842a7f6101022531ae55a0f25262dc1caf814e3b7c043a5365c",
+  "code/roles.py": "5b83c3200dc9615370ba8e9020271eae08f175060f94785c0c5b586319174265",
+  "frozen_protocol.md": "a5ace24fcf3ec11fd470a97d76f2a19cc7e8f4ef18b8e638f2505ed29ffd29f2"
+ },
+ "r06": {
+  "code/analyse.py": "b002c3333c73109993c0555473c6f54ff077bb0a8311623581b0b8a0eb94f4af",
+  "code/bootstrap.py": "421a69b35048994bfa5400573e3dee321b2eb7fdf1dfcfb85f2568b1b9b8dfcd",
+  "code/selection.py": "cd9447bd799dc875c7fb78c42a3db214f56a99820ba99995c47e3caa4ccc24e7",
+  "code/collect.py": "6867b2059258cf8a137a51ff46d453f469327f0f208e1e8460303d2907cd2984",
+  "code/collect_test.sbatch": "bdcbf830205f80a98b898b98bc8dd94918de98f0015b32d97aa8778389592407",
+  "code/frozen_protocol.md": "a5ace24fcf3ec11fd470a97d76f2a19cc7e8f4ef18b8e638f2505ed29ffd29f2",
+  "code/collect_cal.sbatch": "28b45918b1af6030051734d2ccdda76a243bd280b6af49fce981a6ff35af2aba",
+  "code/smoke.py": "3ebbb0b590c15842a7f6101022531ae55a0f25262dc1caf814e3b7c043a5365c",
+  "code/roles.py": "5b83c3200dc9615370ba8e9020271eae08f175060f94785c0c5b586319174265",
+  "summary/calibration_means.csv": "17160a90ec17720d217e933326158bc244be15c349119261d7349a1d7975c1fd",
+  "summary/pool8_choices.csv": "bfa4266bd217a64ba6be3a9636d9053b49ab9fe504811378886b7b5ac229eb06",
+  "summary/choices.csv": "12413c21d070b1342f858c65cd3ce7fe37937cfb9033230aaa9725e8c3a80489",
+  "summary/frozen_choices.sha256": "17bceaf6451a8d4b757551fd5f356c00fae14681eb47546ed9ab0577da8d591b",
+  "summary/selection_manifest.json": "d380904789110f3d4d0fce88f613d2e64d1fa1307dd0a6352fc589714a60b8b4",
+  "summary/choices.sha256": "b898012b3558e0930fa2bdbcf9e15cbadebe405393c94451878dfa8ef571101a",
+  "JOB_MATRIX.csv": "61d6b99d768ef2bd27ae543c1eb793ef432ff9da7e5111e3b2f221835e927409",
+  "frozen_protocol.md": "a5ace24fcf3ec11fd470a97d76f2a19cc7e8f4ef18b8e638f2505ed29ffd29f2"
+ },
+ "r07": {
+  "code/analyse.py": "b002c3333c73109993c0555473c6f54ff077bb0a8311623581b0b8a0eb94f4af",
+  "code/bootstrap.py": "421a69b35048994bfa5400573e3dee321b2eb7fdf1dfcfb85f2568b1b9b8dfcd",
+  "code/collect.py": "6867b2059258cf8a137a51ff46d453f469327f0f208e1e8460303d2907cd2984",
+  "code/collect_test.sbatch": "bdcbf830205f80a98b898b98bc8dd94918de98f0015b32d97aa8778389592407",
+  "code/frozen_protocol.md": "a5ace24fcf3ec11fd470a97d76f2a19cc7e8f4ef18b8e638f2505ed29ffd29f2",
+  "code/roles.py": "5b83c3200dc9615370ba8e9020271eae08f175060f94785c0c5b586319174265",
+  "frozen/calibration_means.csv": "17160a90ec17720d217e933326158bc244be15c349119261d7349a1d7975c1fd",
+  "frozen/pool8_choices.csv": "bfa4266bd217a64ba6be3a9636d9053b49ab9fe504811378886b7b5ac229eb06",
+  "frozen/selection_manifest.json": "d380904789110f3d4d0fce88f613d2e64d1fa1307dd0a6352fc589714a60b8b4",
+  "frozen/choices.csv": "12413c21d070b1342f858c65cd3ce7fe37937cfb9033230aaa9725e8c3a80489",
+  "frozen/frozen_choices.sha256": "17bceaf6451a8d4b757551fd5f356c00fae14681eb47546ed9ab0577da8d591b",
+  "JOB_MATRIX.csv": "61d6b99d768ef2bd27ae543c1eb793ef432ff9da7e5111e3b2f221835e927409",
+  "frozen_protocol.md": "a5ace24fcf3ec11fd470a97d76f2a19cc7e8f4ef18b8e638f2505ed29ffd29f2"
+ },
+ "r08": {
+  "code/delete_one.py": "4e4b9893c338406840e3ffee88343a231dca71e603bea9ddb011a0c4a161d200",
+  "code/bootstrap.py": "60f15aa4f9115a075c13c09650840981de5a53ae4a930d5f51a2fff007c43644",
+  "summary/point_estimates.csv": "428eae9bd88ca20c8db7cb73d576d7a77e47a986f3c493da97a622ec60cbf005",
+  "summary/per_model.csv": "f8dfa71fd8021ee35d012083f8823655c49c3f9f3e3da97902b4c283b784ec09",
+  "summary/secondary.csv": "96ddd90b7cdeb130f58f3319a2809f0ee12c3302c5c44e6eadbe7783782c56a7",
+  "summary/r08_analysis.json": "c330240f269509e1639e676574e0d3ffcd273333422985daa84b63020d0c36ec",
+  "summary/delete_one.csv": "3d379726bb9065b9deb57f11e0af8d5b7eb8ab39e306849a4630eceb68399a43",
+  "summary/primary.csv": "7d6103df0fe8c260ef4499827847560e213162ba7c915b27a959949defa8371e",
+  "summary/delete_one_summary.json": "83a3e043ca99950bc790e66a8794a45e4d7f565be51888719a90a3fc9514060a"
+ },
+ "x01": {
+  "code/x01.py": "a4ba53bb1b69aab3482e7bd8d7d1ffc5b7308bcad92df724664c7994b6711d4d",
+  "code/x01.sbatch": "ca9269462ddcef3251ca19996bd93e937e0ab269b5fbe5bd5d20884179c4f834",
+  "code/x01_boot.py": "74fbd4c1b0eac652c84ec24fb38468238960cf9511fef640bee0224f5029b891",
+  "code/roles.py": "5b83c3200dc9615370ba8e9020271eae08f175060f94785c0c5b586319174265",
+  "summary/x01_models.csv": "09e2f3c5ec4e150f60a3b9575bdcb2df8f628725b591be99c06b59224ef4a331",
+  "summary/x01_effects.json": "664a1df98e56fd23a19339888771d66438e59a48f44602322872e9c6fb00b5e5",
+  "summary/x01_all.csv": "a874f67130e377dd9bffb1f6cbc14f335cb60511d470bebf71ff6165199df786",
+  "summary/x01_bootstrap.csv": "513ecf8dd3448e47ab48311e5c35f84b486222cddfc40bc21d0980d990093afc",
+  "summary/x01_bootstrap.json": "9d01c723bb978af0dde50fc0be972d93ebf7b74cdc70aa58bd66663e755ee9f5"
+ },
+ "x02a": {
+  "code/x02a.sbatch": "aaec4f88882931105d83c3a9cb1a5610754accac2a613cfe652a59d3891c809b",
+  "code/x02_new.py": "f3bba7bad337120949ce00b032e39de8c1ce083f3ed7e31bacf5064f409e1594",
+  "code/x01.py": "a4ba53bb1b69aab3482e7bd8d7d1ffc5b7308bcad92df724664c7994b6711d4d",
+  "code/roles.py": "5b83c3200dc9615370ba8e9020271eae08f175060f94785c0c5b586319174265",
+  "summary/x02a_effects.json": "ffea890608df4cb5546bc5004355acabe24ab20ea273e2511b43aa185039d54e",
+  "summary/x02a_all.csv": "3c0c86525c090ffac5035c04a205f51e6ffc5be5a7903a38c862ca04f99fee60"
+ },
+ "x02b": {
+  "code/x01.py": "a4ba53bb1b69aab3482e7bd8d7d1ffc5b7308bcad92df724664c7994b6711d4d",
+  "code/x02b.sbatch": "7b9edea010f97c265902d8aa67a512ff505c8dce65dbd36f12e92993c2b17fe2",
+  "code/x02_dose.py": "914f9d2d79e2af40beb55be6a969c1aaf5f929a21a8e18f1fb0ed36c193c9e75",
+  "code/roles.py": "5b83c3200dc9615370ba8e9020271eae08f175060f94785c0c5b586319174265",
+  "summary/x02b_all.csv": "aa2a97e4cacd93c137766658fad92257cfe71272c3f28a3e2318fbef64eae03f",
+  "summary/x02b_effects.json": "62c1a8cb0ccc81499a1d860f3e7703d45d0e0ec1486f69d8333ca1a648186cff"
+ }
+}

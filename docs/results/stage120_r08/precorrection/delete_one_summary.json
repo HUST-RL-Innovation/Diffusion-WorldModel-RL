@@ -1,0 +1,114 @@
+{
+  "walker": {
+    "LF32_minus_ShuffleLF32": {
+      "min": 42.302161454621,
+      "max": 65.9576457650196,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_B": {
+      "min": 3.369356972713831,
+      "max": 47.689266182550455,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_L": {
+      "min": 4.867327927442602,
+      "max": 58.13519232117869,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_F": {
+      "min": 336.0545223332924,
+      "max": 394.42986502588474,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_P4": {
+      "min": 289.69727170770557,
+      "max": 353.3649090781878,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_Pool8": {
+      "min": -0.06728548955106817,
+      "max": 40.0811056107641,
+      "all_positive": false,
+      "all_negative": false
+    },
+    "M8_minus_ShuffleM8": {
+      "min": 81.05459924350271,
+      "max": 109.74388163125877,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_LF12": {
+      "min": 39.13652342860178,
+      "max": 81.06793057921254,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "NetM8_minus_T": {
+      "min": -13.273056061942162,
+      "max": 35.302891213855695,
+      "all_positive": false,
+      "all_negative": false
+    }
+  },
+  "hopper": {
+    "LF32_minus_ShuffleLF32": {
+      "min": 185.51318238672616,
+      "max": 212.97701815569894,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_B": {
+      "min": 577.6767257766589,
+      "max": 659.4179587645267,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_L": {
+      "min": 321.9299671290887,
+      "max": 392.37893359632267,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_F": {
+      "min": 31.817094613719973,
+      "max": 60.10924622389416,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_P4": {
+      "min": 152.08409501367737,
+      "max": 189.38799250683496,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_Pool8": {
+      "min": 31.817094613719973,
+      "max": 60.10924622389416,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_ShuffleM8": {
+      "min": 191.3793893779066,
+      "max": 219.78746015684806,
+      "all_positive": true,
+      "all_negative": false
+    },
+    "M8_minus_LF12": {
+      "min": -10.76047969936144,
+      "max": -4.0875805226435205,
+      "all_positive": false,
+      "all_negative": true
+    },
+    "NetM8_minus_T": {
+      "min": -25.607972437353407,
+      "max": 4.9119959203290895,
+      "all_positive": false,
+      "all_negative": false
+    }
+  }
+}

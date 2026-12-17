@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "rows": [
+    {
+      "seed": 60,
+      "reset": 640000,
+      "first": "F",
+      "later": "F",
+      "ok": true,
+      "return": 1597.2911282915347,
+      "ref_return": 1597.2911282915347
+    },
+    {
+      "seed": 60,
+      "reset": 640000,
+      "first": "L",
+      "later": "L",
+      "ok": true,
+      "return": 1061.7112017770803,
+      "ref_return": 1061.7112017770803
+    },
+    {
+      "seed": 60,
+      "reset": 640001,
+      "first": "F",
+      "later": "F",
+      "ok": true,
+      "return": 1218.731374314599,
+      "ref_return": 1218.731374314599
+    },
+    {
+      "seed": 60,
+      "reset": 640001,
+      "first": "L",
+      "later": "L",
+      "ok": true,
+      "return": 1036.6154265641082,
+      "ref_return": 1036.6154265641082
+    },
+    {
+      "seed": 61,
+      "reset": 640000,
+      "first": "F",
+      "later": "F",
+      "ok": true,
+      "return": 3516.0075053451983,
+      "ref_return": 3516.0075053451983
+    },
+    {
+      "seed": 61,
+      "reset": 640000,
+      "first": "L",
+      "later": "L",
+      "ok": true,
+      "return": 3476.353109610335,
+      "ref_return": 3476.353109610335
+    },
+    {
+      "seed": 61,
+      "reset": 640001,
+      "first": "F",
+      "later": "F",
+      "ok": true,
+      "return": 1867.6292361796238,
+      "ref_return": 1867.6292361796238
+    },
+    {
+      "seed": 61,
+      "reset": 640001,
+      "first": "L",
+      "later": "L",
+      "ok": true,
+      "return": 818.46829883942,
+      "ref_return": 818.46829883942
+    }
+  ]
+}

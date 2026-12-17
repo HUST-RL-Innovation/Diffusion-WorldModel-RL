@@ -1,0 +1,14 @@
+# Stage 12.0 runtime
+
+- Host: hep0, Linux 7.0.0-38-generic, x86_64
+- Python: 3.10.20 (`~/.local/miniconda/envs/rl_stage42/bin/python`)
+- torch: 2.6.0+cu124
+- numpy: 2.2.6
+- gymnasium: 1.4.0
+- mujoco: 3.3.4
+- minari: 0.5.3
+- matplotlib: 3.10.9
+- CPU execution: OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+
+The full pip freeze is in `environment-pip-freeze.txt`. The environment was
+created for the Stage 11+ experiments; no GPU is required for R05–R08/X01/X02.

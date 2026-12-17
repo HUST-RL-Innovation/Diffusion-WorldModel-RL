@@ -1,0 +1,270 @@
+{
+  "h_only": {
+    "passed": true,
+    "failures": []
+  },
+  "cq_only": {
+    "passed": true,
+    "failures": []
+  },
+  "repeat": {
+    "passed": true,
+    "failures": []
+  },
+  "old_replay": {
+    "passed": true,
+    "failures": [],
+    "rows": [
+      {
+        "reset": 510000,
+        "old_cap": "F",
+        "arms": {
+          "B": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 684.5097531202648,
+            "new_return": 684.5097531202648,
+            "old_length": 208,
+            "new_length": 208,
+            "old_selected": [],
+            "new_selected": []
+          },
+          "L": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 648.9447379774737,
+            "new_return": 648.9447379774737,
+            "old_length": 200,
+            "new_length": 200,
+            "old_selected": [
+              23,
+              25,
+              30,
+              0,
+              26,
+              9,
+              21,
+              15,
+              31,
+              16,
+              6,
+              31,
+              5,
+              6,
+              15,
+              23
+            ],
+            "new_selected": [
+              23,
+              25,
+              30,
+              0,
+              26,
+              9,
+              21,
+              15,
+              31,
+              16,
+              6,
+              31,
+              5,
+              6,
+              15,
+              23
+            ]
+          },
+          "F": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 637.8267164938384,
+            "new_return": 637.8267164938384,
+            "old_length": 192,
+            "new_length": 192,
+            "old_selected": [
+              0,
+              10,
+              5,
+              12,
+              26,
+              4,
+              25,
+              0,
+              8,
+              16,
+              12,
+              16,
+              4,
+              8,
+              29,
+              19
+            ],
+            "new_selected": [
+              0,
+              10,
+              5,
+              12,
+              26,
+              4,
+              25,
+              0,
+              8,
+              16,
+              12,
+              16,
+              4,
+              8,
+              29,
+              19
+            ]
+          }
+        }
+      },
+      {
+        "reset": 510001,
+        "old_cap": "F",
+        "arms": {
+          "B": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 675.230603874413,
+            "new_return": 675.230603874413,
+            "old_length": 207,
+            "new_length": 207,
+            "old_selected": [],
+            "new_selected": []
+          },
+          "L": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 777.549317827813,
+            "new_return": 777.549317827813,
+            "old_length": 226,
+            "new_length": 226,
+            "old_selected": [
+              10,
+              10,
+              24,
+              29,
+              31,
+              4,
+              24,
+              17,
+              26,
+              17,
+              3,
+              8,
+              18,
+              13,
+              31,
+              19
+            ],
+            "new_selected": [
+              10,
+              10,
+              24,
+              29,
+              31,
+              4,
+              24,
+              17,
+              26,
+              17,
+              3,
+              8,
+              18,
+              13,
+              31,
+              19
+            ]
+          },
+          "F": {
+            "checks": {
+              "return_abs_diff": 0.0,
+              "length_equal": true,
+              "term_equal": true,
+              "trunc_equal": true,
+              "prefix_equal": true,
+              "events_equal": true
+            },
+            "old_return": 691.0097902345655,
+            "new_return": 691.0097902345655,
+            "old_length": 209,
+            "new_length": 209,
+            "old_selected": [
+              23,
+              26,
+              18,
+              27,
+              0,
+              21,
+              24,
+              8,
+              26,
+              27,
+              10,
+              26,
+              23,
+              13,
+              8,
+              24
+            ],
+            "new_selected": [
+              23,
+              26,
+              18,
+              27,
+              0,
+              21,
+              24,
+              8,
+              26,
+              27,
+              10,
+              26,
+              23,
+              13,
+              8,
+              24
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "qa_episodes": 192,
+  "qa_resets": [
+    600000,
+    600001
+  ],
+  "passed": true
+}

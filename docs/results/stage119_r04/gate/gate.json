@@ -1,0 +1,24 @@
+{
+  "rule": "Hopper: both L and F chosen and selection delta vs frequency-preserving shuffle > 0 on both old deployment grids",
+  "hopper_gate_passed": false,
+  "hopper": {
+    "test": {
+      "both_L_and_F": false,
+      "delta_positive": false,
+      "delta": 0.0
+    },
+    "deploy": {
+      "both_L_and_F": false,
+      "delta_positive": false,
+      "delta": 0.0
+    }
+  },
+  "walker_descriptive": {
+    "test": 0.0,
+    "deploy": 0.0
+  },
+  "batches": {
+    "test": "first Stage 11.8 test grid",
+    "deploy": "Stage 11.8 repeat deployment grid"
+  }
+}
