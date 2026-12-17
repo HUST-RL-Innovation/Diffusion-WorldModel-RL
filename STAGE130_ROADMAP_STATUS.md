@@ -12,6 +12,9 @@
 
 P0-2 key result: weighted front +15.24 [−10.63, 42.44], back **+197.99 [110.74, 266.62]**, interaction −11.07 [−64.27, 38.70]; planned and actual calls 16 per mixed arm (8 front / 8 back). This removes the 1-vs-15 exposure confound from X01/X02-A.
 
+Note: P0-1's F−L numbers are descriptive model-average F−L contrasts, not the
+Stage 12.0 matching contrast (LF32−Shuffle). They answer a different question.
+
 ## Phase 1 — in progress (Gate 1)
 
 ### P1-1 converged training
@@ -29,6 +32,16 @@ P0-2 key result: weighted front +15.24 [−10.63, 42.44], back **+197.99 [110.74
 
 Mapping for array index 0–23: `task = walker if idx < 12 else hopper`; `seed = 84 + idx % 12`.
 Every job requests `--gres=gpu:L40:1`, 4 CPUs, 32 GB; logs in `runs/stage130/logs/`.
+
+Evaluation arrays (queued with dependencies):
+
+| Evaluation | Array |
+|---|---|
+| standard test, done WM | `15332` |
+| standard calibration, done WM | `15333` |
+| standard test, no-done WM | `15334` |
+| dense5 test, done WM | `15335` |
+| dense1 test, 6 seeds (pilot) | submit after dense5 |
 
 ### P1-2 termination-head ablation
 
