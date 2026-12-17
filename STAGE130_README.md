@@ -1,0 +1,36 @@
+# Stage 13.0 — Gate 1 reality check
+
+Branch: `stage13.0-gate1` (based on `stage12.0-calibration-budget`).  
+Goal: test whether the Stage 12.0 model-dependent search-range phenomenon survives
+converged training, a Twin-Q FQE, a WM termination head, and denser search; and
+decide the Gate 1 branch from the roadmap.
+
+## Read first
+
+- [STAGE130_ROADMAP_STATUS.md](STAGE130_ROADMAP_STATUS.md) — phase checklist, job IDs, Gate 1 status.
+- [STAGE130_P0_RESULTS.md](STAGE130_P0_RESULTS.md) — P0-1 shard survival diagnostics and P0-2 equal-exposure front/back result.
+- [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
+
+## Current headline
+
+- **P0-1:** Hopper F−L heterogeneity is mainly survival length (length component +358.0, rate −39.3); Walker F−L has both shorter survival and lower per-step reward (length −138.7, rate −203.8). F−L sign models: Hopper 15/24, Walker 3/24.
+- **P0-2:** Equal-exposure front-8 vs back-8 on new Hopper models: front +15.24 [−10.63, 42.44], back **+197.99 [110.74, 266.62]**, interaction −11.07 [−64.27, 38.70]; actual calls 16 per mixed arm. This removes the 1-vs-15 exposure attack.
+- **P0-3:** L40 GPU pipeline works for IQL (200k), Twin-Q FQE (100k), WM done/no-done (30k), DDPM (50k); Minari exporter parameterized.
+- **Phase 1:** 12 seeds ×2 tasks (84–95) are training; P1-2 done/no-done comparison and P1-3 dense evaluation are queued/prepared. No Gate 1 verdict yet.
+
+## Code map
+
+| Path | Purpose |
+|---|---|
+| `scripts/stage130/p0_shard_diagnostics.py` | P0-1 B/L/F survival and return decomposition |
+| `scripts/stage130/plot_p0.py` | P0 figure |
+| `scripts/stage130/p0b_front_back.py` | P0-2 equal-exposure crossover |
+| `scripts/stage130/make_stage13_configs.py` | Stage 13 config generator |
+| `scripts/stage130/train_stage13.py` | IQL/FQE/WM/DDPM role runner |
+| `scripts/stage130/train_fqe_twin.py` | Twin-Q FQE (GPU) |
+| `scripts/stage130/gate1_eval.py` | B/L/F evaluation under standard/dense5/dense1 |
+| `scripts/stage130/gate1_summarize.py` | Gate 1 tables and done/dense comparisons |
+| `scripts/stage130/prepare_minari_dataset.py` | Generic Minari MuJoCo exporter |
+
+Frozen Stage 12.0 results (`docs/results/stage120_*`, paper draft) are unchanged;
+Stage 13.0 writes to `runs/stage130_*` and `checkpoints/stage130` on hep0.

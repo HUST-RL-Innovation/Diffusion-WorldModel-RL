@@ -8,7 +8,7 @@
 |---|---|---|
 | P0-1 shard survival/termination diagnostics | **done** | `STAGE130_P0_RESULTS.md`, `docs/results/stage130_p0_shards/` |
 | P0-2 equal-exposure front-8/back-8 (3,072 episodes) | **done** | `STAGE130_P0_RESULTS.md`, `docs/results/stage130_p0b_frontback/` |
-| P0-3 GPU pipeline + Minari exporter | **done** | L40 smoke for IQL/Twin-FQE/WM-done/WM-nodone/DDPM; `scripts/stage130/`; `prepare_minari_dataset.py` |
+| P0-3 GPU training pipeline + Minari exporter | **done** | L40 smoke for IQL/Twin-FQE/WM-done/WM-nodone/DDPM; `scripts/stage130/`; `prepare_minari_dataset.py`; eval remains CPU `run_arm` for now |
 
 P0-2 key result: weighted front +15.24 [−10.63, 42.44], back **+197.99 [110.74, 266.62]**, interaction −11.07 [−64.27, 38.70]; planned and actual calls 16 per mixed arm (8 front / 8 back). This removes the 1-vs-15 exposure confound from X01/X02-A.
 
