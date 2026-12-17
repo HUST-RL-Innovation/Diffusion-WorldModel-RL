@@ -14,6 +14,8 @@
 
 数据：R07 部署 shard，Hopper/Walker 各 24 模型 × 128 起点；比较 F 与 L 的 `return`、`length`、`terminated`、`truncated`、`return/length`。每个模型先对 128 个起点求均值，再在 24 个模型上汇总；bootstrap 重采样模型（20,000 次，种子 119120）。
 
+这里的 F−L 是**描述性的模型平均 F−L 对比**，不是 Stage 12.0 的 LF32−Shuffle 匹配对比；二者回答不同问题。
+
 精确分解：
 
 ```text
