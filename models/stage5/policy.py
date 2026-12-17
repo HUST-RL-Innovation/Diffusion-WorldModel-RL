@@ -80,17 +80,27 @@ def imagined_value(obs: Tensor, act: Tensor, world: ResidualWorldModelEnsemble,
     total_unc = torch.zeros_like(total)
     state = obs
     action = act
+    alive = torch.ones(obs.shape[0], device=obs.device)
     for t in range(horizon):
-        state, reward, disagreement = world.predict(state, action)
-        total = total + gamma ** t * (reward - uncertainty_weight * disagreement)
+        if getattr(world, "predict_done", False):
+            state, reward, disagreement, p_done = world.predict_with_done(state, action)
+        else:
+            state, reward, disagreement = world.predict(state, action)
+            p_done = None
+        total = total + alive * gamma ** t * (reward - uncertainty_weight * disagreement)
         total_unc = total_unc + disagreement.detach()
+        if p_done is not None:
+            # p_done is the probability that the transition from this state
+            # terminates; later rewards and the terminal bootstrap are weighted
+            # by the probability of still being alive.
+            alive = alive * (1.0 - p_done)
         if t + 1 < horizon:
             action, _ = critic.actor.sample(state, deterministic=True, with_logprob=False)
     if bootstrap_weight:
         final_action, _ = critic.actor.sample(state, deterministic=True, with_logprob=False)
         q1, q2 = critic.q1(state, final_action), critic.q2(state, final_action)
         tail_q = torch.minimum(q1, q2) - q_gap_penalty * (q1 - q2).abs()
-        total = total + gamma ** horizon * bootstrap_weight * tail_q
+        total = total + alive * gamma ** horizon * bootstrap_weight * tail_q
     return total, total_unc / horizon
 
 

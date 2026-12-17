@@ -49,7 +49,11 @@ def main(argv=None) -> None:
                 w.writerow({"step": step, **info}); f.flush()
                 print(f"[stage76] {step}/{steps} q={info['q']:.3f} v={info['v']:.3f} actor={info['actor']:.4f}", flush=True)
     torch.save({**agent.checkpoint(), "config": cfg, "seed": seed}, out)
-    print(f"[stage76] saved {out.relative_to(ROOT)}")
+    try:
+        shown = out.relative_to(ROOT)
+    except ValueError:
+        shown = out
+    print(f"[stage76] saved {shown}")
 
 
 if __name__ == "__main__":

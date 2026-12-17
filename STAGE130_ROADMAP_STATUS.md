@@ -1,0 +1,58 @@
+# Stage 13.0 roadmap status
+
+2026-12-17 · branch `stage13.0-gate1` · hep0 L40 (6 GPUs)
+
+## Phase 0 — completed
+
+| Task | Status | Evidence |
+|---|---|---|
+| P0-1 shard survival/termination diagnostics | **done** | `STAGE130_P0_RESULTS.md`, `docs/results/stage130_p0_shards/` |
+| P0-2 equal-exposure front-8/back-8 (3,072 episodes) | **done** | `STAGE130_P0_RESULTS.md`, `docs/results/stage130_p0b_frontback/` |
+| P0-3 GPU pipeline + Minari exporter | **done** | L40 smoke for IQL/Twin-FQE/WM-done/WM-nodone/DDPM; `scripts/stage130/`; `prepare_minari_dataset.py` |
+
+P0-2 key result: weighted front +15.24 [−10.63, 42.44], back **+197.99 [110.74, 266.62]**, interaction −11.07 [−64.27, 38.70]; planned and actual calls 16 per mixed arm (8 front / 8 back). This removes the 1-vs-15 exposure confound from X01/X02-A.
+
+## Phase 1 — in progress (Gate 1)
+
+### P1-1 converged training
+
+12 new seeds per task, **84–95**; seeds not used in Stage 11.8–12.0. All raw/code output is outside the Git branch under
+`~/workspace/Diffusion-WorldModel-RL/runs/stage130/` and `checkpoints/stage130/` on hep0.
+
+| Role | Steps | Config | Array |
+|---|---:|---|---|
+| IQL actor | 200,000 | `configs/iql_*_s{84..95}.yaml` | `15299` (running) |
+| Twin-Q FQE | 100,000 | `fqe_*` (2 independent critics) | `15306` (afterok IQL) |
+| WM with done head | 30,000 | `world_done_*` | `15307` |
+| WM no-done ablation | 30,000 | `world_nodone_*` | `15308` |
+| DDPM proposal | 50,000 | `diff_*` | `15309` |
+
+Mapping for array index 0–23: `task = walker if idx < 12 else hopper`; `seed = 84 + idx % 12`.
+Every job requests `--gres=gpu:L40:1`, 4 CPUs, 32 GB; logs in `runs/stage130/logs/`.
+
+### P1-2 termination-head ablation
+
+WM done vs no-done are trained for the same 12 seeds ×2 tasks at 30k steps. Evaluation will compare B/L/F and model-level F−L heterogeneity under the done and no-done WMs. P0-1 predicts this matters most for Hopper; a null result would weaken the termination-hazard explanation.
+
+### P1-3 dense search protocol
+
+Pending. `scripts/stage120/roles.py` currently fixes `STRIDE=5`, `INTERVENTIONS=16`. The Stage 13 evaluation will compare:
+- original: stride 5, 16 interventions;
+- dense5: stride 5, no 16 cap (up to 200);
+- dense1: every step.
+
+All 64 shared starts and the same B/L/F arms; report actual calls, early termination, and LF32−Shuffle.
+
+## Gate 1
+
+Decision requires P1-1, P1-2, and P1-3 results. No Gate 1 verdict yet. Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 13 training.
+
+## Next commands
+
+```bash
+# monitor
+squeue -u "$USER" -o "%i %j %T %M %R"
+ls ~/workspace/Diffusion-WorldModel-RL/checkpoints/stage130 | sort
+# logs
+tail -n 20 ~/workspace/Diffusion-WorldModel-RL/runs/stage130/logs/iql_*.out
+```

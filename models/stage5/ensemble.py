@@ -18,19 +18,28 @@ def _net(in_dim: int, out_dim: int, hidden: int) -> nn.Module:
 
 class ResidualWorldModelEnsemble(nn.Module):
     def __init__(self, obs_dim: int, action_dim: int, members: int = 5,
-                 hidden_dim: int = 256, pendulum_projection: bool = False):
+                 hidden_dim: int = 256, pendulum_projection: bool = False,
+                 predict_done: bool = False, done_pos_weight: float = 10.0):
         super().__init__()
         if members < 2:
             raise ValueError("Ensemble requires >= 2 members to estimate disagreement")
         self.obs_dim, self.action_dim = int(obs_dim), int(action_dim)
         self.members, self.hidden_dim = int(members), int(hidden_dim)
         self.pendulum_projection = bool(pendulum_projection)
+        self.predict_done = bool(predict_done)
+        self.done_pos_weight = float(done_pos_weight)
         if self.pendulum_projection and obs_dim != 3:
             raise ValueError("Pendulum projection requires 3D [cos, sin, omega] observations")
         self.nets = nn.ModuleList([
             _net(obs_dim + action_dim, obs_dim + 1, hidden_dim)
             for _ in range(members)
         ])
+        if self.predict_done:
+            self.done_nets = nn.ModuleList([
+                nn.Sequential(nn.Linear(obs_dim + action_dim, hidden_dim), nn.SiLU(),
+                              nn.Linear(hidden_dim, 1))
+                for _ in range(members)
+            ])
         for key, size in [(k, n) for k, n in [
             ("obs_mean", obs_dim), ("obs_std", obs_dim),
             ("act_mean", action_dim), ("act_std", action_dim),
@@ -83,9 +92,27 @@ class ResidualWorldModelEnsemble(nn.Module):
         reward_spread = reward_all.std(dim=0, unbiased=False) / self.reward_std.squeeze()
         return next_mean, reward_mean, spread + 0.25 * reward_spread
 
+    def predict_done_members(self, obs: Tensor, act: Tensor) -> Tensor:
+        if not self.predict_done:
+            raise RuntimeError("predict_done is disabled for this world model")
+        if obs.shape[:-1] != act.shape[:-1] or obs.shape[-1] != self.obs_dim or act.shape[-1] != self.action_dim:
+            raise ValueError("Obs/action shapes mismatch")
+        features = torch.cat([(obs - self.obs_mean) / self.obs_std,
+                              (act - self.act_mean) / self.act_std], dim=-1)
+        return torch.stack([net(features).squeeze(-1) for net in self.done_nets], dim=0)
+
+    def predict_with_done(self, obs: Tensor, act: Tensor):
+        """Return (next_mean, reward_mean, disagreement, p_done)."""
+        next_mean, reward_mean, spread = self.predict(obs, act)
+        p_done = torch.sigmoid(self.predict_done_members(obs, act)).mean(dim=0)
+        return next_mean, reward_mean, spread, p_done
+
     def bootstrap_loss(self, obs: Tensor, act: Tensor, next_obs: Tensor,
-                       reward: Tensor, indices: Tensor) -> Tensor:
+                       reward: Tensor, terminals: Tensor | None = None,
+                       indices: Tensor | None = None) -> Tensor:
         """Independent index resampling per ensemble member, shape [M,B]."""
+        if indices is None:
+            raise ValueError("indices are required")
         loss = torch.zeros((), device=obs.device)
         for m, net in enumerate(self.nets):
             ids = indices[m]
@@ -96,12 +123,22 @@ class ResidualWorldModelEnsemble(nn.Module):
             true_reward = (reward[ids].reshape(-1, 1) - self.reward_mean) / self.reward_std
             loss = loss + F.mse_loss(predicted[..., :self.obs_dim], true_delta) + \
                 F.mse_loss(predicted[..., self.obs_dim:], true_reward)
+            if self.predict_done:
+                if terminals is None:
+                    raise ValueError("terminals are required when predict_done is enabled")
+                done_logits = self.done_nets[m](features).squeeze(-1)
+                done_target = terminals[ids].reshape(-1)
+                pos_weight = torch.tensor(self.done_pos_weight, device=obs.device)
+                loss = loss + F.binary_cross_entropy_with_logits(
+                    done_logits, done_target, pos_weight=pos_weight)
         return loss / self.members
 
     @torch.no_grad()
     def validation_metrics(self, obs: Tensor, act: Tensor, next_obs: Tensor,
-                           reward: Tensor, chunk: int = 2048) -> dict[str, float]:
+                           reward: Tensor, terminals: Tensor | None = None,
+                           chunk: int = 2048) -> dict[str, float]:
         total, next_error, reward_error, disagreement = 0, 0.0, 0.0, 0.0
+        done_bce, done_pos, done_n = 0.0, 0.0, 0
         for i in range(0, obs.shape[0], chunk):
             o, a, no, r = obs[i:i+chunk], act[i:i+chunk], next_obs[i:i+chunk], reward[i:i+chunk]
             pred, pred_r, unc = self.predict(o, a)
@@ -110,15 +147,26 @@ class ResidualWorldModelEnsemble(nn.Module):
             next_error += (pred - no).square().mean(dim=-1).sum().item()
             reward_error += (pred_r - r).square().sum().item()
             disagreement += unc.sum().item()
+            if self.predict_done and terminals is not None:
+                t = terminals[i:i+chunk].reshape(-1)
+                logits = self.predict_done_members(o, a)
+                done_bce += F.binary_cross_entropy_with_logits(
+                    logits, t.unsqueeze(0).expand_as(logits), reduction='sum').item()
+                done_pos += float(t.sum().item())
+                done_n += n
         return {"next_obs_mse": next_error / total,
                 "reward_mse": reward_error / total,
-                "disagreement": disagreement / total}
+                "disagreement": disagreement / total,
+                "done_bce": (done_bce / total) if (self.predict_done and done_n) else float("nan"),
+                "done_rate": (done_pos / done_n) if (self.predict_done and done_n) else float("nan")}
 
     def payload(self, step: int = 0, val_metrics: dict | None = None) -> dict:
         return {"model_state_dict": self.state_dict(), "obs_dim": self.obs_dim,
                 "action_dim": self.action_dim, "members": self.members,
                 "hidden_dim": self.hidden_dim,
                 "pendulum_projection": self.pendulum_projection,
+                "predict_done": self.predict_done,
+                "done_pos_weight": self.done_pos_weight,
                 "step": int(step), "val_metrics": val_metrics or {}}
 
     @classmethod
@@ -127,7 +175,9 @@ class ResidualWorldModelEnsemble(nn.Module):
         from utils.checkpoint import load_torch_checkpoint
         ckpt = load_torch_checkpoint(path, map_location=device)
         model = cls(ckpt["obs_dim"], ckpt["action_dim"], ckpt["members"],
-                    ckpt["hidden_dim"], ckpt.get("pendulum_projection", False)).to(device)
+                    ckpt["hidden_dim"], ckpt.get("pendulum_projection", False),
+                    predict_done=bool(ckpt.get("predict_done", False)),
+                    done_pos_weight=float(ckpt.get("done_pos_weight", 10.0))).to(device)
         model.load_state_dict(ckpt["model_state_dict"])
         model.eval()
         for p in model.parameters():
