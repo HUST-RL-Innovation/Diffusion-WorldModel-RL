@@ -13,7 +13,14 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRIT
 repo="$HOME/workspace/Diffusion-WorldModel-RL-stage13"
 root="$HOME/workspace/Diffusion-WorldModel-RL"
 id="$SLURM_ARRAY_TASK_ID"
-if [ "${EVAL_MODE:-standard}" = "cal" ] && [ "$id" -ge 48 ]; then
+HALF=${HALF:-12}
+N_MODELS=${N_MODELS:-24}
+if [ "${EVAL_MODE:-standard}" = "cal" ]; then
+  LIMIT=$((N_MODELS * 2))
+else
+  LIMIT=$((N_MODELS * 4))
+fi
+if [ "$id" -ge "$LIMIT" ]; then
   exit 0
 fi
 if [ "${EVAL_MODE:-standard}" = "cal" ]; then
@@ -21,7 +28,7 @@ if [ "${EVAL_MODE:-standard}" = "cal" ]; then
 else
   m=$((id/4)); sh=$((id%4)); base=650000
 fi
-task=walker; seed=$((84+m)); [ "$m" -ge 12 ] && { task=hopper; seed=$((84+m-12)); }
+task=walker; seed=$((84+m)); [ "$m" -ge "$HALF" ] && { task=hopper; seed=$((84+m-HALF)); }
 cd "$repo"
 exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/gate1_eval.py \
   --repo "$repo" --models-dir "$MODELS_DIR" --out-dir "$OUT_DIR" \
