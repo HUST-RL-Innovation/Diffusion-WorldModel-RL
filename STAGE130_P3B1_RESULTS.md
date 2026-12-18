@@ -104,6 +104,23 @@ The same gate, with at most 2 accepted overrides per episode. Override rates dro
 - The dose–response (25k/50k/100k) is still in progress; `100k` IQL is running and
   25k/50k FQE/evaluation are pending on the reduced node set.
 
+### Bootstrap CIs for the cap2 candidate (paired models × starts, 20,000)
+
+| Condition | G0_L Δ vs B [95% CI] | G0_F Δ vs B [95% CI] | G2_L Δ vs B [95% CI] |
+|---|---:|---:|---:|
+| Hopper 200k standard | +25.9 [−48.0, 125.9] | +12.0 [−59.7, 94.4] | −9.6 [−87.4, 64.6] |
+| Walker 200k standard | +1.6 [−48.4, 77.5] | +6.9 [−41.0, 80.2] | +16.7 [−22.5, 98.6] |
+| Hopper 200k dense5 | +33.4 [−46.0, 144.0] | +25.6 [−45.3, 120.0] | −3.2 [−83.0, 83.4] |
+| Walker 200k dense5 | +1.5 [−47.9, 74.2] | +20.7 [−23.0, 97.9] | +14.8 [−26.1, 99.3] |
+| Hopper 200k dense1 | −16.1 [−103.3, 58.6] | −18.1 [−115.9, 64.3] | +27.1 [−28.5, 106.1] |
+| Walker 200k dense1 | +4.7 [−50.0, 86.7] | −14.1 [−82.9, 43.8] | +19.6 [−22.3, 102.6] |
+
+All cap2 contrasts have intervals including zero. The defensible Gate 2 statement is
+therefore **no collapse / no significant loss** (not a demonstrated positive gain):
+G0_L + cap2 is within noise of B at dense1 and slightly positive in point estimates
+at standard/dense5, while preserving positive 12k point estimates. A positive-gain
+claim requires holdout seeds and more power.
+
 ## Reading
 
 - **Anchor-gated H0 is the promising repair**: it is safe and marginally positive at
