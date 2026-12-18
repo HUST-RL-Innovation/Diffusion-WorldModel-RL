@@ -34,13 +34,15 @@ def main(argv=None):
     p.add_argument("--device", default="cuda")
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--wait-actor", action="store_true", help="FQE: wait until the IQL actor exists")
+    p.add_argument("--tag", default="", help="output-root suffix, e.g. _12k or _single_q")
+    p.add_argument("--single-q", action="store_true", help="FQE: train one critic (ablation)")
     args = p.parse_args(argv)
     if args.index is not None:
         task, seed = job_for(args.index)
     else:
         task, seed = args.task, args.seed
     repo = args.repo.resolve(); cfg_dir = args.config_dir; root = args.output_root
-    ckpt = root / ("checkpoints/stage130_smoke" if args.profile == "smoke" else "checkpoints/stage130")
+    ckpt = root / ("checkpoints/stage130_smoke" if args.profile == "smoke" else f"checkpoints/stage130{args.tag}")
     py = sys.executable
     if args.role == "iql":
         run([py, "-B", "scripts/stage76_train_iql.py",
@@ -61,7 +63,7 @@ def main(argv=None):
              "--actor-path", actor, "--data-dir", data_dir,
              "--policy", "iql", "--steps", steps, "--device", args.device,
              "--threads", args.threads, "--log-every", 100 if args.profile == "smoke" else 5000,
-             "--out", out], repo)
+             "--out", out] + (["--single-q"] if args.single_q else []), repo)
     elif args.role in ("world_done", "world_nodone"):
         cfg = cfg_dir / f"{args.role}_{task}_s{seed}.yaml"
         run([py, "-B", "scripts/stage5_train_model.py", "--config", cfg, "--device", args.device], repo)

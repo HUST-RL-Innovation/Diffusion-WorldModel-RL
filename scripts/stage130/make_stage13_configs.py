@@ -23,18 +23,20 @@ def main(argv=None):
     p.add_argument("--output-root", required=True, type=Path)
     p.add_argument("--profile", choices=("full", "smoke"), default="full")
     p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
+    p.add_argument("--tag", default="", help="suffix for output roots, e.g. _12k")
+    p.add_argument("--iql-steps", type=int, default=None)
     args = p.parse_args(argv)
     out = args.out_dir; out.mkdir(parents=True, exist_ok=True)
     root = args.output_root
     smoke = args.profile == "smoke"
-    iql_steps = 100 if smoke else 200000
+    iql_steps = args.iql_steps if args.iql_steps is not None else (100 if smoke else 200000)
     wm_steps = 100 if smoke else 30000
     diff_steps = 100 if smoke else 50000
     iql_base = yaml.safe_load(Path("configs/stage107_iql_walker_s43.yaml").read_text())
     wm_base = yaml.safe_load(Path("configs/stage104_world_walker_s43.yaml").read_text())
     diff_base = yaml.safe_load(Path("configs/stage104_diffusion_bc_walker_s43.yaml").read_text())
-    ckpt_root = root / ("checkpoints/stage130_smoke" if smoke else "checkpoints/stage130")
-    run_root = root / ("runs/stage130_smoke" if smoke else "runs/stage130")
+    ckpt_root = root / ("checkpoints/stage130_smoke" if smoke else f"checkpoints/stage130{args.tag}")
+    run_root = root / ("runs/stage130_smoke" if smoke else f"runs/stage130{args.tag}")
     for task, meta in TASKS.items():
         for seed in args.seeds:
             dim = meta["dim"]

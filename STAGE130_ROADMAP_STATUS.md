@@ -63,7 +63,28 @@ All 64 shared starts and the same B/L/F arms; report actual calls, early termina
 
 ## Gate 1
 
-Decision requires P1-1, P1-2, and P1-3 results. No Gate 1 verdict yet. Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 13 training.
+**Gate 1 FAIL (pre-registered rubric).** See [STAGE130_P1_RESULTS.md](STAGE130_P1_RESULTS.md).
+
+- H1 fails: Hopper 0/12 F-wins; Walker 4/12.
+- H2 fails: Hopper LF32−Shuffle 0.00; Walker +45.69 [0.00, 96.35].
+- H3/H4: done head improves F but does not restore heterogeneity; dense5/dense1 make F worse.
+- Converged IQL (200k) makes B the best arm on both tasks; Stage 12.0 F-benefit heterogeneity is not replicated.
+
+**Next branch: Phase 2B/3B (diagnostic/repair).**
+
+Phase 2B root cause is complete ([STAGE130_P2B_RESULTS.md](STAGE130_P2B_RESULTS.md)):
+
+- **12k IQL** with the same Twin-Q/done WM/DDPM restores heterogeneity and matching:
+  Hopper 6/12 F-wins, LF32−Shuffle +128.59 [45.09, 192.91]; Walker 3/12, +157.18
+  [0.00, 287.20].
+- **Single-Q FQE at 200k** still fails H1: Hopper 1/12, Walker 2/12; Twin-Q is not the
+  primary cause.
+- Done head and dense search are secondary magnitude effects, not the root cause.
+- The Stage 12.0 phenomenon is primarily an **under-training artifact**; the next move
+  is an intermediate-step dose curve and a diagnostic/repair paper line, not a
+  converged model-dependent-range claim.
+
+Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 13 training.
 
 ## Next commands
 

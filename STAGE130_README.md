@@ -9,14 +9,17 @@ decide the Gate 1 branch from the roadmap.
 
 - [STAGE130_ROADMAP_STATUS.md](STAGE130_ROADMAP_STATUS.md) — phase checklist, job IDs, Gate 1 status.
 - [STAGE130_P0_RESULTS.md](STAGE130_P0_RESULTS.md) — P0-1 shard survival diagnostics and P0-2 equal-exposure front/back result.
+- [STAGE130_GATE1_PROTOCOL.md](STAGE130_GATE1_PROTOCOL.md) — pre-registered Gate 1 rubric.
+- [STAGE130_P1_RESULTS.md](STAGE130_P1_RESULTS.md) — Gate 1 result (FAIL; Phase 2B).
+- [STAGE130_P2B_RESULTS.md](STAGE130_P2B_RESULTS.md) — root-cause ablation (training steps).
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline
 
 - **P0-1:** Hopper F−L heterogeneity is mainly survival length (length component +358.0, rate −39.3); Walker F−L has both shorter survival and lower per-step reward (length −138.7, rate −203.8). F−L sign models: Hopper 15/24, Walker 3/24.
 - **P0-2:** Equal-exposure front-8 vs back-8 on new Hopper models: front +15.24 [−10.63, 42.44], back **+197.99 [110.74, 266.62]**, interaction −11.07 [−64.27, 38.70]; actual calls 16 per mixed arm. This removes the 1-vs-15 exposure attack.
-- **P0-3:** L40 GPU pipeline works for IQL (200k), Twin-Q FQE (100k), WM done/no-done (30k), DDPM (50k); Minari exporter parameterized.
-- **Phase 1:** 12 seeds ×2 tasks (84–95) are training; P1-2 done/no-done comparison and P1-3 dense evaluation are queued/prepared. No Gate 1 verdict yet.
+- **P1 Gate 1: FAIL.** Converged (200k) IQL makes B the best arm on both tasks; Hopper F-wins 0/12, LF32−Shuffle 0; Walker F-wins 4/12, matching +45.69 [0.00, 96.35]. Done head and dense search do not restore heterogeneity.
+- **P2B root cause:** 12k IQL with the same Stage 13 components restores heterogeneity and matching (Hopper 6/12 F-wins, matching +128.59 [45.09, 192.91]; Walker 3/12, +157.18 [0.00, 287.20]). Twin-Q at 200k still fails H1. The Stage 12.0 phenomenon is primarily an **under-training artifact**.
 
 ## Code map
 

@@ -85,21 +85,23 @@ def main(argv=None):
         lf32 = np.mean([r[f"{choices[r['seed']]}_return"] for r in mm])
         shuffle = np.mean([p_f * r["F_return"] + (1 - p_f) * r["L_return"] for r in mm])
         rng = np.random.default_rng(119120)
-        boot = []
+        boot_match, boot_fl = [], []
         for _ in range(20000):
             idx = rng.integers(0, len(mm), len(mm))
             zz = z[idx]; pp = zz.mean(); ww = zz - pp
-            boot.append(float(np.mean(ww * fl[idx])))
+            boot_match.append(float(np.mean(ww * fl[idx])))
+            boot_fl.append(float(np.mean(fl[idx])))
         summary["standard_done"][task] = {
             "n_models": len(mm), "F_wins": int(sum(r["F_wins"] for r in mm)),
             "F_minus_L_mean": float(fl.mean()),
-            "F_minus_L_ci": [float(np.quantile(boot, .025)), float(np.quantile(boot, .975))],
+            "F_minus_L_ci": [float(np.quantile(boot_fl, .025)), float(np.quantile(boot_fl, .975))],
             "F_return_mean": float(np.mean([r["F_return"] for r in mm])),
             "L_return_mean": float(np.mean([r["L_return"] for r in mm])),
             "B_return_mean": float(np.mean([r["B_return"] for r in mm])),
             "LF32_choice_F": int(z.sum()),
             "LF32": float(lf32), "ShuffleLF32": float(shuffle),
             "LF32_minus_ShuffleLF32": float(lf32 - shuffle),
+            "LF32_minus_ShuffleLF32_ci": [float(np.quantile(boot_match, .025)), float(np.quantile(boot_match, .975))],
             "choices": {r["seed"]: choices[r["seed"]] for r in mm},
         }
     # done vs no-done (standard)
@@ -149,6 +151,32 @@ def main(argv=None):
                 "dense5_calls": float(np.mean([d["F_calls"] for s, d in md])),
                 "standard_length": float(np.mean([s["F_length"] for s, d in md])),
                 "dense5_length": float(np.mean([d["F_length"] for s, d in md])),
+            }
+    # dense1 6-seed pilot vs standard
+    dense1_path = root / "test_dense1_done"
+    if dense1_path.exists():
+        dense1 = read_dir(dense1_path).get("dense1", {})
+        rows_d1 = {(r["task"], r["seed"]): r for r in model_means(dense1)}
+        summary["dense1_vs_standard"] = {}
+        for task in TASKS:
+            md = [(r, rows_d1[(r["task"], r["seed"])]) for r in rows_done
+                  if r["task"] == task and (r["task"], r["seed"]) in rows_d1]
+            if not md:
+                continue
+            summary["dense1_vs_standard"][task] = {
+                "n": len(md),
+                "standard_F_minus_L": float(np.mean([s["F_minus_L"] for s, d in md])),
+                "dense1_F_minus_L": float(np.mean([d["F_minus_L"] for s, d in md])),
+                "standard_F_wins": int(sum(s["F_wins"] for s, d in md)),
+                "dense1_F_wins": int(sum(d["F_wins"] for s, d in md)),
+                "standard_F_return": float(np.mean([s["F_return"] for s, d in md])),
+                "dense1_F_return": float(np.mean([d["F_return"] for s, d in md])),
+                "standard_L_return": float(np.mean([s["L_return"] for s, d in md])),
+                "dense1_L_return": float(np.mean([d["L_return"] for s, d in md])),
+                "standard_calls": float(np.mean([s["F_calls"] for s, d in md])),
+                "dense1_calls": float(np.mean([d["F_calls"] for s, d in md])),
+                "standard_length": float(np.mean([s["F_length"] for s, d in md])),
+                "dense1_length": float(np.mean([d["F_length"] for s, d in md])),
             }
     (out / "gate1_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
