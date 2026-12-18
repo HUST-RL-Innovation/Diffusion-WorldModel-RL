@@ -86,6 +86,25 @@ Phase 2B root cause is complete ([STAGE130_P2B_RESULTS.md](STAGE130_P2B_RESULTS.
 
 Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 13 training.
 
+## Phase 2B-2 → Phase 3B-1 progress (2026-12-18)
+
+- **2B-2a mechanism**: complete. Anchor-in-pool 0%, override 100%; H0 direct Q improves
+  F dramatically vs H2 WM (Hopper 2588 vs 1774; Walker 6019 vs 5917); IQL-Q does not
+  rescue F; FQE H0 still below B on Hopper. See `STAGE130_P2B2_RESULTS.md`.
+- **2B-2c back−front**: complete. Weighted 4-batch +182.75 [95.34, 256.73]. See
+  `STAGE130_P0_RESULTS.md`.
+- **2B-2b dose**: 12k and 200k complete; 25k IQL complete; 50k IQL complete; 100k IQL
+  in progress (4/12), FQE/eval pending. Not yet summarized.
+- **3B-1 repair**: default gate safe at 200k standard/dense5 and preserves 12k gains,
+  but Hopper dense1 still −102.1. Adding `max 2 overrides/episode` removes the dense1
+  collapse: G0_L +cap2 gives −16.1 Hopper / +4.7 Walker at dense1, +25.9/+1.6 at
+  standard, +33.4/+1.5 at dense5, +15.7/+61.2 at 12k standard. **Provisional Gate 2
+  candidate: G0_L + cap2**, pending bootstrap CIs, holdout 96–107, and breadth
+  (HalfCheetah/medium-replay/TD3+BC). See `STAGE130_P3B1_RESULTS.md`.
+- Node note: hepnode1/2 are in `drain` with `Prolog error` (cannot be resumed by user
+  hlx); only hepnode3 (2×L40, 32 effective CPU cores) is usable, so dose/repair
+  evaluation runs are slower than planned.
+
 ## Next commands
 
 ```bash

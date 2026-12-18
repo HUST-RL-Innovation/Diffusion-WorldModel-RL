@@ -15,4 +15,5 @@ root="$HOME/workspace/Diffusion-WorldModel-RL"
 cd "$repo"
 exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/repair_eval.py \
   --repo "$repo" --models-dir "$MODELS_DIR" --out-dir "$OUT_DIR" --protocol "${PROTOCOL:-standard}" \
-  --index "$SLURM_ARRAY_TASK_ID" --tau "${TAU:-0.10}" --ks "${KS:-1.05}" --kq "${KQ:-1.25}" --dd "${DD:-0.00001}"
+  --index "$SLURM_ARRAY_TASK_ID" --tau "${TAU:-0.10}" --ks "${KS:-1.05}" --kq "${KQ:-1.25}" --dd "${DD:-0.00001}" \
+  --max-overrides "${MAX_OVERRIDES:-1000000}"

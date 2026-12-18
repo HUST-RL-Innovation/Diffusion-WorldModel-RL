@@ -130,7 +130,8 @@ def run_arm(env, store, variant, seed, reset, start, stride, interventions, para
                 qgap_ratio = mb["qgap"] / max(ma["qgap"], 1e-9)
                 pd_diff = mb["p_done"] - ma["p_done"]
                 is_anchor = best_idx == anchor_idx
-                gate = (not is_anchor and gain > params["tau"] and spread_ratio <= params["ks"]
+                gate = (not is_anchor and overrides < params["max_overrides"]
+                        and gain > params["tau"] and spread_ratio <= params["ks"]
                         and qgap_ratio <= params["kq"] and pd_diff <= params["dd"])
                 if gate:
                     action = best_act; overrides += 1
@@ -162,6 +163,7 @@ def main(argv=None):
     p.add_argument("--ks", type=float, default=1.05)
     p.add_argument("--kq", type=float, default=1.25)
     p.add_argument("--dd", type=float, default=1e-5)
+    p.add_argument("--max-overrides", type=int, default=10**6)
     args = p.parse_args(argv)
     setup(args.repo)
     assert 0 <= args.index < 48
@@ -170,7 +172,8 @@ def main(argv=None):
     store = Store(args.models_dir, task)
     env = gym.make("Hopper-v5" if task == "hopper" else "Walker2d-v5")
     stride, interventions = PROTOCOLS[args.protocol]
-    params = {"tau": args.tau, "ks": args.ks, "kq": args.kq, "dd": args.dd}
+    params = {"tau": args.tau, "ks": args.ks, "kq": args.kq, "dd": args.dd,
+              "max_overrides": args.max_overrides}
     variants = [("B", None, None, None),
                 ("G0_F", "fqe", 0, "F"), ("G0_L", "fqe", 0, "L"),
                 ("G2_F", "fqe", 2, "F"), ("G2_L", "fqe", 2, "L")]

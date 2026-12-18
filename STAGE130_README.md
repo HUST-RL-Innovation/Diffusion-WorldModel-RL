@@ -12,6 +12,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE130_GATE1_PROTOCOL.md](STAGE130_GATE1_PROTOCOL.md) — pre-registered Gate 1 rubric.
 - [STAGE130_P1_RESULTS.md](STAGE130_P1_RESULTS.md) — Gate 1 result (FAIL; Phase 2B).
 - [STAGE130_P2B_RESULTS.md](STAGE130_P2B_RESULTS.md) — root-cause ablation (training steps).
+- [STAGE130_P2B2_RESULTS.md](STAGE130_P2B2_RESULTS.md) — anchor/scorer/horizon mechanism decomposition.
+- [STAGE130_P3B1_RESULTS.md](STAGE130_P3B1_RESULTS.md) — anchor-gated repair and provisional Gate 2.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline
