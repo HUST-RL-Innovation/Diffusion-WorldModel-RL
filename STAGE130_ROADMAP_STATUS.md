@@ -192,6 +192,17 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   12 IQL jobs need ~6 waves (~2.4 h). No medium-replay evaluation result yet.
 - HalfCheetah task/config/eval support is not implemented yet; data is ready.
 
+### Medium-replay results (00:20, dev 84–89)
+
+- RATSB2 β=0.6, 6 models/task: all six protocol/task contrasts positive in point estimate:
+  standard Hopper +40.8/Walker +174.4; dense5 +54.4/+182.2; dense1 +11.2/+239.2.
+  All 95% CIs cross zero (6 seeds); dense1 does not collapse.
+- Hopper medium-replay Z mean 1.11, z>1.5 22.3% (vs medium 0.27 / 0.44%);
+  override rate 39.4% (Walker 24.8%). Strongest support so far for headroom/SNR.
+- **Safety + positive trend, not significant positive claim**; 12-seed run needed.
+  See `STAGE130_STAGE2_MR_RESULTS.md`.
+- HalfCheetah IQL (6 seeds) is training; TD3+BC remains open.
+
 ## Next commands
 
 ```bash

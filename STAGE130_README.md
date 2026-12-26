@@ -22,6 +22,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE130_GATE3_PROTOCOL.md](STAGE130_GATE3_PROTOCOL.md) — pre-registered RATSB2 holdout 96–107 Gate 3 criteria.
 - [STAGE130_GATE3_RESULTS.md](STAGE130_GATE3_RESULTS.md) — RATSB2 holdout 96–107: Gate 3 SAFETY-ONLY.
 - [STAGE130_STAGE2_MR_PROTOCOL.md](STAGE130_STAGE2_MR_PROTOCOL.md) — medium-replay Phase 3B-2 dev protocol.
+- [STAGE130_STAGE2_MR_RESULTS.md](STAGE130_STAGE2_MR_RESULTS.md) — RATSB2 medium-replay dev results.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline
