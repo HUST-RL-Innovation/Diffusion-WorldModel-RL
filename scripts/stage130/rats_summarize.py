@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-TASKS = ("walker", "hopper")
+TASKS = ("walker", "hopper", "halfcheetah")
 
 
 def read(raw: Path):

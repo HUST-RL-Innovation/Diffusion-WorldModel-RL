@@ -203,6 +203,17 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   See `STAGE130_STAGE2_MR_RESULTS.md`.
 - HalfCheetah IQL (6 seeds) is training; TD3+BC remains open.
 
+### HalfCheetah results (01:07, dev 84–89)
+
+- Seeds 84–89: fresh IQL 200k / done WM 30k / DDPM 50k / 5-member FQE 100k;
+  B = 5057.9.
+- RATSB2 β=0.6: standard −11.9 [−39.8, 17.1]; dense5 +17.2 [−17.4, 50.9];
+  **dense1 +125.0 [99.4, 150.9], 6/6 seeds positive**.
+- No early termination → dense1 does not collapse; instead search helps. Supports
+  termination amplification as a major cause of the Hopper/Walker dense1 collapse.
+- 6-seed dev only; TD3+BC and holdout breadth remain open. See
+  `STAGE130_STAGE2_HC_RESULTS.md`.
+
 ## Next commands
 
 ```bash
