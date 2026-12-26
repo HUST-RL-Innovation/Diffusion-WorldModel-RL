@@ -163,6 +163,17 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Minari mirror retry failed: remote server has no version for
   `mujoco/hopper/medium-replay`; dataset ID/version must be resolved before breadth.
 
+### Gate 3 holdout (2026-12-26, seeds 96–107)
+
+- Fresh 24 ×5-member FQE ensembles trained on holdout actors; RATSB2 β=0.6 evaluated.
+- Holdout Δ vs B: standard +78.5 Hopper/+6.8 Walker; dense5 +3.9/+13.7;
+  dense1 +94.5/+0.7; all pre-registered safety/no-collapse criteria pass.
+- No standard/dense5 CI lower bound >0: **GATE 3 SAFETY-ONLY**, not PASS.
+- vs Gate 2 G0_L+cap2: RATSB2 improves Hopper standard (+78.5 vs −0.7) and dense1
+  (+94.5 vs +22.5); Walker comparable.
+- Phase 3B-2 breadth is blocked on missing Minari medium-replay/HalfCheetah data;
+  TD3+BC breadth not started. See `STAGE130_GATE3_RESULTS.md`.
+
 ## Next commands
 
 ```bash

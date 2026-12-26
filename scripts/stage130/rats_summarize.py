@@ -65,7 +65,7 @@ def main():
                              for z in recs[(task, seeds[i], v)]] for i in range(len(seeds))])
             rng = np.random.default_rng(119120)
             boot = []
-            for _ in range(10000):
+            for _ in range(20000):
                 mi = rng.integers(0, arr.shape[0], arr.shape[0])
                 ri = rng.integers(0, arr.shape[1], arr.shape[1])
                 boot.append(float(np.mean(arr[mi][:, ri])))
