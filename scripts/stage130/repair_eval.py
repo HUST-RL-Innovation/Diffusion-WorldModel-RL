@@ -164,11 +164,14 @@ def main(argv=None):
     p.add_argument("--kq", type=float, default=1.25)
     p.add_argument("--dd", type=float, default=1e-5)
     p.add_argument("--max-overrides", type=int, default=10**6)
+    p.add_argument("--seed-base", type=int, default=84,
+                   help="first seed; indices map over --half seeds x 2 tasks x 4 shards")
+    p.add_argument("--half", type=int, default=6, help="number of seeds per task")
     args = p.parse_args(argv)
     setup(args.repo)
-    assert 0 <= args.index < 48
+    assert 0 <= args.index < args.half * 2 * 4
     m = args.index // 4; shard = args.index % 4
-    task = "walker" if m < 6 else "hopper"; seed = 84 + (m % 6)
+    task = "walker" if m < args.half else "hopper"; seed = args.seed_base + (m % args.half)
     store = Store(args.models_dir, task)
     env = gym.make("Hopper-v5" if task == "hopper" else "Walker2d-v5")
     stride, interventions = PROTOCOLS[args.protocol]
