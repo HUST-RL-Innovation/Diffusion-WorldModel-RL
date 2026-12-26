@@ -150,6 +150,19 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   the next options; data prep (medium-replay/HalfCheetah) failed on HuggingFace
   download timeout and was not retried.
 
+### RATSB2 candidate (same day)
+
+- Bounding only **global DDPM overrides** to 2/episode (local TR unbounded; not total
+  cap2) rescues Stage 1: **RATSB2 β=0.6** gives 12k Hopper +106.6 [2.8,212.5],
+  Walker +21.7; 200k standard +74.4/−1.1, dense5 −13.3/+21.6, dense1 +2.1/+25.5.
+- β=0.5 gives more 12k gain (+121.2/+61.7) but dense1 Hopper −36.1; β=0.7 is safer
+  at dense1 (+14.3/+28.3) but 12k Walker −26.8. Candidate: **RATSB2 β=0.6**.
+- Caveat: Hopper Z-score separation remains unresolved (independent-bootstrap ensemble
+  not trained); global proposal budget is a new component beyond the original RATS
+  protocol. Freeze candidate for Phase 3B-2 / Gate 3 only with this caveat.
+- Minari mirror retry failed: remote server has no version for
+  `mujoco/hopper/medium-replay`; dataset ID/version must be resolved before breadth.
+
 ## Next commands
 
 ```bash

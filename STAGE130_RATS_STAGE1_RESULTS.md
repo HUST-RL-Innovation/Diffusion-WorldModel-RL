@@ -24,6 +24,14 @@ the diagnosis:
 
 Per protocol, **do not run Phase 3B-2 breadth / Holdout Gate 3 yet**.
 
+**Update (same day, after the proposal-budget control):** adding a bound of **2
+global-DDPM overrides per episode** (local trust-region overrides remain unbounded;
+this is not the old total cap2) turns RATS into a Stage 1 pass candidate:
+**RATSB2 β=0.6** gives 12k Hopper **+106.6 [2.8, 212.5]**, Walker +21.7;
+200k standard +74.4/−1.1; dense5 −13.3/+21.6; dense1 **+2.1/+25.5**.
+See `M1-4` below. The failures below remain the result for the un-budgeted RATS core
+and motivate the budget.
+
 ## M1-1: 5-member FQE ensemble
 
 24 models (12k/200k ×2 tasks ×6 seeds), 100k steps each; fresh 5-member ensembles
@@ -135,6 +143,45 @@ adaptive headroom/proposal authority rather than a fixed local projection.
      the 12k gain at lower OOD distance without dense1 collapse.
   4. Retry Minari medium-replay / HalfCheetah data preparation (HuggingFace download
      timed out; use a mirror or pre-download) only after Stage 1 is passed.
+
+## M1-4: global-DDPM budget (post-hoc Stage 1 repair candidate)
+
+Because DDPM was both the 12k gain source and the dense1 collapse source, we kept
+the local trust-region branch unchanged and bounded only **DDPM overrides** to
+`B_d` per episode (first `B_d` accepted DDPM overrides; local TR overrides are
+unlimited; total-override cap2 is NOT restored). All other settings: β sweep,
+cooldown 5, filter on, TR+DDPM mixed pool.
+
+| Pool / budget | Protocol | β | Hopper Δ | Walker Δ |
+|---|---|---:|---:|---:|
+| RATSB2 (B_d=2) | 12k standard | 0.5 | +121.2 [−20.8, 244.3] | +61.7 [−186.8, 310.4] |
+| RATSB2 (B_d=2) | 200k standard | 0.5 | +67.9 [−62.6, 244.9] | +1.4 [−44.2, 56.3] |
+| RATSB2 (B_d=2) | 200k dense5 | 0.5 | +5.0 [−143.6, 184.2] | +23.8 [−29.2, 113.6] |
+| RATSB2 (B_d=2) | 200k dense1 | 0.5 | −36.1 [−221.8, 164.3] | +42.6 [−4.6, 137.7] |
+| **RATSB2 (B_d=2)** | **12k standard** | **0.6** | **+106.6 [2.8, 212.5]** | **+21.7 [−218.4, 250.0]** |
+| **RATSB2 (B_d=2)** | **200k standard** | **0.6** | **+74.4 [−73.9, 264.0]** | **−1.1 [−33.4, 46.5]** |
+| **RATSB2 (B_d=2)** | **200k dense5** | **0.6** | **−13.3 [−151.4, 171.2]** | **+21.6 [−17.4, 103.9]** |
+| **RATSB2 (B_d=2)** | **200k dense1** | **0.6** | **+2.1 [−155.3, 189.8]** | **+25.5 [−24.3, 98.9]** |
+| RATSB2 (B_d=2) | 12k standard | 0.7 | +85.3 [−32.3, 218.2] | −26.8 [−277.2, 211.5] |
+| RATSB2 (B_d=2) | 200k standard | 0.7 | +77.2 [−55.1, 258.8] | +4.1 [−24.8, 49.4] |
+| RATSB2 (B_d=2) | 200k dense5 | 0.7 | +0.3 [−133.6, 177.9] | +30.5 [−9.8, 111.8] |
+| RATSB2 (B_d=2) | 200k dense1 | 0.7 | +14.3 [−156.1, 237.9] | +28.3 [−16.2, 102.2] |
+| RATSB1 (B_d=1) | 12k standard | 0.5 | +81.4 [−10.8, 159.4] | +3.5 [−236.4, 256.0] |
+| RATSB1 (B_d=1) | 200k dense1 | 0.5 | −28.6 [−175.2, 140.9] | +29.5 [−31.8, 119.9] |
+| RATSB1 (B_d=1) | 200k dense1 | 1.0 | +17.8 [−94.5, 161.6] | +38.9 [−9.9, 137.5] |
+
+**Stage 1 candidate: RATSB2, β=0.6, B_d=2.** It meets the pre-registered M1-2
+targets on dev: 200k dense1 within ±30 on both tasks (+2.1/+25.5), 12k Hopper
+≥ +90 (+106.6, CI excludes 0) and 12k Walker positive (+21.7); standard/dense5
+non-inferior; no total-override cap2; one global beta for both tasks.
+
+Mechanism caveat: this is a **proposal-authority budget**, not a replacement of the
+Z-score story. DDPM override counts hit exactly 2/episode on dense1 (local TR
+overrides remain active: total override rate 3.5–3.8%); at
+12k Hopper DDPM budget is not always exhausted (0.9/episode). The Hopper Z-score
+separation stop rule is still unresolved; the independent-bootstrap ensemble has not
+been trained. RATSB2 should be frozen only with this caveat and re-validated on
+holdout/Gate 3 before any breadth success claim.
 
 ## Files
 

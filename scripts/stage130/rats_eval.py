@@ -100,6 +100,8 @@ def rats_step(model, obs, anchor, anchor_t, step_seed, cfg, beta):
     z = float((mean_q[best] - mean_q[0]) / (std_q[best] + std_q[0] + 1e-6))
     mean_gain = float(mean_q[best] - mean_q[0])
     overridden = bool(best != 0 and float(lcb[best]) > ucb_anchor + cfg["eps_q"])
+    n_local = 2 * cfg["k_local"] if cfg["pool_mode"] in ("mix", "tr", "proj", "proj_only") else 0
+    origin = "anchor" if best == 0 else ("local" if best <= n_local else "ddpm")
     sel = C[best] if overridden else anchor_t
     action = sel.detach().numpy()
     diag = {
@@ -107,9 +109,9 @@ def rats_step(model, obs, anchor, anchor_t, step_seed, cfg, beta):
         "safe_frac": float(safe.float().mean()), "lcb_best": float(lcb[best]),
         "ucb_anchor": ucb_anchor, "wm_ratio": float(wm_spread[best] / max(float(wm_spread[0]), 1e-9)),
         "pd_diff": float(p_done[best] - p_done[0]),
-        "sel_dist": float((sel - anchor_t).norm()),
+        "sel_dist": float((sel - anchor_t).norm()), "origin": origin,
     }
-    return action, diag, overridden
+    return action, diag, overridden, origin
 
 
 def run_arm(env, store, variant, beta, seed, reset, start, stride, interventions, cfg):
@@ -118,7 +120,7 @@ def run_arm(env, store, variant, beta, seed, reset, start, stride, interventions
     actor = model.actor
     obs, _ = env.reset(seed=reset)
     noise = np.random.default_rng([seed, reset]).integers(0, np.iinfo(np.int64).max, 1000)
-    rewards = []; term = trunc = False; calls = overrides = skipped = 0; cooldown_left = 0
+    rewards = []; term = trunc = False; calls = overrides = skipped = ddpm_overrides = 0; cooldown_left = 0
     events = []
     acc = {"z": [], "mean_gain": [], "safe_frac": [], "wm_ratio": [], "pd_diff": [], "sel_dist": []}
     for t in range(1000):
@@ -131,12 +133,17 @@ def run_arm(env, store, variant, beta, seed, reset, start, stride, interventions
                 if cooldown_left > 0:
                     cooldown_left -= 1; skipped += 1
                 else:
-                    a, d, ov = rats_step(model, obs, anchor, torch.from_numpy(anchor), noise[t], cfg, beta)
+                    a, d, ov, origin = rats_step(model, obs, anchor, torch.from_numpy(anchor), noise[t], cfg, beta)
+                    if ov and origin == "ddpm" and ddpm_overrides >= cfg["ddpm_budget"]:
+                        ov = False; a = anchor
+                        d["override_suppressed"] = True
                     action = a; calls += 1
                     for key in acc:
                         acc[key].append(d[key])
                     if ov:
                         overrides += 1; cooldown_left = cfg["cooldown"]
+                        if origin == "ddpm":
+                            ddpm_overrides += 1
                     if cfg["store_events"]:
                         events.append({"t": t, "k": k, **d})
         obs, reward, term, trunc, _ = env.step(action)
@@ -147,7 +154,7 @@ def run_arm(env, store, variant, beta, seed, reset, start, stride, interventions
     rec = {"variant": name, "beta": beta, "return": float(sum(rewards)), "length": len(rewards),
            "terminated": bool(term), "truncated": bool(trunc), "calls": calls,
            "overrides": overrides, "override_rate": overrides / calls if calls else 0.0,
-           "cooldown_skipped": skipped}
+           "ddpm_overrides": ddpm_overrides, "cooldown_skipped": skipped}
     rec.update({f"mean_{k}": (float(np.mean(v)) if v else None) for k, v in acc.items()})
     rec["z_vals"] = [float(x) for x in acc["z"]] if cfg["store_events"] else None
     if cfg["store_events"]:
@@ -177,6 +184,7 @@ def main(argv=None):
     p.add_argument("--k-local", type=int, default=8)
     p.add_argument("--k-ddpm", type=int, default=16)
     p.add_argument("--proj-radius", type=float, default=0.30)
+    p.add_argument("--ddpm-budget", type=int, default=10**6)
     args = p.parse_args(argv)
     setup(args.repo)
     assert 0 <= args.index < args.half * 2 * 4
@@ -191,6 +199,7 @@ def main(argv=None):
            "delta_d": args.delta_d, "eps_s": args.eps_s, "eps_q": args.eps_q,
            "cooldown": args.cooldown, "k_local": args.k_local, "k_ddpm": args.k_ddpm,
            "proj_radius": args.proj_radius,
+           "ddpm_budget": args.ddpm_budget,
            "store_events": args.protocol == "standard"}
     resets = list(range(RESET_BASE, RESET_BASE + 64))[shard * 16: shard * 16 + 16]
     dest = args.out_dir / "raw" / f"rats_{args.protocol}_{task}_s{seed}_sh{shard}.jsonl.gz"
@@ -206,6 +215,7 @@ def main(argv=None):
                 params = {k: cfg[k] for k in ("pool_mode", "filter", "kappa_s", "delta_d",
                                               "eps_s", "eps_q", "cooldown", "k_local", "k_ddpm")}
                 params["proj_radius"] = cfg["proj_radius"]
+                params["ddpm_budget"] = cfg["ddpm_budget"]
                 params.update({"betas": betas, "tag": args.tag, "seed_base": args.seed_base,
                                "half": args.half, "protocol": args.protocol})
                 f.write(json.dumps({"task": task, "seed": seed, "reset": reset, "start": start,

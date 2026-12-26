@@ -18,4 +18,4 @@ exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/rat
   --betas "${BETAS:-0.5,1.0,1.5,2.0}" --cooldown "${COOLDOWN:-5}" --pool-mode "${POOL_MODE:-mix}" \
   --tag "${TAG:-RATS}" --filter "${FILTER:-wm}" --kappa-s "${KAPPA_S:-1.05}" --delta-d "${DELTA_D:-0.00001}" \
   --eps-s "${EPS_S:-0.00001}" --eps-q "${EPS_Q:-0.000001}" --k-local "${K_LOCAL:-8}" --k-ddpm "${K_DDPM:-16}" \
-  --proj-radius "${PROJ_RADIUS:-0.30}"
+  --proj-radius "${PROJ_RADIUS:-0.30}" --ddpm-budget "${DDPM_BUDGET:-1000000}"
