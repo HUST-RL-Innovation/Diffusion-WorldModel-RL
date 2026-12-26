@@ -105,6 +105,18 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   hlx); only hepnode3 (2×L40, 32 effective CPU cores) is usable, so dose/repair
   evaluation runs are slower than planned.
 
+### 2026-12-26 update
+
+- Nodes recovered (hepnode0–3 all usable). 100k IQL+FQE and 100k standard/calibration
+  evaluations completed; 25k/50k calibration/eval gaps filled.
+- **Dose–response complete**: see `STAGE130_DOSE_RESULTS.md`. Hopper F-benefit is
+  already gone by 25k (F-wins 0/6, F−L −1316); Walker F−L improves gradually
+  (−550 → −575 → −458 → −175 → −132). The transition is between 12k and 25k.
+- **Holdout 96–107 launched**: 24 models (12 seeds ×2 tasks), fresh IQL 200k, Twin-Q
+  FQE 100k, done WM 30k, DDPM 50k. Training in progress; then G0_L + cap2 will be
+  evaluated on standard/dense5/dense1 with `--seed-base 96 --half 12`.
+- Gate 2 still provisional pending holdout.
+
 ## Next commands
 
 ```bash
