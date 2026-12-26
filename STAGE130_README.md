@@ -19,6 +19,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE130_GATE2_RESULTS.md](STAGE130_GATE2_RESULTS.md) — holdout 96–107 result: Gate 2 PASS (safety).
 - [STAGE130_RATS_STAGE1_PROTOCOL.md](STAGE130_RATS_STAGE1_PROTOCOL.md) — pre-registered RATS Stage 1 predictions/criteria.
 - [STAGE130_RATS_STAGE1_RESULTS.md](STAGE130_RATS_STAGE1_RESULTS.md) — RATS/TR/DDPM Stage 1 results (core not passed; TR solves dense1).
+- [STAGE130_GATE3_PROTOCOL.md](STAGE130_GATE3_PROTOCOL.md) — pre-registered RATSB2 holdout 96–107 Gate 3 criteria.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline
