@@ -176,7 +176,8 @@ def main(argv=None):
     store = Store(args.models_dir, args.fqe_dir, task)
     env = gym.make("Hopper-v5" if task == "hopper" else "Walker2d-v5")
     stride, interventions = PROTOCOLS[args.protocol]
-    betas = [float(x) for x in args.betas.split(",") if x.strip()]
+    import re
+    betas = [float(x) for x in re.split(r"[,:]", args.betas) if x.strip()]
     cfg = {"pool_mode": args.pool_mode, "filter": args.filter, "kappa_s": args.kappa_s,
            "delta_d": args.delta_d, "eps_s": args.eps_s, "eps_q": args.eps_q,
            "cooldown": args.cooldown, "k_local": args.k_local, "k_ddpm": args.k_ddpm,

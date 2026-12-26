@@ -58,6 +58,7 @@ def main():
             if not models:
                 continue
             deltas = np.array([m["delta"] for m in models])
+            all_rr = [z for (t, s, vv), zs in recs.items() if t == task and vv == v for z in zs]
             # paired bootstrap over models and resets
             seeds = [m["seed"] for m in models]
             arr = np.array([[float(z["return"]) - base[seeds[i]][int(z["reset"])]
@@ -76,6 +77,9 @@ def main():
                 "delta_vs_B": float(deltas.mean()),
                 "delta_ci": [float(np.quantile(boot, .025)), float(np.quantile(boot, .975))],
                 "wins_vs_B": int(np.sum(deltas > 0)),
+                "override_rate": float(np.mean([z["override_rate"] for z in all_rr])) if all_rr else None,
+                "cooldown_skipped": float(np.mean([z["cooldown_skipped"] for z in all_rr])) if all_rr else None,
+                "calls": float(np.mean([z["calls"] for z in all_rr])) if all_rr else None,
                 "z_mean": float(zarr.mean()) if len(zarr) else None,
                 "z_p90": float(np.quantile(zarr, .90)) if len(zarr) else None,
                 "z_frac_gt1": float(np.mean(zarr > 1.0)) if len(zarr) else None,

@@ -127,6 +127,24 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Next: Phase 3B-2 breadth (HalfCheetah-v5, medium-replay, TD3+BC) before any
   superiority claim. See `STAGE130_GATE2_RESULTS.md`.
 
+### RATS Stage 1 (2026-12-26, dev 84–89)
+
+- 24 five-member FQE ensembles trained (12k/200k ×2 tasks ×6 seeds, 100k steps).
+- RATS mixed pool β=0.5: 12k Hopper +121.1, Walker +70.7; 200k standard
+  +68.0/+1.1; but **200k dense1 Hopper −408.4** (β=2 still −102.8). No single β
+  passes safety + gains.
+- TR-only pool solves dense1: β=0.5 200k standard +72.2/+1.9, dense5 +55.5/+17.3,
+  dense1 +9.9/+40.7 (Walker CI lower >0); but 12k gains only +11.5/+32.9.
+- DDPM-only reproduces dense1 Hopper −426.0 and 12k gains +119.8/+77.4; DDPM is
+  the dense1 collapse source and the weak-policy gain source; fixed mix inherits the
+  collapse.
+- Z separation: Walker z>1.5 4.8% (12k) vs 0.65% (200k); Hopper 0.17% vs 0.44% —
+  Hopper separation fails; ensemble std does not differ (Walker 1.16 vs 1.09,
+  Hopper 0.42 vs 0.45).
+- **Stage 1 not passed**; no Phase 3B-2 breadth or holdout. Next: independent-bootstrap
+  / RPF ensemble diversity, adaptive/AWR proposal authority. See
+  `STAGE130_RATS_STAGE1_RESULTS.md`.
+
 ## Next commands
 
 ```bash

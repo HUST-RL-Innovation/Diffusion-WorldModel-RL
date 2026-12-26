@@ -17,6 +17,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE130_DOSE_RESULTS.md](STAGE130_DOSE_RESULTS.md) — 12k–200k convergence dose–response.
 - [STAGE130_GATE2_PROTOCOL.md](STAGE130_GATE2_PROTOCOL.md) — pre-registered holdout 96–107 Gate 2 criteria.
 - [STAGE130_GATE2_RESULTS.md](STAGE130_GATE2_RESULTS.md) — holdout 96–107 result: Gate 2 PASS (safety).
+- [STAGE130_RATS_STAGE1_PROTOCOL.md](STAGE130_RATS_STAGE1_PROTOCOL.md) — pre-registered RATS Stage 1 predictions/criteria.
+- [STAGE130_RATS_STAGE1_RESULTS.md](STAGE130_RATS_STAGE1_RESULTS.md) — RATS/TR/DDPM Stage 1 results (core not passed; TR solves dense1).
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline
