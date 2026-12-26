@@ -19,7 +19,8 @@ import gymnasium as gym
 import numpy as np
 import torch
 
-TASKS = ["walker", "hopper"]
+TASKS = ["walker", "hopper", "halfcheetah"]
+ENVS = {"walker": "Walker2d-v5", "hopper": "Hopper-v5", "halfcheetah": "HalfCheetah-v5"}
 SEEDS = list(range(84, 90))
 RESET_BASE = 650000
 PROTOCOLS = {"standard": (5, 16), "dense5": (5, 200), "dense1": (1, 1000)}
@@ -172,6 +173,7 @@ def main(argv=None):
     p.add_argument("--index", type=int, required=True, help="0-47 for dev 6 seeds x2 tasks x4 shards")
     p.add_argument("--seed-base", type=int, default=84)
     p.add_argument("--half", type=int, default=6)
+    p.add_argument("--task", choices=TASKS, default=None, help="evaluate one task only; index maps seeds x4 shards")
     p.add_argument("--betas", default="0.5,1.0,1.5,2.0")
     p.add_argument("--cooldown", type=int, default=5)
     p.add_argument("--pool-mode", choices=("mix", "tr", "ddpm", "proj", "proj_only"), default="mix")
@@ -187,11 +189,16 @@ def main(argv=None):
     p.add_argument("--ddpm-budget", type=int, default=10**6)
     args = p.parse_args(argv)
     setup(args.repo)
-    assert 0 <= args.index < args.half * 2 * 4
     m = args.index // 4; shard = args.index % 4
-    task = "walker" if m < args.half else "hopper"; seed = args.seed_base + (m % args.half)
+    if args.task is not None:
+        assert 0 <= m < args.half
+        task = args.task
+    else:
+        assert 0 <= args.index < args.half * 2 * 4
+        task = "walker" if m < args.half else "hopper"; m = m % args.half
+    seed = args.seed_base + (m % args.half)
     store = Store(args.models_dir, args.fqe_dir, task)
-    env = gym.make("Hopper-v5" if task == "hopper" else "Walker2d-v5")
+    env = gym.make(ENVS[task])
     stride, interventions = PROTOCOLS[args.protocol]
     import re
     betas = [float(x) for x in re.split(r"[,:]", args.betas) if x.strip()]

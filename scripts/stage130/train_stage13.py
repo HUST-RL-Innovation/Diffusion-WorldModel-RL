@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-TASKS = ["walker", "hopper"]
+TASKS = ["walker", "hopper", "halfcheetah"]
 SEEDS = list(range(84, 96))
 
 
