@@ -34,17 +34,21 @@ def setup(repo: Path):
 
 
 class Store:
-    def __init__(self, models_dir: Path, fqe_dir: Path, task: str):
+    def __init__(self, repo: Path, models_dir: Path, fqe_dir: Path, task: str, policy: str = "iql"):
+        self.repo, self.policy = Path(repo), policy
         self.models_dir, self.fqe_dir, self.task, self.cache = Path(models_dir), Path(fqe_dir), task, {}
 
     def get(self, seed: int):
         if seed not in self.cache:
-            from scripts.stage105_walker_audit import TeacherAdapter, load_iql, load_diff
+            from scripts.stage105_walker_audit import TeacherAdapter, load_diff
+            from train_fqe_twin import load_actor
             from models.stage5 import ResidualWorldModelEnsemble
             from train_fqe_ensemble import load_fqe_ensemble
             label = f"{self.task}_s{seed}"
+            actor_prefix = "iql" if self.policy == "iql" else "td3bc"
+            actor, _ = load_actor(self.repo, seed, self.policy, self.models_dir / f"{actor_prefix}_{label}.pt")
             self.cache[seed] = type("M", (), {
-                "actor": load_iql(self.models_dir / f"iql_{label}.pt"),
+                "actor": actor,
                 "proposal": load_diff(self.models_dir / f"diff_{label}.pt"),
                 "world": ResidualWorldModelEnsemble.from_checkpoint(
                     str(self.models_dir / f"world_done_{label}.pt"), device="cpu"),
@@ -173,6 +177,7 @@ def main(argv=None):
     p.add_argument("--index", type=int, required=True, help="0-47 for dev 6 seeds x2 tasks x4 shards")
     p.add_argument("--seed-base", type=int, default=84)
     p.add_argument("--half", type=int, default=6)
+    p.add_argument("--policy", choices=("iql", "td3bc"), default="iql")
     p.add_argument("--task", choices=TASKS, default=None, help="evaluate one task only; index maps seeds x4 shards")
     p.add_argument("--betas", default="0.5,1.0,1.5,2.0")
     p.add_argument("--cooldown", type=int, default=5)
@@ -197,7 +202,7 @@ def main(argv=None):
         assert 0 <= args.index < args.half * 2 * 4
         task = "walker" if m < args.half else "hopper"; m = m % args.half
     seed = args.seed_base + (m % args.half)
-    store = Store(args.models_dir, args.fqe_dir, task)
+    store = Store(args.repo, args.models_dir, args.fqe_dir, task, args.policy)
     env = gym.make(ENVS[task])
     stride, interventions = PROTOCOLS[args.protocol]
     import re
