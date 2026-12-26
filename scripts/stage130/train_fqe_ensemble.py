@@ -1,0 +1,179 @@
+"""Stage 13.0 RATS: train an M-member independent FQE ensemble for a frozen actor."""
+from __future__ import annotations
+
+import argparse
+import copy
+import csv
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+
+# Reuse the audited data/actor loaders from the Twin-Q trainer.
+from train_fqe_twin import load_actor, load_split, prepare, mlp
+
+
+class EnsembleFQECritic(nn.Module):
+    def __init__(self, obs_dim, action_dim, hidden, num_critics=5, reward_scale=0.1):
+        super().__init__()
+        self.num_critics = int(num_critics)
+        self.reward_scale = reward_scale
+        self.nets = nn.ModuleList([mlp(obs_dim + action_dim, 1, hidden)
+                                   for _ in range(self.num_critics)])
+        self.register_buffer("obs_mean", torch.zeros(obs_dim))
+        self.register_buffer("obs_std", torch.ones(obs_dim))
+
+    def _scaled(self, net, obs, action):
+        normalized_obs = (obs - self.obs_mean) / self.obs_std
+        return net(torch.cat((normalized_obs, action), dim=-1)).squeeze(-1)
+
+    def q_all(self, obs, action):
+        """[M, B] raw Q values in reward units."""
+        return torch.stack([self._scaled(net, obs, action) for net in self.nets], dim=0) / self.reward_scale
+
+    def scaled_q_all(self, obs, action):
+        return torch.stack([self._scaled(net, obs, action) for net in self.nets], dim=0)
+
+    def q_stats(self, obs, action):
+        qs = self.q_all(obs, action)
+        return qs.mean(0), qs.std(0, unbiased=True), qs.min(0).values
+
+    def q1(self, obs, action):
+        return self.q_all(obs, action)[0]
+
+    def q2(self, obs, action):
+        return self.q_all(obs, action)[1]
+
+    def forward(self, obs, action):
+        return self.q1(obs, action)
+
+
+def load_fqe_ensemble(checkpoint, device="cpu"):
+    payload = torch.load(checkpoint, map_location=device, weights_only=True)
+    arch = dict(payload["architecture"])
+    arch.setdefault("num_critics", int(payload.get("num_critics", 5)))
+    critic = EnsembleFQECritic(**arch)
+    critic.load_state_dict(payload["critic"])
+    return critic.to(device).eval().requires_grad_(False)
+
+
+def train(args):
+    repo = args.repo.resolve()
+    torch.set_num_threads(args.threads)
+    fit_seed = args.seed if args.fit_seed is None else args.fit_seed
+    torch.manual_seed(fit_seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(fit_seed)
+    device = torch.device(args.device)
+    agent, actor_path = load_actor(repo, args.seed, args.policy, args.actor_path)
+    data_dir = repo / args.data_dir
+    train_ids, train_split = load_split(data_dir / "train.npz", agent.obs_dim, agent.action_dim)
+    val_ids, val_split = load_split(data_dir / "val.npz", agent.obs_dim, agent.action_dim)
+    if np.intersect1d(train_ids, val_ids).size:
+        raise ValueError("Training and validation episodes overlap")
+
+    architecture = {"obs_dim": agent.obs_dim, "action_dim": agent.action_dim,
+                    "hidden": args.hidden, "reward_scale": 0.1,
+                    "num_critics": args.num_critics}
+    # Independent member initialization; create each net under a distinct seed.
+    critic = EnsembleFQECritic(**architecture)
+    for m, net in enumerate(critic.nets):
+        torch.manual_seed(fit_seed * 100 + m)
+        net.apply(lambda mod: mod.reset_parameters() if hasattr(mod, "reset_parameters") else mod)
+    critic.obs_mean.copy_(train_split[0].mean(dim=0))
+    critic.obs_std.copy_(train_split[0].std(dim=0, unbiased=False).clamp_min(1e-3))
+    fit = prepare(train_split, agent, critic.reward_scale)
+    heldout = prepare(val_split, agent, critic.reward_scale)
+    del train_split, val_split, agent
+    fit = tuple(x.to(device) for x in fit)
+    heldout = tuple(x.to(device) for x in heldout)
+    critic = critic.to(device)
+    target = copy.deepcopy(critic).requires_grad_(False)
+    optimizer = torch.optim.Adam(critic.parameters(), lr=3e-4)
+    sampler = torch.Generator().manual_seed(fit_seed + 130000)
+    diagnostic_rng = torch.Generator().manual_seed(fit_seed + 130100)
+    val_indices = torch.randperm(len(heldout[0]), generator=diagnostic_rng)[:4096].to(device)
+    start = time.perf_counter()
+    episode_counts = {"train": int(train_ids.size), "val": int(val_ids.size)}
+    transition_counts = {"train": len(fit[0]), "val": len(heldout[0])}
+    print(f"FQE ensemble M={args.num_critics} policy={args.policy} seed={args.seed} device={device} "
+          f"episodes={episode_counts} transitions={transition_counts}", flush=True)
+    metrics_path = args.out.with_suffix(".csv")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with metrics_path.open("x", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(("step", "train_td_ema", "val_td_rmse", "val_q_mean", "val_q_std",
+                         "ens_std_mean", "elapsed_s"))
+        ema = 0.0
+        for step in range(1, args.steps + 1):
+            idx = torch.randint(len(fit[0]), (args.batch_size,), generator=sampler).to(device)
+            obs, actions, rewards, next_obs, next_actions, bootstrap = (c[idx] for c in fit)
+            with torch.no_grad():
+                tail = target.scaled_q_all(next_obs, next_actions).mean(0)
+                labels = rewards + 0.99 * bootstrap * tail
+            res = critic.scaled_q_all(obs, actions) - labels.unsqueeze(0)
+            loss = res.square().mean()
+            optimizer.zero_grad(set_to_none=True)
+            loss.backward()
+            optimizer.step()
+            with torch.no_grad():
+                for parameter, target_parameter in zip(critic.parameters(), target.parameters()):
+                    target_parameter.lerp_(parameter, 0.01)
+                ema = 0.99 * ema + 0.01 * float(loss)
+                if step == 1 or step % args.log_every == 0 or step == args.steps:
+                    train_rmse = (ema / (1.0 - 0.99 ** step)) ** 0.5 / critic.reward_scale
+                    vobs, vacts = heldout[0][val_indices], heldout[1][val_indices]
+                    vrew, vnobs, vnacts, vboot = (heldout[i][val_indices] for i in (2, 3, 4, 5))
+                    with torch.no_grad():
+                        vlabels = vrew + 0.99 * vboot * target.scaled_q_all(vnobs, vnacts).mean(0)
+                        vres = critic.scaled_q_all(vobs, vacts) - vlabels.unsqueeze(0)
+                        val_rmse = float(vres.square().mean().sqrt()) / critic.reward_scale
+                        qall = critic.q_all(vobs, vacts)
+                        qmean = float(qall.mean()); qstd = float(qall.mean(0).std(unbiased=False))
+                        ens_std = float(qall.std(0, unbiased=True).mean())
+                    stats = (train_rmse, val_rmse, qmean, qstd, ens_std, time.perf_counter() - start)
+                    if not np.isfinite(stats).all():
+                        raise RuntimeError(f"Nonfinite FQE diagnostics at step {step}")
+                    writer.writerow((step, *stats)); stream.flush()
+                    print(f"step={step} train_td_rmse={train_rmse:.3f} val_td_rmse={val_rmse:.3f} "
+                          f"val_q_mean={qmean:.3f} val_q_std={qstd:.3f} ens_std={ens_std:.3f}", flush=True)
+
+    payload = {"critic": critic.state_dict(), "architecture": architecture,
+               "num_critics": args.num_critics, "ensemble": True,
+               "policy": args.policy, "seed": args.seed, "fit_seed": fit_seed,
+               "steps": args.steps, "gamma": 0.99, "target_tau": 0.01,
+               "learning_rate": 3e-4, "batch_size": args.batch_size,
+               "episode_counts": episode_counts, "transition_counts": transition_counts,
+               "actor": str(actor_path), "device": str(device)}
+    with args.out.open("xb") as stream:
+        torch.save(payload, stream)
+    print(f"saved={args.out}", flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--repo", required=True, type=Path)
+    p.add_argument("--seed", default=84, type=int)
+    p.add_argument("--fit-seed", type=int)
+    p.add_argument("--actor-path", required=True, type=Path)
+    p.add_argument("--data-dir", required=True, type=Path)
+    p.add_argument("--policy", choices=("iql", "td3bc"), default="iql")
+    p.add_argument("--out", required=True, type=Path)
+    p.add_argument("--steps", default=100000, type=int)
+    p.add_argument("--num-critics", default=5, type=int)
+    p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    p.add_argument("--threads", default=1, type=int)
+    p.add_argument("--batch-size", default=256, type=int)
+    p.add_argument("--hidden", default=256, type=int)
+    p.add_argument("--log-every", default=5000, type=int)
+    args = p.parse_args()
+    if args.out.suffix != ".pt" or args.out.exists() or args.out.with_suffix(".csv").exists():
+        p.error("--out must be an unused .pt path with no adjacent .csv")
+    train(args)
+
+
+if __name__ == "__main__":
+    main()

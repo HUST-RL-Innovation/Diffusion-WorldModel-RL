@@ -1,0 +1,212 @@
+"""Stage 13.0 RATS evaluation: resolution-aware trust-region test-time search.
+
+Implements the roadmap's core method:
+  anchor + local trust-region Gaussian proposals + DDPM proposals;
+  Filter-Before-Argmax using 5-member WM spread and done risk;
+  5-member FQE mean/std; LCB = mean - beta*std; require LCB(a*) > UCB(anchor);
+  event-triggered cooldown (default c=5).
+No online calibration, no cap2.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import sys
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+import torch
+
+TASKS = ["walker", "hopper"]
+SEEDS = list(range(84, 90))
+RESET_BASE = 650000
+PROTOCOLS = {"standard": (5, 16), "dense5": (5, 200), "dense1": (1, 1000)}
+
+
+def setup(repo: Path):
+    for p in [str(repo / "scripts/stage120"), str(repo / "scripts/stage130"),
+              str(repo), str(repo / "scripts")]:
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+
+class Store:
+    def __init__(self, models_dir: Path, fqe_dir: Path, task: str):
+        self.models_dir, self.fqe_dir, self.task, self.cache = Path(models_dir), Path(fqe_dir), task, {}
+
+    def get(self, seed: int):
+        if seed not in self.cache:
+            from scripts.stage105_walker_audit import TeacherAdapter, load_iql, load_diff
+            from models.stage5 import ResidualWorldModelEnsemble
+            from train_fqe_ensemble import load_fqe_ensemble
+            label = f"{self.task}_s{seed}"
+            self.cache[seed] = type("M", (), {
+                "actor": load_iql(self.models_dir / f"iql_{label}.pt"),
+                "proposal": load_diff(self.models_dir / f"diff_{label}.pt"),
+                "world": ResidualWorldModelEnsemble.from_checkpoint(
+                    str(self.models_dir / f"world_done_{label}.pt"), device="cpu"),
+                "fqe": load_fqe_ensemble(self.fqe_dir / f"fqe_{label}.pt", device="cpu"),
+                "TeacherAdapter": TeacherAdapter,
+            })()
+        return self.cache[seed]
+
+
+@torch.inference_mode()
+def rats_step(model, obs, anchor, anchor_t, step_seed, cfg, beta):
+    """One RATS search decision. Returns (action, diagnostics, overridden)."""
+    actor, proposal, world = model.actor, model.proposal, model.world
+
+    # 1. Anchor + policy-aligned local trust-region + global diffusion proposals.
+    torch.manual_seed(int(step_seed))
+    cands = [anchor_t.view(1, -1)]
+    if cfg["pool_mode"] in ("mix", "tr"):
+        gen = torch.Generator().manual_seed(int(step_seed))
+        for sigma in (0.05, 0.15):
+            eps = torch.randn(cfg["k_local"], anchor_t.numel(), generator=gen) * sigma
+            cands.append(torch.clamp(anchor_t.view(1, -1) + eps, -1.0, 1.0))
+    if cfg["pool_mode"] in ("mix", "ddpm"):
+        cands.append(proposal.sample_many(torch.as_tensor(obs, dtype=torch.float32).view(1, -1),
+                                          num_samples=cfg["k_ddpm"])[0])
+    C = torch.cat(cands, dim=0)
+    states = torch.as_tensor(obs, dtype=torch.float32).view(1, -1).repeat(len(C), 1)
+
+    # 2. Batch WM safety metrics and ensemble-FQE statistics (single forward each).
+    _, _, wm_spread, p_done = world.predict_with_done(states, C)
+    mean_q, std_q, _ = model.fqe.q_stats(states, C)
+
+    # 3. Filter-Before-Argmax: anchor always safe.
+    if cfg["filter"] == "wm":
+        safe = ((wm_spread <= cfg["kappa_s"] * wm_spread[0] + cfg["eps_s"])
+                & (p_done <= p_done[0] + cfg["delta_d"]))
+        safe[0] = True
+    else:
+        safe = torch.ones(len(C), dtype=torch.bool)
+    lcb = mean_q - beta * std_q
+    masked = torch.where(safe, lcb, torch.full_like(lcb, -1e9))
+    best = int(masked.argmax())
+
+    # 4. Dimensionless Z-score resolution test: LCB(a*) > UCB(a_B).
+    ucb_anchor = float(mean_q[0] + beta * std_q[0])
+    z = float((mean_q[best] - mean_q[0]) / (std_q[best] + std_q[0] + 1e-6))
+    mean_gain = float(mean_q[best] - mean_q[0])
+    overridden = bool(best != 0 and float(lcb[best]) > ucb_anchor + cfg["eps_q"])
+    sel = C[best] if overridden else anchor_t
+    action = sel.detach().numpy()
+    diag = {
+        "z": z, "mean_gain": mean_gain, "best_idx": best, "override": overridden,
+        "safe_frac": float(safe.float().mean()), "lcb_best": float(lcb[best]),
+        "ucb_anchor": ucb_anchor, "wm_ratio": float(wm_spread[best] / max(float(wm_spread[0]), 1e-9)),
+        "pd_diff": float(p_done[best] - p_done[0]),
+        "sel_dist": float((sel - anchor_t).norm()),
+    }
+    return action, diag, overridden
+
+
+def run_arm(env, store, variant, beta, seed, reset, start, stride, interventions, cfg):
+    name = variant
+    model = store.get(seed)
+    actor = model.actor
+    obs, _ = env.reset(seed=reset)
+    noise = np.random.default_rng([seed, reset]).integers(0, np.iinfo(np.int64).max, 1000)
+    rewards = []; term = trunc = False; calls = overrides = skipped = 0; cooldown_left = 0
+    events = []
+    acc = {"z": [], "mean_gain": [], "safe_frac": [], "wm_ratio": [], "pd_diff": [], "sel_dist": []}
+    for t in range(1000):
+        anchor = np.asarray(actor.act(obs), dtype=np.float32)
+        action = anchor
+        rel = t - start
+        if name != "B" and 0 <= rel and rel % stride == 0:
+            k = rel // stride
+            if k < interventions:
+                if cooldown_left > 0:
+                    cooldown_left -= 1; skipped += 1
+                else:
+                    a, d, ov = rats_step(model, obs, anchor, torch.from_numpy(anchor), noise[t], cfg, beta)
+                    action = a; calls += 1
+                    for key in acc:
+                        acc[key].append(d[key])
+                    if ov:
+                        overrides += 1; cooldown_left = cfg["cooldown"]
+                    if cfg["store_events"]:
+                        events.append({"t": t, "k": k, **d})
+        obs, reward, term, trunc, _ = env.step(action)
+        rewards.append(float(reward))
+        if term or trunc:
+            break
+    assert term or trunc
+    rec = {"variant": name, "beta": beta, "return": float(sum(rewards)), "length": len(rewards),
+           "terminated": bool(term), "truncated": bool(trunc), "calls": calls,
+           "overrides": overrides, "override_rate": overrides / calls if calls else 0.0,
+           "cooldown_skipped": skipped}
+    rec.update({f"mean_{k}": (float(np.mean(v)) if v else None) for k, v in acc.items()})
+    rec["z_vals"] = [float(x) for x in acc["z"]] if cfg["store_events"] else None
+    if cfg["store_events"]:
+        rec["events"] = events
+    return rec
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--repo", required=True, type=Path)
+    p.add_argument("--models-dir", required=True, type=Path)
+    p.add_argument("--fqe-dir", required=True, type=Path)
+    p.add_argument("--out-dir", required=True, type=Path)
+    p.add_argument("--protocol", choices=tuple(PROTOCOLS), default="standard")
+    p.add_argument("--index", type=int, required=True, help="0-47 for dev 6 seeds x2 tasks x4 shards")
+    p.add_argument("--seed-base", type=int, default=84)
+    p.add_argument("--half", type=int, default=6)
+    p.add_argument("--betas", default="0.5,1.0,1.5,2.0")
+    p.add_argument("--cooldown", type=int, default=5)
+    p.add_argument("--pool-mode", choices=("mix", "tr", "ddpm"), default="mix")
+    p.add_argument("--tag", default="RATS")
+    p.add_argument("--filter", choices=("wm", "none"), default="wm")
+    p.add_argument("--kappa-s", type=float, default=1.05)
+    p.add_argument("--delta-d", type=float, default=1e-5)
+    p.add_argument("--eps-s", type=float, default=1e-5)
+    p.add_argument("--eps-q", type=float, default=1e-6)
+    p.add_argument("--k-local", type=int, default=8)
+    p.add_argument("--k-ddpm", type=int, default=16)
+    args = p.parse_args(argv)
+    setup(args.repo)
+    assert 0 <= args.index < args.half * 2 * 4
+    m = args.index // 4; shard = args.index % 4
+    task = "walker" if m < args.half else "hopper"; seed = args.seed_base + (m % args.half)
+    store = Store(args.models_dir, args.fqe_dir, task)
+    env = gym.make("Hopper-v5" if task == "hopper" else "Walker2d-v5")
+    stride, interventions = PROTOCOLS[args.protocol]
+    betas = [float(x) for x in args.betas.split(",") if x.strip()]
+    cfg = {"pool_mode": args.pool_mode, "filter": args.filter, "kappa_s": args.kappa_s,
+           "delta_d": args.delta_d, "eps_s": args.eps_s, "eps_q": args.eps_q,
+           "cooldown": args.cooldown, "k_local": args.k_local, "k_ddpm": args.k_ddpm,
+           "store_events": args.protocol == "standard"}
+    resets = list(range(RESET_BASE, RESET_BASE + 64))[shard * 16: shard * 16 + 16]
+    dest = args.out_dir / "raw" / f"rats_{args.protocol}_{task}_s{seed}_sh{shard}.jsonl.gz"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        raise FileExistsError(dest)
+    with gzip.open(dest.with_suffix(".partial"), "xt", compresslevel=4) as f:
+        for reset in resets:
+            start = int(np.random.default_rng([114, reset]).integers(5, 25))
+            for beta in betas:
+                variant = f"{args.tag}_b{beta:g}"
+                z = run_arm(env, store, variant, beta, seed, reset, start, stride, interventions, cfg)
+                params = {k: cfg[k] for k in ("pool_mode", "filter", "kappa_s", "delta_d",
+                                              "eps_s", "eps_q", "cooldown", "k_local", "k_ddpm")}
+                params.update({"betas": betas, "tag": args.tag, "seed_base": args.seed_base,
+                               "half": args.half, "protocol": args.protocol})
+                f.write(json.dumps({"task": task, "seed": seed, "reset": reset, "start": start,
+                                    "protocol": args.protocol, "params": params,
+                                    **z}, allow_nan=False, separators=(",", ":")) + "\n")
+            # base arm once
+            z = run_arm(env, store, "B", None, seed, reset, start, stride, interventions, cfg)
+            f.write(json.dumps({"task": task, "seed": seed, "reset": reset, "start": start,
+                                "protocol": args.protocol, "params": {"base": True}, **z},
+                               allow_nan=False, separators=(",", ":")) + "\n")
+    env.close(); dest.with_suffix(".partial").replace(dest)
+    print(json.dumps({"task": task, "seed": seed, "shard": shard, "protocol": args.protocol}))
+
+
+if __name__ == "__main__":
+    main()
