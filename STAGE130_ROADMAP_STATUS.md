@@ -144,6 +144,11 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - **Stage 1 not passed**; no Phase 3B-2 breadth or holdout. Next: independent-bootstrap
   / RPF ensemble diversity, adaptive/AWR proposal authority. See
   `STAGE130_RATS_STAGE1_RESULTS.md`.
+- Zero-retrain projected-DDPM control (`proj`, radius 0.30) also tested: 200k dense1
+  Hopper −46.2 (no catastrophe) but 12k Hopper +12.3 / Walker −64.0; projection does
+  not recover weak-policy gains. AWR-DDPM / independent-bootstrap ensemble remain
+  the next options; data prep (medium-replay/HalfCheetah) failed on HuggingFace
+  download timeout and was not retried.
 
 ## Next commands
 

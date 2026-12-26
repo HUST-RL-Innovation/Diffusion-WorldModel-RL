@@ -100,6 +100,24 @@ Standard Z-score distribution (RATS β=0.5):
 - TR-only has weak-policy gains much below the Stage 1 target (+11.5 vs +90 Hopper).
   The tradeoff is not solved by β alone.
 
+### Additional zero-retrain control: projected DDPM directions (radius 0.30)
+
+We also projected every DDPM candidate toward `a_B` to radius 0.30 (`proj` pool:
+anchor + local Gaussian + projected DDPM; no retraining):
+
+| Protocol | β | Hopper Δ | Walker Δ |
+|---|---:|---:|---:|
+| 12k standard | 0.5 | +12.3 [−29.9, 46.0] | −64.0 [−315.8, 178.4] |
+| 200k standard | 0.5 | +74.2 [−40.0, 245.3] | +10.4 [−26.2, 61.8] |
+| 200k dense5 | 0.5 | +23.9 [−103.0, 180.2] | +25.2 [−23.8, 115.4] |
+| 200k dense1 | 0.5 | −46.2 [−153.2, 49.7] | +46.5 [3.7, 132.2] |
+
+Projection removes the dense1 catastrophe (−46 vs −408 for unprojected mix), but
+**does not recover the 12k gain** (Hopper +12.3, Walker −64.0). The weak-policy gain
+comes from DDPM directions that are far outside the local trust region; merely
+reducing their radius is not enough. This strengthens the case for AWR-DDPM or an
+adaptive headroom/proposal authority rather than a fixed local projection.
+
 ## Decision and next steps
 
 - **Stage 1 RATS core is not passed**: mixed RATS fails dense1 safety; TR-only passes

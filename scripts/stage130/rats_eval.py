@@ -61,14 +61,22 @@ def rats_step(model, obs, anchor, anchor_t, step_seed, cfg, beta):
     # 1. Anchor + policy-aligned local trust-region + global diffusion proposals.
     torch.manual_seed(int(step_seed))
     cands = [anchor_t.view(1, -1)]
-    if cfg["pool_mode"] in ("mix", "tr"):
+    if cfg["pool_mode"] in ("mix", "tr", "proj", "proj_only"):
         gen = torch.Generator().manual_seed(int(step_seed))
         for sigma in (0.05, 0.15):
             eps = torch.randn(cfg["k_local"], anchor_t.numel(), generator=gen) * sigma
             cands.append(torch.clamp(anchor_t.view(1, -1) + eps, -1.0, 1.0))
-    if cfg["pool_mode"] in ("mix", "ddpm"):
-        cands.append(proposal.sample_many(torch.as_tensor(obs, dtype=torch.float32).view(1, -1),
-                                          num_samples=cfg["k_ddpm"])[0])
+    if cfg["pool_mode"] in ("mix", "ddpm", "proj", "proj_only"):
+        ddpm = proposal.sample_many(torch.as_tensor(obs, dtype=torch.float32).view(1, -1),
+                                    num_samples=cfg["k_ddpm"])[0]
+        if cfg["pool_mode"] in ("proj", "proj_only"):
+            # Align DDPM directions while projecting them into the local trust region.
+            disp = ddpm - anchor_t.view(1, -1)
+            norm = disp.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+            ddpm = anchor_t.view(1, -1) + disp * torch.minimum(torch.ones_like(norm),
+                                                               cfg["proj_radius"] / norm)
+            ddpm = torch.clamp(ddpm, -1.0, 1.0)
+        cands.append(ddpm)
     C = torch.cat(cands, dim=0)
     states = torch.as_tensor(obs, dtype=torch.float32).view(1, -1).repeat(len(C), 1)
 
@@ -159,7 +167,7 @@ def main(argv=None):
     p.add_argument("--half", type=int, default=6)
     p.add_argument("--betas", default="0.5,1.0,1.5,2.0")
     p.add_argument("--cooldown", type=int, default=5)
-    p.add_argument("--pool-mode", choices=("mix", "tr", "ddpm"), default="mix")
+    p.add_argument("--pool-mode", choices=("mix", "tr", "ddpm", "proj", "proj_only"), default="mix")
     p.add_argument("--tag", default="RATS")
     p.add_argument("--filter", choices=("wm", "none"), default="wm")
     p.add_argument("--kappa-s", type=float, default=1.05)
@@ -168,6 +176,7 @@ def main(argv=None):
     p.add_argument("--eps-q", type=float, default=1e-6)
     p.add_argument("--k-local", type=int, default=8)
     p.add_argument("--k-ddpm", type=int, default=16)
+    p.add_argument("--proj-radius", type=float, default=0.30)
     args = p.parse_args(argv)
     setup(args.repo)
     assert 0 <= args.index < args.half * 2 * 4
@@ -181,6 +190,7 @@ def main(argv=None):
     cfg = {"pool_mode": args.pool_mode, "filter": args.filter, "kappa_s": args.kappa_s,
            "delta_d": args.delta_d, "eps_s": args.eps_s, "eps_q": args.eps_q,
            "cooldown": args.cooldown, "k_local": args.k_local, "k_ddpm": args.k_ddpm,
+           "proj_radius": args.proj_radius,
            "store_events": args.protocol == "standard"}
     resets = list(range(RESET_BASE, RESET_BASE + 64))[shard * 16: shard * 16 + 16]
     dest = args.out_dir / "raw" / f"rats_{args.protocol}_{task}_s{seed}_sh{shard}.jsonl.gz"
@@ -195,6 +205,7 @@ def main(argv=None):
                 z = run_arm(env, store, variant, beta, seed, reset, start, stride, interventions, cfg)
                 params = {k: cfg[k] for k in ("pool_mode", "filter", "kappa_s", "delta_d",
                                               "eps_s", "eps_q", "cooldown", "k_local", "k_ddpm")}
+                params["proj_radius"] = cfg["proj_radius"]
                 params.update({"betas": betas, "tag": args.tag, "seed_base": args.seed_base,
                                "half": args.half, "protocol": args.protocol})
                 f.write(json.dumps({"task": task, "seed": seed, "reset": reset, "start": start,
