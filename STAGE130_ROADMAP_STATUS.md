@@ -174,6 +174,24 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Phase 3B-2 breadth is blocked on missing Minari medium-replay/HalfCheetah data;
   TD3+BC breadth not started. See `STAGE130_GATE3_RESULTS.md`.
 
+### Phase 3B-2 data unlock and medium-replay training (22:30)
+
+- Minari has no medium-replay MuJoCo datasets; switched to official D4RL v2 HDF5
+  from `rail.eecs.berkeley.edu`, downloaded with 24 parallel range chunks
+  (`download_d4rl.py`):
+  - hopper_medium_replay-v2.hdf5 (73 MB) → `data/stage130/hopper_medium_replay`
+    (402k transitions, 402 episodes);
+  - walker2d_medium_replay-v2.hdf5 (83 MB) → `data/stage130/walker_medium_replay`
+    (TBD manifest; 10% val);
+  - halfcheetah_medium-v2.hdf5 (227 MB) → `data/stage130/halfcheetah_medium`
+    (900k train +100k val transitions).
+- Medium-replay configs generated (`make_stage13_mr_configs.py`): IQL 200k,
+  world_done 30k, DDPM 50k for seeds 84–89 ×2 tasks.
+- World_done 12/12 and DDPM 12/12 complete; IQL 2/12 running; FQE ensembles waiting.
+  **hepnode1/2 are in drain (`Prolog error`) again**, so only 2 L40s are available;
+  12 IQL jobs need ~6 waves (~2.4 h). No medium-replay evaluation result yet.
+- HalfCheetah task/config/eval support is not implemented yet; data is ready.
+
 ## Next commands
 
 ```bash
