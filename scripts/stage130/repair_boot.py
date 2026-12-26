@@ -23,7 +23,13 @@ def load(raw: Path):
 
 
 def main():
-    root = Path.home() / "workspace/Diffusion-WorldModel-RL/runs/stage130_repair"
+    import argparse
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--base-dir", type=Path,
+                   default=Path.home() / "workspace/Diffusion-WorldModel-RL/runs/stage130_repair")
+    p.add_argument("--out", type=Path, default=None)
+    args = p.parse_args()
+    root = args.base_dir
     conditions = {
         "200k_standard": root / "200k_standard_cap2" / "raw",
         "200k_dense5": root / "200k_dense5_cap2" / "raw",
@@ -59,7 +65,7 @@ def main():
                 out[name][task][v] = {"mean_delta_vs_B": float(np.mean(arr[v]) - np.mean(base)),
                                       "ci": [float(np.quantile(d, .025)), float(np.quantile(d, .975))],
                                       "mean": float(np.mean(arr[v])), "B": float(np.mean(base))}
-    path = Path.home() / "workspace/Diffusion-WorldModel-RL/runs/stage130_repair/repair_bootstrap.json"
+    path = args.out or (root / "repair_bootstrap.json")
     path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(json.dumps(out, indent=2))
 

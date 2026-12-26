@@ -15,6 +15,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE130_P2B2_RESULTS.md](STAGE130_P2B2_RESULTS.md) — anchor/scorer/horizon mechanism decomposition.
 - [STAGE130_P3B1_RESULTS.md](STAGE130_P3B1_RESULTS.md) — anchor-gated repair and provisional Gate 2.
 - [STAGE130_DOSE_RESULTS.md](STAGE130_DOSE_RESULTS.md) — 12k–200k convergence dose–response.
+- [STAGE130_GATE2_PROTOCOL.md](STAGE130_GATE2_PROTOCOL.md) — pre-registered holdout 96–107 Gate 2 criteria.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline

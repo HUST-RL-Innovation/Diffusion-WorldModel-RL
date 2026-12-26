@@ -37,7 +37,7 @@ def main(argv=None):
             if not rr:
                 continue
             models = []
-            for seed in range(84, 90):
+            for seed in sorted({int(z["seed"]) for z in rr}):
                 mm = [z for z in rr if int(z["seed"]) == seed]
                 if not mm:
                     continue
