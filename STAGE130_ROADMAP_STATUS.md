@@ -117,6 +117,16 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   evaluated on standard/dense5/dense1 with `--seed-base 96 --half 12`.
 - Gate 2 still provisional pending holdout.
 
+### Gate 2 holdout result (2026-12-26)
+
+- holdout 96–107 completed: 24 models, fresh IQL 200k / Twin-Q FQE 100k / done WM 30k / DDPM 50k.
+- standard/dense5/dense1 evaluated for G0_L+cap2 and secondary variants; bootstrap over 12 models × 64 starts.
+- **GATE 2 PASS (safety)**, not STRONG PASS: G0_L+cap2 Δ vs B = standard −0.7/+7.8,
+  dense5 +0.1/+12.8, dense1 +22.5/−2.4 (Hopper/Walker); all pre-registered
+  non-inferiority and no-collapse criteria pass; no standard/dense5 CI lower bound > 0.
+- Next: Phase 3B-2 breadth (HalfCheetah-v5, medium-replay, TD3+BC) before any
+  superiority claim. See `STAGE130_GATE2_RESULTS.md`.
+
 ## Next commands
 
 ```bash

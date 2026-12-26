@@ -28,16 +28,19 @@ def main():
     p.add_argument("--base-dir", type=Path,
                    default=Path.home() / "workspace/Diffusion-WorldModel-RL/runs/stage130_repair")
     p.add_argument("--out", type=Path, default=None)
+    p.add_argument("--suffix", default="_cap2", help="condition directory suffix (e.g. _cap2 or empty)")
     args = p.parse_args()
     root = args.base_dir
     conditions = {
-        "200k_standard": root / "200k_standard_cap2" / "raw",
-        "200k_dense5": root / "200k_dense5_cap2" / "raw",
-        "200k_dense1": root / "200k_dense1_cap2" / "raw",
-        "12k_standard": root / "12k_standard_cap2" / "raw",
+        "200k_standard": root / f"200k_standard{args.suffix}" / "raw",
+        "200k_dense5": root / f"200k_dense5{args.suffix}" / "raw",
+        "200k_dense1": root / f"200k_dense1{args.suffix}" / "raw",
+        "12k_standard": root / f"12k_standard{args.suffix}" / "raw",
     }
     out = {}
     for name, raw in conditions.items():
+        if not raw.exists():
+            continue
         data = load(raw)
         out[name] = {}
         for task in TASKS:
