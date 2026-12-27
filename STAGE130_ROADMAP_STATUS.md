@@ -227,6 +227,22 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   explicitly split with `--nodelist` and `%4` per node.
 - See `STAGE130_STAGE2_TD3_RESULTS.md`.
 
+### Stage 13.1 necessity controls E1–E6 (2026-12-27 22:05)
+
+- E1–E3 HalfCheetah dense1: RATSB2 +125.0; **TR16 +163.6 [136.2,191.9]**,
+  **TR32 +186.0 [158.1,214.2]**, **Unlimited +267.8 [234.6,299.3]**; paired vs
+  RATSB2: +38.7/+61.0/+142.9, all CI > 0. HC +125 is local-TR, not DDPM; the DDPM
+  budget costs HC dense1 performance.
+- E4 Hopper: 12k standard +106.6; 12k dense1 **+307.6 [91.2,570.5]**;
+  200k standard +74.4; 200k dense1 +2.1; strong training-step × density interaction.
+- E5 Hopper 200k dense1: anchor fallback +2.1 vs local-TR fallback −90.6; budget
+  benefit relies on conservative anchor fallback.
+- E6 Walker dense1: TR16 +48.3 [0.4,144.4] (6/6) > RATSB2 +25.5; TR32 +29.9;
+  Unlimited +37.8; local TR is the cleanest safe search; no DDPM necessity.
+- **Narrative correction**: do not claim DDPM necessity or RATSB2 superiority on
+  dense1; DDPM budget is a Hopper/termination-safety device with anchor fallback.
+  See `STAGE131_E1_E6_RESULTS.md`.
+
 ## Next commands
 
 ```bash

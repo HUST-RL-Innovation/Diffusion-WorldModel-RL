@@ -59,7 +59,7 @@ class Store:
 
 
 @torch.inference_mode()
-def rats_step(model, obs, anchor, anchor_t, step_seed, cfg, beta):
+def rats_step(model, obs, anchor, anchor_t, step_seed, cfg, beta, ddpm_used=0):
     """One RATS search decision. Returns (action, diagnostics, overridden)."""
     actor, proposal, world = model.actor, model.proposal, model.world
 
@@ -99,14 +99,28 @@ def rats_step(model, obs, anchor, anchor_t, step_seed, cfg, beta):
     lcb = mean_q - beta * std_q
     masked = torch.where(safe, lcb, torch.full_like(lcb, -1e9))
     best = int(masked.argmax())
+    ucb_anchor = float(mean_q[0] + beta * std_q[0])
+    n_local = 2 * cfg["k_local"] if cfg["pool_mode"] in ("mix", "tr", "proj", "proj_only") else 0
+    origin = "anchor" if best == 0 else ("local" if best <= n_local else "ddpm")
+    # Budget is exhausted when the best safe action is a DDPM candidate and no
+    # DDPM authority remains.  Fallback can be the original anchor or the best
+    # safe local-TR candidate (E5).
+    if origin == "ddpm" and ddpm_used >= cfg["ddpm_budget"]:
+        if cfg.get("budget_fallback", "anchor") == "local" and n_local > 0:
+            local_idx = torch.arange(1, n_local + 1, device=lcb.device)
+            local_lcb = torch.where(safe[local_idx], lcb[local_idx], torch.full_like(lcb[local_idx], -1e9))
+            if float(local_lcb.max()) > ucb_anchor + cfg["eps_q"]:
+                best = int(local_idx[local_lcb.argmax()])
+                origin = "local"
+            else:
+                best = 0; origin = "anchor"
+        else:
+            best = 0; origin = "anchor"
 
     # 4. Dimensionless Z-score resolution test: LCB(a*) > UCB(a_B).
-    ucb_anchor = float(mean_q[0] + beta * std_q[0])
     z = float((mean_q[best] - mean_q[0]) / (std_q[best] + std_q[0] + 1e-6))
     mean_gain = float(mean_q[best] - mean_q[0])
     overridden = bool(best != 0 and float(lcb[best]) > ucb_anchor + cfg["eps_q"])
-    n_local = 2 * cfg["k_local"] if cfg["pool_mode"] in ("mix", "tr", "proj", "proj_only") else 0
-    origin = "anchor" if best == 0 else ("local" if best <= n_local else "ddpm")
     sel = C[best] if overridden else anchor_t
     action = sel.detach().numpy()
     diag = {
@@ -138,7 +152,8 @@ def run_arm(env, store, variant, beta, seed, reset, start, stride, interventions
                 if cooldown_left > 0:
                     cooldown_left -= 1; skipped += 1
                 else:
-                    a, d, ov, origin = rats_step(model, obs, anchor, torch.from_numpy(anchor), noise[t], cfg, beta)
+                    a, d, ov, origin = rats_step(model, obs, anchor, torch.from_numpy(anchor), noise[t], cfg, beta,
+                                                 ddpm_used=ddpm_overrides)
                     if ov and origin == "ddpm" and ddpm_overrides >= cfg["ddpm_budget"]:
                         ov = False; a = anchor
                         d["override_suppressed"] = True
@@ -192,6 +207,7 @@ def main(argv=None):
     p.add_argument("--k-ddpm", type=int, default=16)
     p.add_argument("--proj-radius", type=float, default=0.30)
     p.add_argument("--ddpm-budget", type=int, default=10**6)
+    p.add_argument("--budget-fallback", choices=("anchor", "local"), default="anchor")
     args = p.parse_args(argv)
     setup(args.repo)
     m = args.index // 4; shard = args.index % 4
@@ -212,6 +228,7 @@ def main(argv=None):
            "cooldown": args.cooldown, "k_local": args.k_local, "k_ddpm": args.k_ddpm,
            "proj_radius": args.proj_radius,
            "ddpm_budget": args.ddpm_budget,
+           "budget_fallback": args.budget_fallback,
            "store_events": args.protocol == "standard"}
     resets = list(range(RESET_BASE, RESET_BASE + 64))[shard * 16: shard * 16 + 16]
     dest = args.out_dir / "raw" / f"rats_{args.protocol}_{task}_s{seed}_sh{shard}.jsonl.gz"
@@ -228,6 +245,7 @@ def main(argv=None):
                                               "eps_s", "eps_q", "cooldown", "k_local", "k_ddpm")}
                 params["proj_radius"] = cfg["proj_radius"]
                 params["ddpm_budget"] = cfg["ddpm_budget"]
+                params["budget_fallback"] = cfg["budget_fallback"]
                 params.update({"betas": betas, "tag": args.tag, "seed_base": args.seed_base,
                                "half": args.half, "protocol": args.protocol})
                 f.write(json.dumps({"task": task, "seed": seed, "reset": reset, "start": start,

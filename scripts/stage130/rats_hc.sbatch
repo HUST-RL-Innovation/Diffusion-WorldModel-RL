@@ -15,4 +15,5 @@ cd "$repo"
 exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/rats_eval.py \
   --repo "$repo" --models-dir "$MODELS_DIR" --fqe-dir "$FQE_DIR" --out-dir "$OUT_DIR" \
   --protocol "${PROTOCOL:-standard}" --index "$SLURM_ARRAY_TASK_ID" --seed-base 84 --half 6 --task halfcheetah \
-  --betas 0.6 --cooldown 5 --pool-mode mix --tag RATSB2 --ddpm-budget 2
+  --betas "${BETAS:-0.6}" --cooldown 5 --pool-mode "${POOL_MODE:-mix}" --tag "${TAG:-RATSB2}" \
+  --ddpm-budget "${DDPM_BUDGET:-2}" --k-local "${K_LOCAL:-8}" --budget-fallback "${BUDGET_FALLBACK:-anchor}"

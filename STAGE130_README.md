@@ -27,6 +27,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE130_STAGE2_HC_RESULTS.md](STAGE130_STAGE2_HC_RESULTS.md) — HalfCheetah RATSB2 dense1 positive result.
 - [STAGE130_STAGE2_TD3_PROTOCOL.md](STAGE130_STAGE2_TD3_PROTOCOL.md) — TD3+BC dev protocol.
 - [STAGE130_STAGE2_TD3_RESULTS.md](STAGE130_STAGE2_TD3_RESULTS.md) — TD3+BC cross-algorithm RATSB2 results.
+- [STAGE131_E1_E6_PROTOCOL.md](STAGE131_E1_E6_PROTOCOL.md) — pre-registered necessity controls.
+- [STAGE131_E1_E6_RESULTS.md](STAGE131_E1_E6_RESULTS.md) — E1–E6: HC/Walker TR-only vs DDPM/budget, Hopper 12k/dense1, fallback.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline
