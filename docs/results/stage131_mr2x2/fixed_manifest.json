@@ -1,0 +1,32 @@
+{
+  "input": "/home/hlx/workspace/Diffusion-WorldModel-RL/data/d4rl_raw/hopper_medium_replay-v2.hdf5",
+  "total_transitions": 402000,
+  "episodes": 2041,
+  "train_episodes": 1837,
+  "val_episodes": 204,
+  "val_fraction": 0.1,
+  "obs_dim": 11,
+  "action_dim": 3,
+  "files": {
+    "train": {
+      "transitions": 359313,
+      "sha256": "33c37ef96413cc0254c8accdcda49d8ec2fe3ce066857e238166758f947b078e"
+    },
+    "val": {
+      "transitions": 42687,
+      "sha256": "910a4940da5dcb1e2194058f711276f24d8ad934f6b57c35d0a9b4e1e767521a"
+    }
+  },
+  "split_stats": {
+    "train": {
+      "episode_mean_return": 462.3073762697114,
+      "episode_p90_return": 997.6572265625003,
+      "episodes": 1837
+    },
+    "val": {
+      "episode_mean_return": 512.2785309310638,
+      "episode_p90_return": 1278.4562133789063,
+      "episodes": 204
+    }
+  }
+}

@@ -243,6 +243,16 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   dense1; DDPM budget is a Hopper/termination-safety device with anchor fallback.
   See `STAGE131_E1_E6_RESULTS.md`.
 
+### Stage 13.1 MR split/IQL 2×2 (Hopper seed84, 22:31)
+
+- Fixed split: `terminals|timeouts`, 2041 episodes (1837/204 train/val), shuffled
+  seed130; train mean 462.3 / val 512.3 (old 441 / 870). B (64 starts):
+  old β0.5 814.5; old β3 1186.5; fixed β0.5 699.7; fixed β3 1050.6.
+- β=3 raises B by ~350–372; fixed split alone does not raise B; even fixed β3 is
+  far below literature ~2500–3000. Other IQL implementation factors remain.
+- Single-seed diagnostic only; MR claims remain unresolved/unsupported.
+  See `STAGE131_MR_2X2_RESULTS.md`.
+
 ## Next commands
 
 ```bash

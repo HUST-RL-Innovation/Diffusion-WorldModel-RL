@@ -23,6 +23,10 @@ def main():
     p.add_argument("--input", required=True, type=Path)
     p.add_argument("--out-dir", required=True, type=Path)
     p.add_argument("--val-fraction", type=float, default=0.10)
+    p.add_argument("--boundary", choices=("timeout", "both"), default="timeout",
+                   help="episode boundary: timeouts only (legacy) or terminals|timeouts (fixed)")
+    p.add_argument("--shuffle-split", action="store_true", help="shuffle episodes before train/val split")
+    p.add_argument("--split-seed", type=int, default=130)
     args = p.parse_args()
     with h5py.File(args.input, "r") as f:
         obs = np.asarray(f["observations"], dtype=np.float32)
@@ -35,7 +39,8 @@ def main():
     assert obs.shape[0] == actions.shape[0] == rewards.shape[0] == next_obs.shape[0]
     # Episode boundaries are the timeout markers (D4RL MuJoCo episodes are fixed horizon);
     # terminals remain the provided termination flag for bootstrapping.
-    ends = np.flatnonzero(timeouts > 0.5) + 1
+    boundary_mask = (timeouts > 0.5) if args.boundary == "timeout" else ((terminals > 0.5) | (timeouts > 0.5))
+    ends = np.flatnonzero(boundary_mask) + 1
     if len(ends) == 0 or ends[-1] != n:
         if ends[-1] != n if len(ends) else True:
             ends = np.unique(np.concatenate([ends, [n]]))
@@ -46,12 +51,26 @@ def main():
     n_ep = int(episode_ids.max()) + 1
     val_n = max(1, int(round(n_ep * args.val_fraction)))
     split = n_ep - val_n
+    if args.shuffle_split:
+        rng = np.random.default_rng(args.split_seed)
+        perm = rng.permutation(n_ep)
+        train_eps = np.sort(perm[:-val_n]); val_eps = np.sort(perm[-val_n:])
+    else:
+        train_eps = np.arange(split); val_eps = np.arange(split, n_ep)
     out = args.out_dir; out.mkdir(parents=True, exist_ok=True)
     manifest = {"input": str(args.input), "total_transitions": int(n), "episodes": n_ep,
                 "train_episodes": split, "val_episodes": val_n, "val_fraction": args.val_fraction,
                 "obs_dim": int(obs.shape[1]), "action_dim": int(actions.shape[1]), "files": {}}
-    for name, keep_ep in (("train", np.arange(split)), ("val", np.arange(split, n_ep))):
+    for name, keep_ep in (("train", train_eps), ("val", val_eps)):
         mask = np.isin(episode_ids, keep_ep)
+        # episode-return diagnostic (sum reward per episode in this split)
+        eids = episode_ids[mask]
+        ep_returns = np.array([float(rewards[mask][eids == e].sum()) for e in np.unique(eids)])
+        manifest.setdefault("split_stats", {})[name] = {
+            "episode_mean_return": float(ep_returns.mean()),
+            "episode_p90_return": float(np.quantile(ep_returns, 0.9)),
+            "episodes": int(len(ep_returns)),
+        }
         path = out / f"{name}.npz"
         np.savez_compressed(
             path,
