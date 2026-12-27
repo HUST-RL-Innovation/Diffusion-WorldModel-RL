@@ -214,6 +214,19 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - 6-seed dev only; TD3+BC and holdout breadth remain open. See
   `STAGE130_STAGE2_HC_RESULTS.md`.
 
+### TD3+BC results (2026-12-27 20:00, dev 84–89)
+
+- TD3+BC actors 200k (12 models, CPU) + 5-member FQE ensembles; RATSB2 β=0.6.
+  B = 3191.2 Hopper / 6047.0 Walker.
+- standard +52.9/+33.9 (5/6 wins each); dense5 +83.3/+11.5; dense1 +102.1/−0.5.
+  All six contrasts positive in point estimate; dense1 does not collapse;
+  6-seed CIs still cross zero.
+- RATSB2 transfers to a second offline algorithm (safety + positive trend).
+  12k TD3+BC convergence reversal and TD3 holdout remain open.
+- Job scheduling honored the 4-tasks-per-node limit: TD3/FQE/eval arrays were
+  explicitly split with `--nodelist` and `%4` per node.
+- See `STAGE130_STAGE2_TD3_RESULTS.md`.
+
 ## Next commands
 
 ```bash

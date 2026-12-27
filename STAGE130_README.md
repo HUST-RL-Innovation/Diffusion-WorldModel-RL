@@ -25,6 +25,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE130_STAGE2_MR_RESULTS.md](STAGE130_STAGE2_MR_RESULTS.md) — RATSB2 medium-replay dev results.
 - [STAGE130_STAGE2_HC_PROTOCOL.md](STAGE130_STAGE2_HC_PROTOCOL.md) — HalfCheetah dev protocol.
 - [STAGE130_STAGE2_HC_RESULTS.md](STAGE130_STAGE2_HC_RESULTS.md) — HalfCheetah RATSB2 dense1 positive result.
+- [STAGE130_STAGE2_TD3_PROTOCOL.md](STAGE130_STAGE2_TD3_PROTOCOL.md) — TD3+BC dev protocol.
+- [STAGE130_STAGE2_TD3_RESULTS.md](STAGE130_STAGE2_TD3_RESULTS.md) — TD3+BC cross-algorithm RATSB2 results.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline
