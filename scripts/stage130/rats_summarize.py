@@ -14,7 +14,7 @@ TASKS = ("walker", "hopper", "halfcheetah")
 
 def read(raw: Path):
     recs = defaultdict(list)
-    for p in sorted(raw.glob("rats_*.jsonl.gz")):
+    for p in sorted(list(raw.glob("rats_*.jsonl.gz")) + list(raw.glob("baseline_*.jsonl.gz"))):
         with gzip.open(p, "rt") as f:
             for line in f:
                 z = json.loads(line)

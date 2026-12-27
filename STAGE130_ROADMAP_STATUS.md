@@ -253,6 +253,17 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Single-seed diagnostic only; MR claims remain unresolved/unsupported.
   See `STAGE131_MR_2X2_RESULTS.md`.
 
+### HC dense1 unconstrained baselines (23:18)
+
+- B 5057.9: F_H2 **−990.2 [−1731.6,−249.5]** (1/6); **F_H0 +937.5
+  [838.7,1027.9] (6/6)**; **L_H2 +803.4 [744.5,841.2] (6/6)**.
+- RATSB2 +125.0, TR16 +163.6, TR32 +186.0, Unlimited +267.8 — all far below
+  F_H0/L_H2. HC dense1 is dominated by direct FQE or local+DDPM H2; RATSB2's
+  filter/budget is over-conservative in no-termination regimes.
+- H2 is catastrophic only in global-DDPM F (F_H2); local-nearest L_H2 is strong.
+- Remaining: TD3/MR unconstrained baselines; G0_L+cap2 needs missing Twin-Q FQE.
+  See `STAGE131_BASELINES_RESULTS.md`.
+
 ## Next commands
 
 ```bash
