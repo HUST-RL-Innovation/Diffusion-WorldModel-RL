@@ -32,6 +32,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE131_MR_2X2_PROTOCOL.md](STAGE131_MR_2X2_PROTOCOL.md) — medium-replay split/IQL 2×2 protocol.
 - [STAGE131_MR_2X2_RESULTS.md](STAGE131_MR_2X2_RESULTS.md) — Hopper MR 2×2 single-seed diagnostic.
 - [STAGE131_BASELINES_RESULTS.md](STAGE131_BASELINES_RESULTS.md) — HC dense1 F_H2/F_H0/L_H2 baselines.
+- [STAGE131_TD3_BASELINES_RESULTS.md](STAGE131_TD3_BASELINES_RESULTS.md) — TD3+BC dense1 unconstrained baselines.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline

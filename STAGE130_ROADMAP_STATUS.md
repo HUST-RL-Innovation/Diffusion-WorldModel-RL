@@ -264,6 +264,16 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Remaining: TD3/MR unconstrained baselines; G0_L+cap2 needs missing Twin-Q FQE.
   See `STAGE131_BASELINES_RESULTS.md`.
 
+### TD3+BC dense1 unconstrained baselines (23:40)
+
+- Hopper B 3191.2: F_H0 **−2937.9 [−3294.4,−2477.1]**; F_H2 **−2950.3**; RATSB2
+  +102.1. Walker B 6047.0: F_H0 **−5774.9 [−5879.9,−5673.0]**; RATSB2 −0.5.
+- Unconstrained search collapses on termination-risk tasks even for TD3+BC; RATSB2
+  safety gate is meaningful there. Contrast HC dense1 (no termination): F_H0 +937.5,
+  L_H2 +803.4, F_H2 −990.2.
+- Remaining: MR unconstrained baselines, FQE independent-target/RPF, G0_L+cap2
+  (needs missing Twin-Q FQE). See `STAGE131_TD3_BASELINES_RESULTS.md`.
+
 ## Next commands
 
 ```bash
