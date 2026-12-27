@@ -16,26 +16,44 @@ from torch import nn
 from train_fqe_twin import load_actor, load_split, prepare, mlp
 
 
+class RandomPrior(nn.Module):
+    """Fixed random prior function over normalized state and raw action."""
+    def __init__(self, input_dim, hidden):
+        super().__init__()
+        self.net = mlp(input_dim, 1, hidden)
+    def forward(self, x):
+        return self.net(x).squeeze(-1)
+
+
 class EnsembleFQECritic(nn.Module):
-    def __init__(self, obs_dim, action_dim, hidden, num_critics=5, reward_scale=0.1):
+    def __init__(self, obs_dim, action_dim, hidden, num_critics=5, reward_scale=0.1,
+                 rpf=False, prior_scale=1.0):
         super().__init__()
         self.num_critics = int(num_critics)
         self.reward_scale = reward_scale
+        self.rpf = bool(rpf)
+        self.prior_scale = float(prior_scale)
         self.nets = nn.ModuleList([mlp(obs_dim + action_dim, 1, hidden)
                                    for _ in range(self.num_critics)])
+        self.priors = nn.ModuleList([RandomPrior(obs_dim + action_dim, hidden)
+                                     for _ in range(self.num_critics)]) if self.rpf else None
         self.register_buffer("obs_mean", torch.zeros(obs_dim))
         self.register_buffer("obs_std", torch.ones(obs_dim))
 
-    def _scaled(self, net, obs, action):
+    def _scaled(self, i, obs, action):
         normalized_obs = (obs - self.obs_mean) / self.obs_std
-        return net(torch.cat((normalized_obs, action), dim=-1)).squeeze(-1)
+        x = torch.cat((normalized_obs, action), dim=-1)
+        out = self.nets[i](x).squeeze(-1)
+        if self.rpf:
+            out = out + self.prior_scale * self.priors[i](x)
+        return out
 
     def q_all(self, obs, action):
         """[M, B] raw Q values in reward units."""
-        return torch.stack([self._scaled(net, obs, action) for net in self.nets], dim=0) / self.reward_scale
+        return torch.stack([self._scaled(i, obs, action) for i in range(self.num_critics)], dim=0) / self.reward_scale
 
     def scaled_q_all(self, obs, action):
-        return torch.stack([self._scaled(net, obs, action) for net in self.nets], dim=0)
+        return torch.stack([self._scaled(i, obs, action) for i in range(self.num_critics)], dim=0)
 
     def q_stats(self, obs, action):
         qs = self.q_all(obs, action)
@@ -77,12 +95,16 @@ def train(args):
 
     architecture = {"obs_dim": agent.obs_dim, "action_dim": agent.action_dim,
                     "hidden": args.hidden, "reward_scale": 0.1,
-                    "num_critics": args.num_critics}
+                    "num_critics": args.num_critics,
+                    "rpf": bool(args.rpf), "prior_scale": float(args.prior_scale)}
     # Independent member initialization; create each net under a distinct seed.
     critic = EnsembleFQECritic(**architecture)
     for m, net in enumerate(critic.nets):
         torch.manual_seed(fit_seed * 100 + m)
         net.apply(lambda mod: mod.reset_parameters() if hasattr(mod, "reset_parameters") else mod)
+        if critic.rpf:
+            torch.manual_seed(fit_seed * 1000 + m)
+            critic.priors[m].apply(lambda mod: mod.reset_parameters() if hasattr(mod, "reset_parameters") else mod)
     critic.obs_mean.copy_(train_split[0].mean(dim=0))
     critic.obs_std.copy_(train_split[0].std(dim=0, unbiased=False).clamp_min(1e-3))
     fit = prepare(train_split, agent, critic.reward_scale)
@@ -112,9 +134,12 @@ def train(args):
             idx = torch.randint(len(fit[0]), (args.batch_size,), generator=sampler).to(device)
             obs, actions, rewards, next_obs, next_actions, bootstrap = (c[idx] for c in fit)
             with torch.no_grad():
-                tail = target.scaled_q_all(next_obs, next_actions).mean(0)
-                labels = rewards + 0.99 * bootstrap * tail
-            res = critic.scaled_q_all(obs, actions) - labels.unsqueeze(0)
+                if args.independent_target:
+                    labels = rewards.unsqueeze(0) + 0.99 * bootstrap.unsqueeze(0) * target.scaled_q_all(next_obs, next_actions)
+                else:
+                    tail = target.scaled_q_all(next_obs, next_actions).mean(0)
+                    labels = (rewards + 0.99 * bootstrap * tail).unsqueeze(0)
+            res = critic.scaled_q_all(obs, actions) - labels
             loss = res.square().mean()
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
@@ -128,8 +153,11 @@ def train(args):
                     vobs, vacts = heldout[0][val_indices], heldout[1][val_indices]
                     vrew, vnobs, vnacts, vboot = (heldout[i][val_indices] for i in (2, 3, 4, 5))
                     with torch.no_grad():
-                        vlabels = vrew + 0.99 * vboot * target.scaled_q_all(vnobs, vnacts).mean(0)
-                        vres = critic.scaled_q_all(vobs, vacts) - vlabels.unsqueeze(0)
+                        if args.independent_target:
+                            vlabels = vrew.unsqueeze(0) + 0.99 * vboot.unsqueeze(0) * target.scaled_q_all(vnobs, vnacts)
+                        else:
+                            vlabels = (vrew + 0.99 * vboot * target.scaled_q_all(vnobs, vnacts).mean(0)).unsqueeze(0)
+                        vres = critic.scaled_q_all(vobs, vacts) - vlabels
                         val_rmse = float(vres.square().mean().sqrt()) / critic.reward_scale
                         qall = critic.q_all(vobs, vacts)
                         qmean = float(qall.mean()); qstd = float(qall.mean(0).std(unbiased=False))
@@ -143,6 +171,8 @@ def train(args):
 
     payload = {"critic": critic.state_dict(), "architecture": architecture,
                "num_critics": args.num_critics, "ensemble": True,
+               "independent_target": bool(args.independent_target), "rpf": bool(args.rpf),
+               "prior_scale": float(args.prior_scale),
                "policy": args.policy, "seed": args.seed, "fit_seed": fit_seed,
                "steps": args.steps, "gamma": 0.99, "target_tau": 0.01,
                "learning_rate": 3e-4, "batch_size": args.batch_size,
@@ -164,6 +194,10 @@ def main():
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--steps", default=100000, type=int)
     p.add_argument("--num-critics", default=5, type=int)
+    p.add_argument("--independent-target", action="store_true",
+                   help="each member regresses to its own target net (no mean-target collapse)")
+    p.add_argument("--rpf", action="store_true", help="randomized prior functions per member")
+    p.add_argument("--prior-scale", default=1.0, type=float)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--threads", default=1, type=int)
     p.add_argument("--batch-size", default=256, type=int)
