@@ -318,6 +318,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   not 8×; report honestly.
 - Full report: `STAGE132_HOLDOUT_RESULTS_A1.md`.
 
+### Stage 13.2 Phase A2 baseline cells (20:18)
+
+- HC IQL L_H0 **+595.1 [555.2,630.8]** (6/6); still below F_H0 +937.5 / L_H2 +803.4.
+- Termination tasks L_H0: Hopper IQL −1324.8; Walker IQL −287.0; Hopper TD3
+  −1340.7; Walker TD3 −343.5. TD3 L_H2: Hopper −1936.5; Walker −219.1. TD3 Walker
+  F_H2 −5917.9.
+- Locality alone is insufficient on termination tasks; K/spacing/anchor-fallback
+  remain necessary. See `STAGE132_A2_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
