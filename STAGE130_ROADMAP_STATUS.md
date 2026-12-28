@@ -298,6 +298,22 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Single seed; no significance claim; all MR RATSB2 claims remain provisional.
   See `STAGE131_MR_REF_IQL_RESULTS.md`.
 
+### MR dense1 unconstrained baselines (2026-12-28 12:50)
+
+- Hopper B 790.7: F_H0 +36.4 [−173.3,259.6]; F_H2 +28.4 [−97.7,145.3].
+- Walker B 1697.6: **F_H0 +1046.1 [−66.2,2120.8]**; **F_H2 −769.7 [−1510.9,−96.1]**.
+- Uses old weak MR IQL actors; provisional only. L_H2 not run; rerun after
+  reference-IQL/FQE repair.
+  See `STAGE131_MR_BASELINES_RESULTS.md`.
+
+### Stage 13.1 matched action interventions (2026-12-28)
+
+- Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
+- With mean ensemble FQE ranking all 32 diffusion proposals, 16 consecutive opportunities vs one cost 704-872 points on Hopper and Walker2d, for both IQL and TD3+BC. HalfCheetah IQL showed no clear loss over this short window.
+- Restricting final selection to the first four proposals recovered 550-787 points in those four cells. Adding the original actor as another ranked candidate gave no clear protection.
+- Matched-window bursts showed losses on Walker2d, with inconclusive effects on Hopper. These are exploratory controls. A gain over the base policy has not been established.
+- [Report](STAGE131_DOSE_MATCHED_RESULTS.md) | [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
+
 ## Next commands
 
 ```bash

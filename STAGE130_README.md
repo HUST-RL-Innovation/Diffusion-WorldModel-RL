@@ -36,6 +36,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE131_RPF_PROTOCOL.md](STAGE131_RPF_PROTOCOL.md) — independent-target + RPF FQE protocol.
 - [STAGE131_RPF_RESULTS.md](STAGE131_RPF_RESULTS.md) — RPF negative diagnostic (no Z fix; dense1 worse).
 - [STAGE131_MR_REF_IQL_RESULTS.md](STAGE131_MR_REF_IQL_RESULTS.md) — reference-IQL extraction raises Hopper MR B to ~2032.
+- [STAGE131_MR_BASELINES_RESULTS.md](STAGE131_MR_BASELINES_RESULTS.md) — MR dense1 F_H0/F_H2 baselines (provisional weak actor).
+- [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline

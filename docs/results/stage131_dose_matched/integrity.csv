@@ -1,0 +1,6 @@
+group,n_models,n_resets,episodes,max_abs_B_err,pre_start_endings
+halfcheetah_iql,6,64,3456,0.0,0
+hopper_iql,6,64,3456,0.0,0
+hopper_td3bc,6,64,3456,0.0,0
+walker_iql,6,64,3456,0.0,0
+walker_td3bc,6,64,3456,0.0,0
