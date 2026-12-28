@@ -285,6 +285,19 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   ablations (independent target only, bootstrap, prior scale).
   See `STAGE131_RPF_RESULTS.md`.
 
+### Reference-IQL extraction diagnostic (2026-12-28 08:32)
+
+- Hopper seed84, beta3, 200k: project actor old split 1186.5 / fixed split 1050.6;
+  **reference extraction (raw adv, clamp100, weighted MSE only)** old split
+  **2031.6**, fixed split **1589.9**.
+- Reference extraction improves B by +845.1 (+539.3 fixed); the project actor's
+  standardized adv + clamp20 + extra BC was the largest single factor found.
+- With reference extraction old split > fixed split (+441.7); split bug is real
+  but not the dominant cause. Still below literature ~2500–3000; residual reward
+  normalization/trainer details remain.
+- Single seed; no significance claim; all MR RATSB2 claims remain provisional.
+  See `STAGE131_MR_REF_IQL_RESULTS.md`.
+
 ## Next commands
 
 ```bash

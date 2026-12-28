@@ -22,6 +22,8 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config", required=True)
     p.add_argument("--device", default="cpu")
+    p.add_argument("--ref-actor", action="store_true",
+                   help="reference IQL extraction: raw adv, clamp100, weighted MSE only")
     args = p.parse_args(argv)
     cfg = load_config(args.config); seed = int(cfg["seed"])
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
@@ -35,7 +37,7 @@ def main(argv=None) -> None:
     agent = IQLAgent(obs.shape[1], act.shape[1], cfg["action_low"], cfg["action_high"],
                      hidden=int(cfg["training"]["hidden"]), gamma=float(cfg["training"]["gamma"]),
                      tau=float(cfg["training"]["tau"]), beta=float(cfg["training"]["beta"]),
-                     lr=float(cfg["training"]["lr"]), device=device)
+                     lr=float(cfg["training"]["lr"]), device=device, ref_actor=args.ref_actor)
     rng = np.random.default_rng(seed); steps = int(cfg["training"]["steps"]); batch = int(cfg["training"]["batch_size"])
     out = ROOT / cfg["output"]; out.parent.mkdir(parents=True, exist_ok=True)
     log = ROOT / cfg["output_dir"] / "training.csv"; log.parent.mkdir(parents=True, exist_ok=True)

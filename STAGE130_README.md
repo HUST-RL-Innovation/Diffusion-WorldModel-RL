@@ -35,6 +35,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE131_TD3_BASELINES_RESULTS.md](STAGE131_TD3_BASELINES_RESULTS.md) — TD3+BC dense1 unconstrained baselines.
 - [STAGE131_RPF_PROTOCOL.md](STAGE131_RPF_PROTOCOL.md) — independent-target + RPF FQE protocol.
 - [STAGE131_RPF_RESULTS.md](STAGE131_RPF_RESULTS.md) — RPF negative diagnostic (no Z fix; dense1 worse).
+- [STAGE131_MR_REF_IQL_RESULTS.md](STAGE131_MR_REF_IQL_RESULTS.md) — reference-IQL extraction raises Hopper MR B to ~2032.
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
 ## Current headline

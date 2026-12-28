@@ -1,0 +1,460 @@
+{
+  "task": "hopper",
+  "seed": 84,
+  "policy": "iql",
+  "actor": "/home/hlx/workspace/Diffusion-WorldModel-RL/checkpoints/stage131_mr2x2/iql_hopper_s84_fixed_beta3_ref.pt",
+  "n": 64,
+  "mean_return": 1589.937267134997,
+  "mean_length": 482.140625,
+  "term_rate": 1.0,
+  "episodes": [
+    {
+      "reset": 650000,
+      "return": 1377.5698115549183,
+      "length": 422,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650001,
+      "return": 1374.374203314813,
+      "length": 422,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650002,
+      "return": 1737.4915803670965,
+      "length": 522,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650003,
+      "return": 1573.6081542705008,
+      "length": 476,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650004,
+      "return": 1413.4238865990246,
+      "length": 431,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650005,
+      "return": 1822.1607088818866,
+      "length": 545,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650006,
+      "return": 1368.2962081792707,
+      "length": 420,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650007,
+      "return": 1394.0894439423353,
+      "length": 426,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650008,
+      "return": 1888.0943244620435,
+      "length": 568,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650009,
+      "return": 1456.9584440013678,
+      "length": 443,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650010,
+      "return": 1854.5878629170008,
+      "length": 554,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650011,
+      "return": 1438.2931130380462,
+      "length": 441,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650012,
+      "return": 1372.2660046235214,
+      "length": 421,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650013,
+      "return": 1397.9234826169888,
+      "length": 428,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650014,
+      "return": 1499.1302291057157,
+      "length": 456,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650015,
+      "return": 1449.704655790782,
+      "length": 443,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650016,
+      "return": 2207.8214611497338,
+      "length": 658,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650017,
+      "return": 2304.5493333672803,
+      "length": 681,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650018,
+      "return": 1426.401947008834,
+      "length": 438,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650019,
+      "return": 1393.6647219102215,
+      "length": 427,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650020,
+      "return": 1467.3404868521613,
+      "length": 447,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650021,
+      "return": 1375.261832794882,
+      "length": 422,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650022,
+      "return": 1554.2408481113657,
+      "length": 468,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650023,
+      "return": 1367.8190621835822,
+      "length": 420,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650024,
+      "return": 1606.9589366759008,
+      "length": 485,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650025,
+      "return": 1405.9363829677304,
+      "length": 429,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650026,
+      "return": 1371.7569847113878,
+      "length": 421,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650027,
+      "return": 2043.039337524622,
+      "length": 608,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650028,
+      "return": 1473.727011144056,
+      "length": 450,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650029,
+      "return": 1408.7549209208303,
+      "length": 432,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650030,
+      "return": 1613.1748936999536,
+      "length": 487,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650031,
+      "return": 1574.5208264099526,
+      "length": 477,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650032,
+      "return": 1669.669827795277,
+      "length": 501,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650033,
+      "return": 1423.1492119077398,
+      "length": 436,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650034,
+      "return": 1404.3450334189204,
+      "length": 429,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650035,
+      "return": 1560.9497171914818,
+      "length": 475,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650036,
+      "return": 1370.0113397071098,
+      "length": 421,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650037,
+      "return": 1500.6118816104874,
+      "length": 457,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650038,
+      "return": 1430.6663262401978,
+      "length": 439,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650039,
+      "return": 1510.3611819283456,
+      "length": 463,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650040,
+      "return": 1407.47072086869,
+      "length": 432,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650041,
+      "return": 1383.6832230915643,
+      "length": 424,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650042,
+      "return": 1583.3229571759161,
+      "length": 480,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650043,
+      "return": 1458.4791103994633,
+      "length": 446,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650044,
+      "return": 1348.809651018655,
+      "length": 416,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650045,
+      "return": 1517.084550472739,
+      "length": 462,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650046,
+      "return": 2688.32316080319,
+      "length": 798,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650047,
+      "return": 2514.263511165108,
+      "length": 745,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650048,
+      "return": 1934.9485873777521,
+      "length": 579,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650049,
+      "return": 1694.9969078959816,
+      "length": 513,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650050,
+      "return": 1379.0588993357846,
+      "length": 424,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650051,
+      "return": 1654.6298792080545,
+      "length": 498,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650052,
+      "return": 1370.96272899177,
+      "length": 420,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650053,
+      "return": 1429.5972030994924,
+      "length": 438,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650054,
+      "return": 2248.8713592553936,
+      "length": 669,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650055,
+      "return": 1406.2891353793293,
+      "length": 431,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650056,
+      "return": 1886.2033096002024,
+      "length": 564,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650057,
+      "return": 2046.7250361745264,
+      "length": 613,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650058,
+      "return": 1668.1736820528877,
+      "length": 500,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650059,
+      "return": 1386.0096478182704,
+      "length": 427,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650060,
+      "return": 1391.0531571446015,
+      "length": 427,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650061,
+      "return": 1448.287593435381,
+      "length": 443,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650062,
+      "return": 1651.855761153913,
+      "length": 497,
+      "terminated": true,
+      "truncated": false
+    },
+    {
+      "reset": 650063,
+      "return": 1374.1797028237793,
+      "length": 422,
+      "terminated": true,
+      "truncated": false
+    }
+  ]
+}

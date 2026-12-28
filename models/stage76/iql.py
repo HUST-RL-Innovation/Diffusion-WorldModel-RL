@@ -17,11 +17,12 @@ def mlp(in_dim: int, out_dim: int, hidden: int = 256) -> nn.Module:
 class IQLAgent(nn.Module):
     def __init__(self, obs_dim: int, action_dim: int, action_low, action_high,
                  hidden: int = 256, gamma: float = 0.99, tau: float = 0.7,
-                 beta: float = 3.0, lr: float = 3e-4, device="cpu"):
+                 beta: float = 3.0, lr: float = 3e-4, device="cpu", ref_actor: bool = False):
         super().__init__()
         self.obs_dim = int(obs_dim); self.action_dim = int(action_dim)
         self.hidden = int(hidden); self.gamma = float(gamma)
         self.tau = float(tau); self.beta = float(beta)
+        self.ref_actor = bool(ref_actor)
         self.device = torch.device(device)
         self.register_buffer("low", torch.tensor(action_low, dtype=torch.float32))
         self.register_buffer("high", torch.tensor(action_high, dtype=torch.float32))
@@ -69,12 +70,17 @@ class IQLAgent(nn.Module):
             q_min = torch.minimum(self.q1(torch.cat([obs, act], dim=-1)).squeeze(-1),
                                   self.q2(torch.cat([obs, act], dim=-1)).squeeze(-1))
             adv = (q_min - self.v(obs).squeeze(-1)).detach()
-            adv = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-6)
-            aw = torch.exp(self.beta * adv).clamp(max=20.0)
+            if self.ref_actor:
+                # Reference IQL extraction: raw advantage, exp(beta*adv),
+                # clamp at 100, weighted MSE only (no extra unweighted BC term).
+                aw = torch.exp(self.beta * adv).clamp(max=100.0)
+            else:
+                adv = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-6)
+                aw = torch.exp(self.beta * adv).clamp(max=20.0)
         pred = self._scale(self.actor(obs))
         mse = ((pred - act) ** 2).mean(dim=-1)
         # AWR plus a BC stabilizer; the BC term prevents early AWR collapse.
-        actor_loss = (aw * mse).mean() + mse.mean()
+        actor_loss = (aw * mse).mean() + (0.0 if self.ref_actor else mse.mean())
         self.actor_opt.zero_grad(set_to_none=True); actor_loss.backward(); self.actor_opt.step()
         with torch.no_grad():
             for p, tp in zip(self.v.parameters(), self.v_target.parameters()):
@@ -84,4 +90,5 @@ class IQLAgent(nn.Module):
     def checkpoint(self) -> dict:
         return {"q1": self.q1.state_dict(), "q2": self.q2.state_dict(), "v": self.v.state_dict(),
                 "actor": self.actor.state_dict(), "obs_dim": self.obs_dim, "action_dim": self.action_dim,
-                "hidden": self.hidden, "action_low": self.low.cpu().numpy(), "action_high": self.high.cpu().numpy()}
+                "hidden": self.hidden, "action_low": self.low.cpu().numpy(), "action_high": self.high.cpu().numpy(),
+                "ref_actor": self.ref_actor}
