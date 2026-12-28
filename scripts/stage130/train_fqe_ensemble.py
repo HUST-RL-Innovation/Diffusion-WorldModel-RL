@@ -37,6 +37,9 @@ class EnsembleFQECritic(nn.Module):
                                    for _ in range(self.num_critics)])
         self.priors = nn.ModuleList([RandomPrior(obs_dim + action_dim, hidden)
                                      for _ in range(self.num_critics)]) if self.rpf else None
+        if self.priors is not None:
+            for p in self.priors.parameters():
+                p.requires_grad_(False)
         self.register_buffer("obs_mean", torch.zeros(obs_dim))
         self.register_buffer("obs_std", torch.ones(obs_dim))
 
@@ -45,7 +48,9 @@ class EnsembleFQECritic(nn.Module):
         x = torch.cat((normalized_obs, action), dim=-1)
         out = self.nets[i](x).squeeze(-1)
         if self.rpf:
-            out = out + self.prior_scale * self.priors[i](x)
+            with torch.no_grad():
+                prior_out = self.priors[i](x)
+            out = out + self.prior_scale * prior_out
         return out
 
     def q_all(self, obs, action):
@@ -114,8 +119,10 @@ def train(args):
     heldout = tuple(x.to(device) for x in heldout)
     critic = critic.to(device)
     target = copy.deepcopy(critic).requires_grad_(False)
-    optimizer = torch.optim.Adam(critic.parameters(), lr=3e-4)
+    optimizer = torch.optim.Adam(critic.nets.parameters(), lr=3e-4)
     sampler = torch.Generator().manual_seed(fit_seed + 130000)
+    samplers = [torch.Generator().manual_seed(fit_seed + 130000 + 17 * m)
+                for m in range(args.num_critics)]
     diagnostic_rng = torch.Generator().manual_seed(fit_seed + 130100)
     val_indices = torch.randperm(len(heldout[0]), generator=diagnostic_rng)[:4096].to(device)
     start = time.perf_counter()
@@ -131,21 +138,31 @@ def train(args):
                          "ens_std_mean", "elapsed_s"))
         ema = 0.0
         for step in range(1, args.steps + 1):
-            idx = torch.randint(len(fit[0]), (args.batch_size,), generator=sampler).to(device)
-            obs, actions, rewards, next_obs, next_actions, bootstrap = (c[idx] for c in fit)
-            with torch.no_grad():
-                if args.independent_target:
-                    labels = rewards.unsqueeze(0) + 0.99 * bootstrap.unsqueeze(0) * target.scaled_q_all(next_obs, next_actions)
-                else:
-                    tail = target.scaled_q_all(next_obs, next_actions).mean(0)
-                    labels = (rewards + 0.99 * bootstrap * tail).unsqueeze(0)
-            res = critic.scaled_q_all(obs, actions) - labels
-            loss = res.square().mean()
+            if args.independent_batch:
+                loss_m = 0.0
+                for m in range(critic.num_critics):
+                    idx_m = torch.randint(len(fit[0]), (args.batch_size,), generator=samplers[m]).to(device)
+                    o_m, a_m, r_m, no_m, na_m, b_m = (c[idx_m] for c in fit)
+                    with torch.no_grad():
+                        y_m = r_m + 0.99 * b_m * target._scaled(m, no_m, na_m)
+                    loss_m = loss_m + (critic._scaled(m, o_m, a_m) - y_m).square().mean()
+                loss = loss_m / critic.num_critics
+            else:
+                idx = torch.randint(len(fit[0]), (args.batch_size,), generator=sampler).to(device)
+                obs, actions, rewards, next_obs, next_actions, bootstrap = (c[idx] for c in fit)
+                with torch.no_grad():
+                    if args.independent_target:
+                        labels = rewards.unsqueeze(0) + 0.99 * bootstrap.unsqueeze(0) * target.scaled_q_all(next_obs, next_actions)
+                    else:
+                        tail = target.scaled_q_all(next_obs, next_actions).mean(0)
+                        labels = (rewards + 0.99 * bootstrap * tail).unsqueeze(0)
+                res = critic.scaled_q_all(obs, actions) - labels
+                loss = res.square().mean()
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
             with torch.no_grad():
-                for parameter, target_parameter in zip(critic.parameters(), target.parameters()):
+                for parameter, target_parameter in zip(critic.nets.parameters(), target.nets.parameters()):
                     target_parameter.lerp_(parameter, 0.01)
                 ema = 0.99 * ema + 0.01 * float(loss)
                 if step == 1 or step % args.log_every == 0 or step == args.steps:
@@ -173,6 +190,7 @@ def train(args):
                "num_critics": args.num_critics, "ensemble": True,
                "independent_target": bool(args.independent_target), "rpf": bool(args.rpf),
                "prior_scale": float(args.prior_scale),
+               "independent_batch": bool(args.independent_batch),
                "policy": args.policy, "seed": args.seed, "fit_seed": fit_seed,
                "steps": args.steps, "gamma": 0.99, "target_tau": 0.01,
                "learning_rate": 3e-4, "batch_size": args.batch_size,
@@ -196,6 +214,8 @@ def main():
     p.add_argument("--num-critics", default=5, type=int)
     p.add_argument("--independent-target", action="store_true",
                    help="each member regresses to its own target net (no mean-target collapse)")
+    p.add_argument("--independent-batch", action="store_true",
+                   help="each member samples its own mini-batch")
     p.add_argument("--rpf", action="store_true", help="randomized prior functions per member")
     p.add_argument("--prior-scale", default=1.0, type=float)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")

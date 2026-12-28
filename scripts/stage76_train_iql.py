@@ -24,6 +24,10 @@ def main(argv=None) -> None:
     p.add_argument("--device", default="cpu")
     p.add_argument("--ref-actor", action="store_true",
                    help="reference IQL extraction: raw adv, clamp100, weighted MSE only")
+    p.add_argument("--kostrikov-iql", action="store_true",
+                   help="Kostrikov-style IQL: live V for Q-target, EMA Q-target for V/adv, cosine LR")
+    p.add_argument("--normalize-rewards", action="store_true",
+                   help="D4RL reward normalization by episode-return range")
     args = p.parse_args(argv)
     cfg = load_config(args.config); seed = int(cfg["seed"])
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
@@ -31,13 +35,20 @@ def main(argv=None) -> None:
     data = load_transition_batch(ROOT / cfg["data"]["train"])
     obs = torch.as_tensor(data.obs, dtype=torch.float32)
     act = torch.as_tensor(data.actions, dtype=torch.float32)
-    rew = torch.as_tensor(data.rewards, dtype=torch.float32)
+    reward_np = data.rewards.astype("float64", copy=True)
+    if args.normalize_rewards and data.episode_ids is not None:
+        ep_ret = np.array([reward_np[data.episode_ids == e].sum() for e in np.unique(data.episode_ids)])
+        lo, hi = float(ep_ret.min()), float(ep_ret.max())
+        reward_np = reward_np * (1000.0 / max(hi - lo, 1e-6))
+        print(f"[stage76] reward normalization: min={lo:.2f} max={hi:.2f} scale={1000.0/max(hi-lo,1e-6):.4f}", flush=True)
+    rew = torch.as_tensor(reward_np, dtype=torch.float32)
     nobs = torch.as_tensor(data.next_obs, dtype=torch.float32)
     term = torch.as_tensor(getattr(data, "terminals", np.zeros_like(data.rewards)), dtype=torch.float32)
     agent = IQLAgent(obs.shape[1], act.shape[1], cfg["action_low"], cfg["action_high"],
                      hidden=int(cfg["training"]["hidden"]), gamma=float(cfg["training"]["gamma"]),
                      tau=float(cfg["training"]["tau"]), beta=float(cfg["training"]["beta"]),
-                     lr=float(cfg["training"]["lr"]), device=device, ref_actor=args.ref_actor)
+                     lr=float(cfg["training"]["lr"]), device=device, ref_actor=args.ref_actor,
+                     kostrikov=args.kostrikov_iql, steps=int(cfg["training"]["steps"]))
     rng = np.random.default_rng(seed); steps = int(cfg["training"]["steps"]); batch = int(cfg["training"]["batch_size"])
     out = ROOT / cfg["output"]; out.parent.mkdir(parents=True, exist_ok=True)
     log = ROOT / cfg["output_dir"] / "training.csv"; log.parent.mkdir(parents=True, exist_ok=True)

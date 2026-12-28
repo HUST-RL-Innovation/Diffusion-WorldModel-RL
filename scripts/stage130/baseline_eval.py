@@ -5,6 +5,7 @@ Modes:
         no gate, no anchor, no cooldown.
   F_H0: 32 DDPM proposals, direct mean-FQE score, no gate/anchor/cooldown.
   L_H2: nearest 4 DDPM proposals to a_B, 2-step WM imagined value.
+  L_H0: nearest 4 DDPM proposals to a_B, direct mean-FQE score.
 B is direct actor.
 """
 from __future__ import annotations
@@ -41,7 +42,7 @@ class EnsCritic:
 @torch.inference_mode()
 def score_actions(mode, model, obs, actions, actor, teacher_cls):
     state = torch.as_tensor(obs, dtype=torch.float32).view(1, -1).repeat(len(actions), 1)
-    if mode == "F_H0":
+    if mode in ("F_H0", "L_H0"):
         return model.fqe.q_stats(state, actions)[0]
     from models.stage5.policy import imagined_value
     critic = EnsCritic(actor, model.fqe, teacher_cls)
@@ -93,7 +94,7 @@ def main(argv=None):
                         with torch.no_grad():
                             pool = model.proposal.sample_many(torch.as_tensor(obs, dtype=torch.float32).view(1, -1),
                                                               num_samples=32)[0]
-                        if mode == "L_H2":
+                        if mode in ("L_H2", "L_H0"):
                             d = (pool - torch.as_tensor(anchor, dtype=torch.float32)).square().sum(1)
                             pool = pool[torch.argsort(d, stable=True)[:4]]
                         scores = score_actions(mode, model, obs, pool, actor, teacher_cls)

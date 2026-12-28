@@ -306,6 +306,18 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   reference-IQL/FQE repair.
   See `STAGE131_MR_BASELINES_RESULTS.md`.
 
+### Stage 13.2 Phase A1 holdout (96–107) — 2026-12-28 19:32
+
+- Pre-registered in `STAGE132_HOLDOUT_PROTOCOL.md` (commit `7dff1c0`); 12 unseen
+  seeds ×2 tasks; 8 arms; 5 endpoints ×2 tasks, Holm α=.05.
+- **8/10 primary endpoints significant**: Hopper F16−F1 −770.3, A16−B −721.4,
+  G4_true4−F16 +625.1; Walker F16−F1 −1135.8, A16−B −1175.4, G4_true4−F16 +803.2,
+  L16−G4 +284.6, Burst−F16s5 −689.9. Hopper locality +145.6 raw p=.046 but Holm
+  p=.093; Hopper spacing −86.3 ns.
+- G4_true4 truly samples 4; measured only ~1.5× faster per call (3.97 vs 5.90 ms),
+  not 8×; report honestly.
+- Full report: `STAGE132_HOLDOUT_RESULTS_A1.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
