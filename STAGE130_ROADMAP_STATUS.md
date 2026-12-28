@@ -375,6 +375,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Phase C incomplete: TD3/HC Holdout training, Family A 5-cell causal and
   HR-Search 200k Family B still pending. See `STAGE132_GATE4B_12K_RESULTS.md`.
 
+### Phase C training in progress (23:49)
+
+- TD3+BC Holdout 200k actors: 10/24 saved; 6 running (2 GPUs/node), 8 pending;
+  no FQE yet. `stage73` absolute-output logging path fixed (`3c6b094`).
+- HalfCheetah Holdout configs generated for 12k/200k IQL, 30k WM, 50k DDPM
+  (seeds96–107) plus `holdout_hc_{iql,other}.sbatch`; training not launched yet
+  (GPUs still busy with TD3).
+- Gate 4B remains incomplete; no new holdout claim.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
