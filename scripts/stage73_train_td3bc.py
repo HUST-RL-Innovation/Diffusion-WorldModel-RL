@@ -1,4 +1,4 @@
-﻿"""Train the TD3+BC offline baseline on the fixed Pendulum dataset."""
+"""Train the TD3+BC offline baseline on the fixed Pendulum dataset."""
 from __future__ import annotations
 
 import argparse
@@ -63,9 +63,12 @@ def main(argv=None) -> None:
                 writer.writerow({"step": step, **info}); f.flush()
                 print(f"[stage73] {step}/{steps} critic={info['critic']:.3f} actor={info['actor']:.3f} bc={info['bc']:.4f}", flush=True)
     torch.save({**agent.checkpoint(), "config": cfg, "seed": seed}, out)
-    print(f"[stage73] saved {out.relative_to(ROOT)}")
+    try:
+        shown = out.relative_to(ROOT)
+    except ValueError:
+        shown = out
+    print(f"[stage73] saved {shown}")
 
 
 if __name__ == "__main__":
     main()
-
