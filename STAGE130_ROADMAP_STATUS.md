@@ -337,6 +337,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   instability persists independent of termination.
 - Exploratory; see `STAGE132_A3_RESULTS.md`.
 
+### Stage 13.2 Phase B2 Kostrikov-IQL gate (20:51)
+
+- Fixed MR splits, seed84, 200k; q_loss 5.0/5.6 (old 28–64); reward norm scales
+  .313/.239.
+- B: Hopper **1476.4** (threshold ≥2500), Walker **2382.6** (threshold ≥3000).
+  **KILL / FAIL** both; MR excluded from main confirmatory table.
+- Hopper 1476 < fixed reference extraction 1589.9; full Kostrikov change did not
+  improve Hopper. See `STAGE132_B2_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
