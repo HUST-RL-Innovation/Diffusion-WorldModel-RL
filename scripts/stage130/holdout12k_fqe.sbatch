@@ -12,7 +12,7 @@ set -euo pipefail
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYTHONDONTWRITEBYTECODE=1
 repo="$HOME/workspace/Diffusion-WorldModel-RL-stage13"; root="$HOME/workspace/Diffusion-WorldModel-RL"
 id="$SLURM_ARRAY_TASK_ID"
-if [ "$id" -lt 12 ]; then task=walker; seed=$((96+id)); data=runs/stage104/walker2d; else task=hopper; seed=$((96+id-12)); data=runs/stage115_local_rank_20261212/hopper; fi
+if [ "$id" -lt 12 ]; then task=walker; seed=$((96+id)); data=data/stage104/walker2d; else task=hopper; seed=$((96+id-12)); data=runs/stage115_local_rank_20261212/hopper; fi
 outdir="$root/checkpoints/stage132_holdout12k_ens"; mkdir -p "$outdir"
 cd "$repo"
 exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/train_fqe_ensemble.py \

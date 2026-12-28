@@ -366,6 +366,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - TD3+BC and HalfCheetah Holdout training still pending; Phase C not complete.
   See `STAGE132_GATE4B_PROTOCOL.md`, `STAGE132_GATE4B_DATA.md`.
 
+### Stage 13.2 Gate 4B partial — 12k IQL Holdout dense1 (23:10)
+
+- 24 new 12k IQL actors + 24 FQE ensembles; TR16 HR branch on 96–107:
+  Hopper B 889.4, TR16 +10.4 [−24.3,44.3] (7/12); Walker B 1949.3, TR16
+  +194.7 [−76.5,508.3] (9/12). Both CIs cross zero; no collapse.
+- Dev 12k dense1 RATSB2 +307.6 did not replicate for frozen TR16 HR on holdout.
+- Phase C incomplete: TD3/HC Holdout training, Family A 5-cell causal and
+  HR-Search 200k Family B still pending. See `STAGE132_GATE4B_12K_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
