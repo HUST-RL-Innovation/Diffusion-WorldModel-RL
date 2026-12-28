@@ -346,6 +346,17 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Hopper 1476 < fixed reference extraction 1589.9; full Kostrikov change did not
   improve Hopper. See `STAGE132_B2_RESULTS.md`.
 
+### Stage 13.2 Phase B1 true-frozen RPF gate (21:53)
+
+- Fixed priors (frozen/no optimizer/no EMA), per-member independent batches;
+  groups: IndepTarget+IndepBatch; TrueFrozenRPF prior0.1.
+- Indep: 12k std +35.4; 200k std −16.2; Z mean .086/.106; dense1 unlimited
+  **−406.2**. RPF: 12k +29.5; 200k −1.1; Z .100/.118; dense1 **−70.2**.
+- **KILL both** (no Z separation; dense1 below −30). Close RPF line; report as
+  negative calibration diagnostic. Old STAGE131 RPF run was not a clean frozen-RPF
+  test (priors unfrozen, prior1.0); this is the valid re-test.
+  See `STAGE132_B1_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
