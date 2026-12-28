@@ -274,6 +274,17 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Remaining: MR unconstrained baselines, FQE independent-target/RPF, G0_L+cap2
   (needs missing Twin-Q FQE). See `STAGE131_TD3_BASELINES_RESULTS.md`.
 
+### RPF + independent-target FQE diagnostic (2026-12-28 08:07)
+
+- Hopper 12k/200k, 6 seeds, 100k FQE; ens_std rose to 2.31–3.0 (old ~0.42–0.45).
+- RATSB2 standard: 12k −2.3 [−50.2,24.9]; 200k +0.7 [−3.0,5.3]; Z did not
+  separate (zmean 0.094/0.130; z>1.5 0%/0.05%; old 0.44%/0.27%).
+- 200k dense1: **−391.5 [−659.2,−153.7]**, 0/6 (old +2.1). RPF/independent target
+  variant is over-dispersed / biased; not a safe uncertainty signal.
+- **Negative diagnostic**: do not claim RPF fixes Z or safety; need separate
+  ablations (independent target only, bootstrap, prior scale).
+  See `STAGE131_RPF_RESULTS.md`.
+
 ## Next commands
 
 ```bash
