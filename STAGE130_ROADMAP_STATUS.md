@@ -357,6 +357,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   test (priors unfrozen, prior1.0); this is the valid re-test.
   See `STAGE132_B1_RESULTS.md`.
 
+### Stage 13.2 Phase C started (22:01)
+
+- Gate 4B protocol frozen: 5 cells (Hopper/Walker IQL+TD3, HalfCheetah IQL),
+  seeds 96–107; HR-Search = F_H0 if h_data==0 else TR16; offline h_data:
+  Hopper 0.0006495, Walker 0.00005665, HC 0.
+- 12k IQL Holdout actors (24) trained; 12k FQE ensembles (24) launched 22:03.
+- TD3+BC and HalfCheetah Holdout training still pending; Phase C not complete.
+  See `STAGE132_GATE4B_PROTOCOL.md`, `STAGE132_GATE4B_DATA.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.

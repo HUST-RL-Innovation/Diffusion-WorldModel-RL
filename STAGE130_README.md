@@ -43,6 +43,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE132_A3_RESULTS.md](STAGE132_A3_RESULTS.md) — counterfactual no-termination: Hopper attenuation vs Walker physical component.
 - [STAGE132_B2_RESULTS.md](STAGE132_B2_RESULTS.md) — Kostrikov-IQL gate: Hopper 1476 / Walker 2383 → KILL MR main branch.
 - [STAGE132_B1_RESULTS.md](STAGE132_B1_RESULTS.md) — true-frozen RPF/independent-batch gate → KILL RPF line.
+- [STAGE132_GATE4B_PROTOCOL.md](STAGE132_GATE4B_PROTOCOL.md) — frozen 5-cell Gate 4B protocol and HR-Search definition.
+- [STAGE132_GATE4B_DATA.md](STAGE132_GATE4B_DATA.md) — offline h_data values for HR-Search routing.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
