@@ -40,6 +40,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE132_HOLDOUT_PROTOCOL.md](STAGE132_HOLDOUT_PROTOCOL.md) — pre-registered Stage 13.2 holdout endpoints.
 - [STAGE132_HOLDOUT_RESULTS_A1.md](STAGE132_HOLDOUT_RESULTS_A1.md) — 96–107 holdout: 8/10 causal endpoints Holm-significant.
 - [STAGE132_A2_RESULTS.md](STAGE132_A2_RESULTS.md) — A2 missing dense1 baseline cells (L_H0/L_H2/F_H2).
+- [STAGE132_A3_RESULTS.md](STAGE132_A3_RESULTS.md) — counterfactual no-termination: Hopper attenuation vs Walker physical component.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

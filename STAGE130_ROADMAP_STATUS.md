@@ -327,6 +327,16 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Locality alone is insufficient on termination tasks; K/spacing/anchor-fallback
   remain necessary. See `STAGE132_A2_RESULTS.md`.
 
+### Stage 13.2 Phase A3 no-termination counterfactual (20:25)
+
+- Hopper no-termination: F16−F1 −333.2 raw p=.041 but Holm .204; A16−B −298.9 ns;
+  G4−F16 +311.7 raw .060 ns; unhealthy steps B 112 → F16 200. Termination is a
+  major amplifier.
+- Walker no-termination: F16−F1 −687.4, A16−B −645.4, G4−F16 +504.2,
+  Burst−F16s5 −488.8 all Holm-significant; unhealthy B 4.3 → F16 91. Physical
+  instability persists independent of termination.
+- Exploratory; see `STAGE132_A3_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
