@@ -482,6 +482,14 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   (1M, tau=.9, beta=10, Kostrikov-IQL) running on 2 GPUs since 00:19.
 - No Holdout/CQL-vs-plain or AntMaze gate result yet.
 
+### Stage 13.4 CQL α=0.1 6-seed dev confirmation (00:53)
+
+- Hopper dev 84–89 B=3216.9: plain F16_mean −860.9; CQL α=0.1 **+59.4
+  [−35.8,202.3]**, minQ −18.2, lcb2 +15.5, A16_lcb2 −3.1, soft +37.4; all CQL
+  CIs cross zero (no significant positive claim) but Hopper collapse eliminated.
+- CQL Holdout Hopper (96–107, 12 seeds, α=.1) launched 00:55; AntMaze IQL gate
+  running (~330k/1M at 00:53). See `STAGE134_CQL_CONFIRM_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.

@@ -57,6 +57,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE133_PHASE1_SUMMARY.md](STAGE133_PHASE1_SUMMARY.md) — Phase 1 synthesis, honest boundary and route A/B request.
 - [STAGE134_PHASE2_PROTOCOL.md](STAGE134_PHASE2_PROTOCOL.md) — Route B Phase 2 protocol (CQL + AntMaze).
 - [STAGE134_CQL_PILOT_RESULTS.md](STAGE134_CQL_PILOT_RESULTS.md) — CQL alpha pilot: Hopper F16 collapse eliminated for α=0.1/1/5; α=0.1 selected.
+- [STAGE134_CQL_CONFIRM_RESULTS.md](STAGE134_CQL_CONFIRM_RESULTS.md) — CQL α=0.1 6-seed dev confirmation (no Hopper collapse).
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
