@@ -34,8 +34,9 @@ def main():
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--workers", type=int, default=16)
     p.add_argument("--chunk-mb", type=int, default=4)
+    p.add_argument("--base-url", default=BASE)
     args = p.parse_args()
-    url = BASE + args.dataset
+    url = args.base_url + args.dataset
     req = urllib.request.Request(url, method="HEAD")
     with urllib.request.urlopen(req, timeout=60) as r:
         size = int(r.headers["Content-Length"])

@@ -158,13 +158,25 @@ def train(args):
                         labels = (rewards + 0.99 * bootstrap * tail).unsqueeze(0)
                 res = critic.scaled_q_all(obs, actions) - labels
                 loss = res.square().mean()
+            td_loss = loss.detach()
+            if args.cql_alpha > 0.0:
+                if args.independent_batch:
+                    raise ValueError("--cql-alpha currently requires shared batches")
+                rand_actions = torch.rand((args.cql_k, args.batch_size, actions.shape[1]),
+                                          device=device) * 2.0 - 1.0
+                obs_rep = obs.unsqueeze(0).expand(args.cql_k, -1, -1).reshape(args.cql_k * args.batch_size, -1)
+                q_rand = critic.q_all(obs_rep, rand_actions.reshape(-1, actions.shape[1])).reshape(
+                    critic.num_critics, args.cql_k, args.batch_size)
+                q_data = critic.q_all(obs, actions)
+                cql_pen = (torch.logsumexp(q_rand, dim=1) - q_data).mean()
+                loss = loss + args.cql_alpha * cql_pen
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
             with torch.no_grad():
                 for parameter, target_parameter in zip(critic.nets.parameters(), target.nets.parameters()):
                     target_parameter.lerp_(parameter, 0.01)
-                ema = 0.99 * ema + 0.01 * float(loss)
+                ema = 0.99 * ema + 0.01 * float(td_loss)
                 if step == 1 or step % args.log_every == 0 or step == args.steps:
                     train_rmse = (ema / (1.0 - 0.99 ** step)) ** 0.5 / critic.reward_scale
                     vobs, vacts = heldout[0][val_indices], heldout[1][val_indices]
@@ -191,6 +203,7 @@ def train(args):
                "independent_target": bool(args.independent_target), "rpf": bool(args.rpf),
                "prior_scale": float(args.prior_scale),
                "independent_batch": bool(args.independent_batch),
+               "cql_alpha": float(args.cql_alpha), "cql_k": int(args.cql_k),
                "policy": args.policy, "seed": args.seed, "fit_seed": fit_seed,
                "steps": args.steps, "gamma": 0.99, "target_tau": 0.01,
                "learning_rate": 3e-4, "batch_size": args.batch_size,
@@ -218,6 +231,10 @@ def main():
                    help="each member samples its own mini-batch")
     p.add_argument("--rpf", action="store_true", help="randomized prior functions per member")
     p.add_argument("--prior-scale", default=1.0, type=float)
+    p.add_argument("--cql-alpha", default=0.0, type=float,
+                   help="CQL conservative penalty weight (0 disables)")
+    p.add_argument("--cql-k", default=10, type=int,
+                   help="number of uniform random actions for the CQL penalty")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--threads", default=1, type=int)
     p.add_argument("--batch-size", default=256, type=int)
