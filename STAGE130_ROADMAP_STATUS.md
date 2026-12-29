@@ -416,6 +416,20 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   gaps: TD3/HC unconstrained dense1 Holdout baselines and TD3/HC 12k arms.
   See `STAGE132_GATE4B_FAMILY_A_RESULTS.md`.
 
+### Stage 13.3 Step 1.1 scorer controls (19:36)
+
+- Branch `stage13.3-pessimism`; 120 shards, 5 cells ×12 seeds ×64 starts, 8
+  arms (7 TD3), 33-test Holm family.
+- 21/33 primary contrasts Holm-significant. Hopper: lcb2/A16_lcb2 reduced to
+  −236/−228 (raw CI below 0, Holm ns) vs F16_mean −720; minQ/soft/iqlQ still
+  significantly negative. Walker: every scorer including minQ −658/−665,
+  lcb2 −365/−455, A16_lcb2 −431/−533, soft −721/−691, iqlQ −2490 is
+  Holm-significant below B. HC FQE-based scorers ≈0/ns; IQL twin-Q −135 and
+  R16 −99.5 significant negative. R16 Hopper ns, Walker −822/−804.
+- **Collapse is not merely naive mean-Q argmax**: pessimistic/soft/IQL-Q do not
+  eliminate Walker collapse; structural controls remain necessary.
+  See `STAGE133_SCORER_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
