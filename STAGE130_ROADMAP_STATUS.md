@@ -444,6 +444,13 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   secondary amplifier; HR-Search is invalidated by A3 Walker and remains only a
   diagnostic heuristic. See `STAGE133_DYNAMICS_RESULTS.md`.
 
+### Stage 13.3 Step 1.2 baselines in progress (20:00)
+
+- Holdout dense1 baseline driver running: Hopper IQL F_H0/L_H0/F_H2/L_H2 done,
+  Walker IQL F_H0/L_H0/F_H2 done, Walker L_H2 running; TD3+BC cells and HC
+  F_H2/L_H0/L_H2/TR16 pending; 12k RATSB2 standard/dense1 + F_H0 still pending.
+- Branch `stage13.3-pessimism`; no Step 1.2 result read yet.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
