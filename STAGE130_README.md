@@ -54,6 +54,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE133_DYNAMICS_RESULTS.md](STAGE133_DYNAMICS_RESULTS.md) — Step 1.3 per-step survival/posture and first-decision overestimation.
 - [STAGE133_BASELINES_RESULTS.md](STAGE133_BASELINES_RESULTS.md) — Step 1.2 Holdout dense1 baseline alignment across 5 cells.
 - [STAGE133_12K_RESULTS.md](STAGE133_12K_RESULTS.md) — Step 1.2 12k Holdout RATSB2/F_H0 checks.
+- [STAGE133_PHASE1_SUMMARY.md](STAGE133_PHASE1_SUMMARY.md) — Phase 1 synthesis, honest boundary and route A/B request.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
