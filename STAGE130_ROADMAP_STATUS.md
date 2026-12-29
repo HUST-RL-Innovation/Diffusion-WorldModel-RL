@@ -404,6 +404,18 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   Gate 4B still not complete: Family A 5-cell causal and TD3/HC unconstrained
   Holdout baselines pending. See `STAGE132_GATE4B_HR_RESULTS.md`.
 
+### Gate 4B Family A 5-cell causal matrix completed (12:44)
+
+- 120 shards, 5 cells ×12 seeds ×64 starts, 8 arms, 25 pre-registered endpoints;
+  **16/25 Holm-significant**.
+- HalfCheetah: all causal effects ≈0/ns. Hopper IQL/TD3: exposure, anchor,
+  selection-pressure significant; locality/spacing ns. Walker IQL/TD3: all five
+  incl. locality +285/+312 and spacing −690/−664 significant.
+- G4_true4 latency ~3.9–4.0 ms/call vs ~5.9–6.0 ms (~1.5×, not 8×).
+- Family A and Family B primary matrices now complete; remaining descriptive
+  gaps: TD3/HC unconstrained dense1 Holdout baselines and TD3/HC 12k arms.
+  See `STAGE132_GATE4B_FAMILY_A_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.

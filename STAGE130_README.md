@@ -48,6 +48,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE132_GATE4B_12K_RESULTS.md](STAGE132_GATE4B_12K_RESULTS.md) — 12k IQL holdout TR16 dense1 (partial Phase C).
 - [STAGE132_GATE4B_TD3_RESULTS.md](STAGE132_GATE4B_TD3_RESULTS.md) — TD3 Holdout dense1 HR-Search (Hopper +172.6).
 - [STAGE132_GATE4B_HR_RESULTS.md](STAGE132_GATE4B_HR_RESULTS.md) — 5-cell Family B HR-Search: HC significant; safety pass, termination cells ns after Holm.
+- [STAGE132_GATE4B_FAMILY_A_RESULTS.md](STAGE132_GATE4B_FAMILY_A_RESULTS.md) — 5-cell Family A causal matrix: 16/25 endpoints Holm-significant.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
