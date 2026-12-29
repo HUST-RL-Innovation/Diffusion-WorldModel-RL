@@ -393,6 +393,17 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Family A TD3 causal matrix and TD3 unconstrained Holdout baselines not run.
   HalfCheetah IQL Holdout 200k launched 08:07. See `STAGE132_GATE4B_TD3_RESULTS.md`.
 
+### Gate 4B Family B 5-cell HR-Search completed (12:24)
+
+- HC IQL 200k: **+1028.5 [972.5,1074.0], 12/12, Holm p=.00025 — significant**.
+- Hopper TD3+BC: +172.6 [10.7,339.6], raw p=.035, **Holm p=.142 (ns)**.
+- Hopper IQL: +142.5 [−24.4,325.7], Holm .217; Walker IQL +25.7 [−2.4,60.2],
+  Holm .217; Walker TD3 +2.8 [−50.9,71.4], Holm .989.
+- All five cells pass pre-registered safety (CI lower >−100; worst model >−500).
+- Family B complete: safety pass, but only HC has a Holm-significant positive.
+  Gate 4B still not complete: Family A 5-cell causal and TD3/HC unconstrained
+  Holdout baselines pending. See `STAGE132_GATE4B_HR_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.

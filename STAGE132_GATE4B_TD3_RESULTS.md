@@ -18,6 +18,10 @@
 - This is the first positive Family B cell for the frozen HR-Search rule
   (F_H0 for h=0, TR16 for h>0). It does not by itself establish Gate 4B; see
   remaining cells below.
+- **Family-wise update (Gate 4B HR summary):** after Holm-Bonferroni over the
+  pre-registered 5-cell Family B family, Hopper TD3+BC has p=.0354, Holm p=.1416
+  (not Holm-significant). Its raw CI remains [10.7,339.6]. Do not call it a
+  confirmatory win in the family-wise table; see `STAGE132_GATE4B_HR_RESULTS.md`.
 - FQE ensembles are freshly trained on the TD3 Holdout actors; all 24 actors/FQE
   use the frozen medium-data WM/DDPM assets (data-only reuse).
 - Family A (short-window causal 25-test matrix) and TD3 unconstrained baselines
