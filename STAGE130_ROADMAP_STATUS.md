@@ -460,6 +460,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - HC: F_H0 +1028.5, L_H2 +772.0, L_H0 +620.7, TR16 +181.6, F_H2 −704.4.
 - 12k RATSB2/F_H0 Holdout checks launched 21:16. See `STAGE133_BASELINES_RESULTS.md`.
 
+### Stage 13.3 Step 1.2 12k Holdout checks completed (21:27)
+
+- Hopper 12k: **RATSB2 standard +149.2 [80.8,235.1] (12/12)**; dense1
+  **+225.0 [126.7,338.3] (12/12)**; F_H0 −683.7; TR16 +10.4 ns.
+- Walker 12k: RATSB2 standard +10.5 ns; dense1 +141.6 [−30.8,320.7] (9/12);
+  F_H0 −1792.5; TR16 +194.7 ns.
+- 12k dev RATSB2 partial replication for Hopper; HR-Search TR16 misses it;
+  F_H0 collapses on 12k. See `STAGE133_12K_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
