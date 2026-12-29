@@ -52,6 +52,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE133_SCORER_PROTOCOL.md](STAGE133_SCORER_PROTOCOL.md) — Stage 13.3 Step 1.1 pessimism/soft-scoring protocol.
 - [STAGE133_SCORER_RESULTS.md](STAGE133_SCORER_RESULTS.md) — Step 1.1: pessimistic/soft scoring reduces but does not remove Walker collapse; IQL-Q worst.
 - [STAGE133_DYNAMICS_RESULTS.md](STAGE133_DYNAMICS_RESULTS.md) — Step 1.3 per-step survival/posture and first-decision overestimation.
+- [STAGE133_BASELINES_RESULTS.md](STAGE133_BASELINES_RESULTS.md) — Step 1.2 Holdout dense1 baseline alignment across 5 cells.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

@@ -451,6 +451,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   F_H2/L_H0/L_H2/TR16 pending; 12k RATSB2 standard/dense1 + F_H0 still pending.
 - Branch `stage13.3-pessimism`; no Step 1.2 result read yet.
 
+### Stage 13.3 Step 1.2 dense1 baselines completed (21:16)
+
+- 5-cell Holdout 96–107 baselines filled: termination cells F_H0/F_H2/L_H0/L_H2
+  all collapse massively (e.g. Hopper F_H0 −2544.7, F_H2 −2617.6, L_H0 −1141.4,
+  L_H2 −1719.5; Walker F_H0 −5655.5, F_H2 −5813.6, L_H0 −466.9, L_H2 −480.2);
+  TR16 remains safe (+142.5/+25.7 IQL, +172.6/+2.8 TD3).
+- HC: F_H0 +1028.5, L_H2 +772.0, L_H0 +620.7, TR16 +181.6, F_H2 −704.4.
+- 12k RATSB2/F_H0 Holdout checks launched 21:16. See `STAGE133_BASELINES_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
