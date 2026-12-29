@@ -46,6 +46,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE132_GATE4B_PROTOCOL.md](STAGE132_GATE4B_PROTOCOL.md) — frozen 5-cell Gate 4B protocol and HR-Search definition.
 - [STAGE132_GATE4B_DATA.md](STAGE132_GATE4B_DATA.md) — offline h_data values for HR-Search routing.
 - [STAGE132_GATE4B_12K_RESULTS.md](STAGE132_GATE4B_12K_RESULTS.md) — 12k IQL holdout TR16 dense1 (partial Phase C).
+- [STAGE132_GATE4B_TD3_RESULTS.md](STAGE132_GATE4B_TD3_RESULTS.md) — TD3 Holdout dense1 HR-Search (Hopper +172.6).
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

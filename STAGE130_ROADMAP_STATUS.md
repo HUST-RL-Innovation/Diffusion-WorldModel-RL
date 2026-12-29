@@ -384,6 +384,15 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   (GPUs still busy with TD3).
 - Gate 4B remains incomplete; no new holdout claim.
 
+### Gate 4B TD3+BC Holdout 200k HR-Search (08:06)
+
+- 24 TD3 Holdout actors + 24 FQE; HR-Search = TR16 dense1:
+  Hopper B 2830.1, **TR16 +172.6 [11.7,342.5] (9/12)**; Walker B 6026.5,
+  TR16 +2.8 [−51.3,71.9] (5/12).
+- Hopper positive significant; Walker safe/neutral; no collapse.
+- Family A TD3 causal matrix and TD3 unconstrained Holdout baselines not run.
+  HalfCheetah IQL Holdout 200k launched 08:07. See `STAGE132_GATE4B_TD3_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
