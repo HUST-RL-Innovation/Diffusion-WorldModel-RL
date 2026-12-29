@@ -55,6 +55,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE133_BASELINES_RESULTS.md](STAGE133_BASELINES_RESULTS.md) — Step 1.2 Holdout dense1 baseline alignment across 5 cells.
 - [STAGE133_12K_RESULTS.md](STAGE133_12K_RESULTS.md) — Step 1.2 12k Holdout RATSB2/F_H0 checks.
 - [STAGE133_PHASE1_SUMMARY.md](STAGE133_PHASE1_SUMMARY.md) — Phase 1 synthesis, honest boundary and route A/B request.
+- [STAGE134_PHASE2_PROTOCOL.md](STAGE134_PHASE2_PROTOCOL.md) — Route B Phase 2 protocol (CQL + AntMaze).
+- [STAGE134_CQL_PILOT_RESULTS.md](STAGE134_CQL_PILOT_RESULTS.md) — CQL alpha pilot: Hopper F16 collapse eliminated for α=0.1/1/5; α=0.1 selected.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

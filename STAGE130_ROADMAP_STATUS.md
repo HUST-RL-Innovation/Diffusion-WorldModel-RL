@@ -469,6 +469,19 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - 12k dev RATSB2 partial replication for Hopper; HR-Search TR16 misses it;
   F_H0 collapses on 12k. See `STAGE133_12K_RESULTS.md`.
 
+### Stage 13.4 Phase 2 (Route B) started — 2026-12-30 00:29
+
+- Branch `stage13.4-phase2` created from `stage13.3-pessimism`.
+- CQL penalty implemented (`--cql-alpha`, K=10); **Hopper dev 84–85 pilot**:
+  plain F16_mean −476.2; CQL α=0.1 +108.7, α=1 +66.6, α=5 +152.0; all pass
+  collapse-reduction criterion. **α=0.1 selected** (smallest passing, lowest Q
+  inflation: q mean 761 vs plain ~360; α=1/5 q 4.4k/20.3k).
+- Confirm seeds 86–89 α=0.1 FQE training running (4 GPUs, started 00:28).
+- AntMaze v2 HDF5 downloaded and converted (umaze 10154 eps / medium-diverse
+  2959 eps; 29 obs/8 act); `gymnasium_robotics` v4 env installed; IQL gate
+  (1M, tau=.9, beta=10, Kostrikov-IQL) running on 2 GPUs since 00:19.
+- No Holdout/CQL-vs-plain or AntMaze gate result yet.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
