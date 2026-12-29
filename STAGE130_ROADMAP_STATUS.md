@@ -430,6 +430,20 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   eliminate Walker collapse; structural controls remain necessary.
   See `STAGE133_SCORER_RESULTS.md`.
 
+### Stage 13.3 Step 1.3 failure dynamics (19:38)
+
+- Hopper F16: survival 0.86 at k=15, p90 angle 0.18 vs B 0.15; G4 0.98, L16 1.0.
+  Walker survival still ~1.0 at k=25 for all arms (failure delayed); p90 angle
+  F16 0.87 vs B 0.67 at k=25.
+- A3 unhealthy occurs later than k=25; full-episode mean unhealthy Walker
+  B 4.3 → F16 91; ever-unhealthy .021→.151. Hopper 112→200.
+- First-decision predicted positive gain 99.5–100% in termination cells while
+  mean observed discounted F1−B is −0.085/−0.125/−2.19/−3.61; HC +0.076.
+  Sign-error fraction among pred-positive is 51–63% (not >95%); report honestly.
+- Cleaner boundary: irreversible loss-of-stability basin, with termination as
+  secondary amplifier; HR-Search is invalidated by A3 Walker and remains only a
+  diagnostic heuristic. See `STAGE133_DYNAMICS_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.
