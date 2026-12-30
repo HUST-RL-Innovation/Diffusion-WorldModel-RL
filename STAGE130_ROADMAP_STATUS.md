@@ -512,6 +512,16 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - CQL is Hopper-strong / Walker-partial / HC-costly; not universal. Full HC
   dense1 CQL test remains. See `STAGE134_CQL_TRADEOFF_RESULTS.md`.
 
+### Stage 13.4 CQL dense1 full-episode tradeoff (14:50)
+
+- **HC dev dense1 F_H0**: plain +937.5 → CQL **−2307.7 [−2631.7,−1985.9]**, 0/6.
+  CQL destroys the HalfCheetah dense1 positive scaling.
+- **Hopper dev dense1 F_H0**: plain −2930.9 → CQL **−1599.6 [−1880.2,−1286.2]**,
+  0/6; ~1331 improvement but still catastrophic. The short-window Hopper safety
+  fix does not survive dense1.
+- CQL α=0.1 is a strong short-window Hopper diagnostic but **not a universal safe
+  search solution**; severe benefit cost on HC. See `STAGE134_CQL_DENSE1_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.

@@ -61,6 +61,7 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE134_CQL_HOLDOUT_RESULTS.md](STAGE134_CQL_HOLDOUT_RESULTS.md) — CQL α=0.1 Hopper Holdout: plain F16 −719.5 → +50.4; CQL−plain +769.9.
 - [STAGE134_ANTMAZE_GATE_RESULTS.md](STAGE134_ANTMAZE_GATE_RESULTS.md) — AntMaze gate eval invalid due D4RL/gymnasium env mismatch; NOT passed.
 - [STAGE134_CQL_TRADEOFF_RESULTS.md](STAGE134_CQL_TRADEOFF_RESULTS.md) — CQL α=.1 Walker/HC dev tradeoff: Walker mitigated, HC short-window return reduced.
+- [STAGE134_CQL_DENSE1_RESULTS.md](STAGE134_CQL_DENSE1_RESULTS.md) — CQL dense1: Hopper still collapses; HC positive scaling destroyed.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 
