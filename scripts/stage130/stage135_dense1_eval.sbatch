@@ -16,5 +16,5 @@ cd "$repo"
 exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/baseline_eval.py \
   --repo "$repo" --models-dir "${MODELS_DIR:?MODELS_DIR required}" --fqe-dir "${FQE_DIR:?FQE_DIR required}" \
   --out-dir "${OUT_DIR:?OUT_DIR required}" --protocol dense1 --index "$SLURM_ARRAY_TASK_ID" \
-  --seed-base "${SEED_BASE:-84}" --half 6 --task "${TASK:?TASK required}" --policy iql \
+  --seed-base "${SEED_BASE:-84}" --half "${HALF:-6}" --task "${TASK:?TASK required}" --policy iql \
   --modes "${MODES:-F_H0}"

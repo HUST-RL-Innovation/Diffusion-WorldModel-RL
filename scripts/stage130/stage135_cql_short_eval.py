@@ -22,7 +22,6 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from critic_pessimism_holdout import run, digest
 
-TASKS = ["hopper", "walker", "halfcheetah"]
 ARMS = ["B", "F16_mean", "F16_minQ", "F16_lcb2", "A16_lcb2", "F16_soft"]
 SEED_BASE, HALF, NPARTS = 84, 6, 2
 
@@ -35,13 +34,16 @@ def main():
     p.add_argument("--index", type=int, required=True)
     p.add_argument("--cql-tags", required=True,
                    help="comma-separated tags under checkpoints/stage135_cql")
+    p.add_argument("--tasks", default="hopper,walker,halfcheetah",
+                   help="comma-separated tasks")
     p.add_argument("--smoke", action="store_true")
     a = p.parse_args()
     tags = [x for x in a.cql_tags.split(",") if x]
+    tasks = [x for x in a.tasks.split(",") if x]
     cells = ["plain"] + tags
     per_task = len(cells) * HALF * NPARTS
-    assert 0 <= a.index < len(TASKS) * per_task
-    task = TASKS[a.index // per_task]
+    assert 0 <= a.index < len(tasks) * per_task
+    task = tasks[a.index // per_task]
     local = a.index % per_task
     g = local // (HALF * NPARTS)
     inner = local % (HALF * NPARTS)
@@ -52,7 +54,8 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     path = a.out / name
     if path.exists() and not a.smoke:
-        raise FileExistsError(path)
+        print("skip existing", name, flush=True)
+        return
     start_time = time.monotonic()
     sys.path.insert(0, str(a.repo / "scripts/stage130"))
     from rats_eval import setup, Store, ENVS
