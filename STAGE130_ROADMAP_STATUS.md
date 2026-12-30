@@ -490,6 +490,18 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - CQL Holdout Hopper (96–107, 12 seeds, α=.1) launched 00:55; AntMaze IQL gate
   running (~330k/1M at 00:53). See `STAGE134_CQL_CONFIRM_RESULTS.md`.
 
+### Stage 13.4 CQL Holdout result + AntMaze gate status (13:35)
+
+- **CQL α=0.1 Hopper Holdout 96–107**: plain F16_mean −719.5 → CQL **+50.4
+  [−52.0,157.6]**; CQL−plain F16_mean **+769.9 [431.7,1174.1] (12/12)**;
+  minQ +19.4, lcb2 +52.4, A16_lcb2 **+103.8 [10.5,212.1]**, soft +34.2.
+  IQL-Q remains −628.4; R16 unchanged +23.2. Exploratory (no pre-registered
+  multiple-comparison family); strong Hopper CQL safety result.
+- **AntMaze gate NOT PASSED/INVALID**: IQL trained 1M, but gymnasium_robotics v4
+  obs/goal is incompatible with D4RL v2 (obs29 qpos+qvel, goal 1.8/9.74 vs v4
+  obs27+goal -0.46/-4.92). Gate eval 0% is not evidence; need D4RL-native env.
+  See `STAGE134_CQL_HOLDOUT_RESULTS.md`, `STAGE134_ANTMAZE_GATE_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.

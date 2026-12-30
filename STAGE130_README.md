@@ -58,6 +58,8 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE134_PHASE2_PROTOCOL.md](STAGE134_PHASE2_PROTOCOL.md) — Route B Phase 2 protocol (CQL + AntMaze).
 - [STAGE134_CQL_PILOT_RESULTS.md](STAGE134_CQL_PILOT_RESULTS.md) — CQL alpha pilot: Hopper F16 collapse eliminated for α=0.1/1/5; α=0.1 selected.
 - [STAGE134_CQL_CONFIRM_RESULTS.md](STAGE134_CQL_CONFIRM_RESULTS.md) — CQL α=0.1 6-seed dev confirmation (no Hopper collapse).
+- [STAGE134_CQL_HOLDOUT_RESULTS.md](STAGE134_CQL_HOLDOUT_RESULTS.md) — CQL α=0.1 Hopper Holdout: plain F16 −719.5 → +50.4; CQL−plain +769.9.
+- [STAGE134_ANTMAZE_GATE_RESULTS.md](STAGE134_ANTMAZE_GATE_RESULTS.md) — AntMaze gate eval invalid due D4RL/gymnasium env mismatch; NOT passed.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

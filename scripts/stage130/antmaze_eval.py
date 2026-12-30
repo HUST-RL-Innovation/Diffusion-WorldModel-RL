@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import gymnasium as gym
+import gymnasium_robotics  # noqa: F401  register AntMaze envs
 import numpy as np
 
 TASKS = {"umaze": "AntMaze_UMaze-v4", "medium_diverse": "AntMaze_Medium_Diverse_GR-v4"}
