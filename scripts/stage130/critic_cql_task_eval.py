@@ -32,13 +32,16 @@ def main():
     task = TASKS[a.index // per_task]; local = a.index % per_task
     g = local // (HALF * NPARTS); inner = local % (HALF * NPARTS)
     tag, qd_name = CELLS[g]; seed = SEED_BASE + inner // NPARTS; part = inner % NPARTS
+    if tag == "plain" and task == "halfcheetah":
+        qd_name = "stage130_ens_hc"
     name = f"cqtask_{task}_{tag}_s{seed}_part{part}.jsonl.gz"
     a.out.mkdir(parents=True, exist_ok=True); path = a.out / name
     if path.exists(): raise FileExistsError(path)
     sys.path.insert(0, str(a.repo / "scripts/stage130"))
     from rats_eval import setup, Store, ENVS
     setup(a.repo); torch.set_num_threads(1)
-    md, qd = a.root / "checkpoints/stage130", a.root / "checkpoints" / qd_name
+    md_name = "stage130" if task == "walker" else "stage130_hc"
+    md, qd = a.root / "checkpoints" / md_name, a.root / "checkpoints" / qd_name
     paths = [md / f"{t}_{task}_s{seed}.pt" for t in ("iql", "diff", "world_done")] + [qd / f"fqe_{task}_s{seed}.pt"]
     hashes = {x.name: digest(x) for x in paths}
     model = Store(a.repo, md, qd, task, "iql").get(seed)

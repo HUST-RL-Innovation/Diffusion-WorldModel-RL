@@ -502,6 +502,16 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   obs27+goal -0.46/-4.92). Gate eval 0% is not evidence; need D4RL-native env.
   See `STAGE134_CQL_HOLDOUT_RESULTS.md`, `STAGE134_ANTMAZE_GATE_RESULTS.md`.
 
+### Stage 13.4 CQL Walker/HC tradeoff (14:36)
+
+- Walker dev 84–89: plain F16_mean −789.1 → CQL α=.1 −105.0 [−267.4,43.3];
+  minQ −24.9, lcb2 −101.3, A16_lcb2 −66.3, soft −279.6; CQL mitigates but does
+  not fully eliminate Walker collapse.
+- HC dev 84–89 short window: plain F16_mean −15.5 ns → CQL −39.6 [−68.8,−10.2];
+  minQ −44.6, A16_lcb2 −33.2, soft −79.2. CQL costs non-termination return.
+- CQL is Hopper-strong / Walker-partial / HC-costly; not universal. Full HC
+  dense1 CQL test remains. See `STAGE134_CQL_TRADEOFF_RESULTS.md`.
+
 ### Stage 13.1 matched action interventions (2026-12-28)
 
 - Slurm 4360-4362 and 4420-4422 on hep0, 23,040 episodes, development seeds 84-89 only.

@@ -13,11 +13,11 @@ set -euo pipefail
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 PYTHONDONTWRITEBYTECODE=1
 repo="$HOME/workspace/Diffusion-WorldModel-RL-stage13"; root="$HOME/workspace/Diffusion-WorldModel-RL"
 id="$SLURM_ARRAY_TASK_ID"
-if [ "$id" -lt 6 ]; then task=walker; seed=$((84+id)); data=data/stage104/walker2d; else task=halfcheetah; seed=$((84+id-6)); data=data/stage130/halfcheetah_medium; fi
+if [ "$id" -lt 6 ]; then task=walker; seed=$((84+id)); data=data/stage104/walker2d; actor_root="$root/checkpoints/stage130"; else task=halfcheetah; seed=$((84+id-6)); data=data/stage130/halfcheetah_medium; actor_root="$root/checkpoints/stage130_hc"; fi
 outdir="$root/checkpoints/stage134_cql/alpha01"; mkdir -p "$outdir" 2>/dev/null || true
 cd "$repo"
 exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/train_fqe_ensemble.py \
-  --repo "$repo" --seed "$seed" --actor-path "$root/checkpoints/stage130/iql_${task}_s${seed}.pt" \
+  --repo "$repo" --seed "$seed" --actor-path "${actor_root}/iql_${task}_s${seed}.pt" \
   --data-dir "$data" --out "$outdir/fqe_${task}_s${seed}.pt" \
   --steps 100000 --num-critics 5 --device cuda --threads 4 --log-every 5000 \
   --cql-alpha 0.1 --cql-k 10
