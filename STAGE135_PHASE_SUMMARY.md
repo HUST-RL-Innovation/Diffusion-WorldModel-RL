@@ -1,7 +1,7 @@
 # Stage 13.5 — summary and CCF-A handoff
 
 2026-12-30/31 · branch `stage13.5-cql-fix` (latest commits `5c4312b`,
-`3094b08`, plus the final report commit) · all work on the Stage 13.5
+`3094b08`, `da6a2f9`) · all work on the Stage 13.5
 debug-audit-and-roadmap brief.
 
 ## Outcome in one paragraph
