@@ -56,12 +56,14 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE133_12K_RESULTS.md](STAGE133_12K_RESULTS.md) — Step 1.2 12k Holdout RATSB2/F_H0 checks.
 - [STAGE133_PHASE1_SUMMARY.md](STAGE133_PHASE1_SUMMARY.md) — Phase 1 synthesis, honest boundary and route A/B request.
 - [STAGE134_PHASE2_PROTOCOL.md](STAGE134_PHASE2_PROTOCOL.md) — Route B Phase 2 protocol (CQL + AntMaze).
+- [STAGE134_PHASE2_PROTOCOL_ERRATA.md](STAGE134_PHASE2_PROTOCOL_ERRATA.md) — post-hoc corrections: D4RL obs/env compatibility and dataset episode counts.
 - [STAGE134_CQL_PILOT_RESULTS.md](STAGE134_CQL_PILOT_RESULTS.md) — CQL alpha pilot: Hopper F16 collapse eliminated for α=0.1/1/5; α=0.1 selected.
 - [STAGE134_CQL_CONFIRM_RESULTS.md](STAGE134_CQL_CONFIRM_RESULTS.md) — CQL α=0.1 6-seed dev confirmation (no Hopper collapse).
 - [STAGE134_CQL_HOLDOUT_RESULTS.md](STAGE134_CQL_HOLDOUT_RESULTS.md) — CQL α=0.1 Hopper Holdout: plain F16 −719.5 → +50.4; CQL−plain +769.9.
-- [STAGE134_ANTMAZE_GATE_RESULTS.md](STAGE134_ANTMAZE_GATE_RESULTS.md) — AntMaze gate eval invalid due D4RL/gymnasium env mismatch; NOT passed.
+- [STAGE134_ANTMAZE_GATE_RESULTS.md](STAGE134_ANTMAZE_GATE_RESULTS.md) — validated D4RL-compatible IQL gate FAILS (umaze 62.5%, medium-diverse 0%).
 - [STAGE134_CQL_TRADEOFF_RESULTS.md](STAGE134_CQL_TRADEOFF_RESULTS.md) — CQL α=.1 Walker/HC dev tradeoff: Walker mitigated, HC short-window return reduced.
 - [STAGE134_CQL_DENSE1_RESULTS.md](STAGE134_CQL_DENSE1_RESULTS.md) — CQL dense1: Hopper still collapses; HC positive scaling destroyed.
+- [STAGE134_PHASE2_SUMMARY.md](STAGE134_PHASE2_SUMMARY.md) — final Phase 2 synthesis: Hopper short-window CQL safety, severe dense1/tradeoff costs, failed AntMaze gate.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

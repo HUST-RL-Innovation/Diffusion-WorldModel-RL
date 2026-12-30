@@ -501,6 +501,8 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   obs/goal is incompatible with D4RL v2 (obs29 qpos+qvel, goal 1.8/9.74 vs v4
   obs27+goal -0.46/-4.92). Gate eval 0% is not evidence; need D4RL-native env.
   See `STAGE134_CQL_HOLDOUT_RESULTS.md`, `STAGE134_ANTMAZE_GATE_RESULTS.md`.
+  (Superseded by the validated adapter result at 20:55 below: gate FAILS
+  validly at umaze 62.5% and medium-diverse 0%.)
 
 ### Stage 13.4 CQL Walker/HC tradeoff (14:36)
 
@@ -521,6 +523,39 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   fix does not survive dense1.
 - CQL α=0.1 is a strong short-window Hopper diagnostic but **not a universal safe
   search solution**; severe benefit cost on HC. See `STAGE134_CQL_DENSE1_RESULTS.md`.
+
+### Stage 13.4 AntMaze adapter + valid gate (20:55)
+
+- Initial AntMaze 0%/0% with gymnasium_robotics AntMaze-v4 was **invalid**:
+  v4 obs27+goal differs from D4RL obs29=qpos+qvel, v4 maps randomize reset/goal,
+  and v4 Ant dynamics (dt .05, torque ±150) differ from D4RL ant.xml (dt .1,
+  torque ±30 for normalized actions).
+- Built validated D4RL-compatible adapter (`antmaze_d4rl_env.py`): D4RL 1.1
+  ant.xml dynamics, U_MAZE_TEST/BIG_MAZE_TEST maps with y-flip rows, 29-D
+  qpos+qvel, R-cell reset, per-reset G-cell goal, success radius 0.5. First-step
+  dataset action replay max abs error ~0.0025.
+- **Valid IQL base-policy gate FAILS**: umaze 40/64 = **62.5%** (threshold 75%),
+  medium-diverse 0/64 = **0%** (threshold 55%). Per protocol no 6–12 seed
+  expansion, AntMaze search, HR-Search or F_H0 was run; AntMaze excluded from
+  main table. TD3+BC not run. See `STAGE134_ANTMAZE_GATE_RESULTS.md`.
+- Dataset counts corrected: umaze 1427 trajectories, 413 (28.9%) with ≥1
+  success, 8727 success events; medium 1000 trajectories, 113 (11.3%), 1959
+  events. Earlier 10154/2959 episode counts and 85.9%/66.2% success rates are
+  withdrawn (protocol erratum).
+
+### Stage 13.4 Phase 2 final status (20:55)
+
+- CQL α=0.1: Hopper dev/Holdout short-window collapse eliminated (Holdout
+  CQL−plain F16_mean +769.9, 12/12), but Walker only partially mitigated, HC
+  short-window costly, HC dense1 F_H0 +937.5 → −2307.7, Hopper dense1 still
+  −1599.6 (0/6). CQL is a Hopper short-window safety diagnostic, not a general
+  safe-search method.
+- AntMaze gate validly fails; no AntMaze search. Modern IDQL/SfBC, Holdout
+  G4/L16, Walker CQL dense1, and AntMaze TD3+BC were not run and are not
+  claimed.
+- Phase 2 ends as a mixed/negative result with an exploratory Hopper CQL
+  positive and a documented conservative-vs-return tradeoff. See
+  `STAGE134_PHASE2_SUMMARY.md` and `STAGE134_PHASE2_PROTOCOL_ERRATA.md`.
 
 ### Stage 13.1 matched action interventions (2026-12-28)
 

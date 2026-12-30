@@ -28,8 +28,10 @@ comparison to Stage 13.3 Step 1.1 plain-FQE raw results on the same starts.
 - Caveats: Hopper only; no Walker/HC tradeoff frontier; CQL Q scale/ens_std are
   inflated vs plain; one alpha (0.1) and 100k FQE. Do not claim CQL universally
   solves test-time search.
-- Next: evaluate CQL α=0.1 on Walker/HC to measure the conservative-vs-return
-  tradeoff; then modern IDQL/SfBC and AntMaze gate.
+- Follow-up (completed later in Phase 2): CQL α=0.1 was evaluated on Walker/HC
+  and dense1, measuring the conservative-vs-return tradeoff; the AntMaze gate
+  was evaluated and failed. Modern IDQL/SfBC and Holdout G4/L16 were not run.
+  See `STAGE134_PHASE2_SUMMARY.md` and `STAGE134_ANTMAZE_GATE_RESULTS.md`.
 
 ## Files
 

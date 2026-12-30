@@ -1,0 +1,22 @@
+{
+  "umaze": {
+    "start_index": 3505,
+    "steps": 506,
+    "first_step_max_abs": 0.0024993777123047956,
+    "first_step_xy_dist": 0.00010090584489683199,
+    "first10_mean_max_abs": 0.253935361904993,
+    "first10_mean_xy_dist": 0.019088710947906776,
+    "first50_mean_xy_dist": 0.7345576968615793,
+    "long_horizon_note": "chaotic divergence expected after short horizon"
+  },
+  "medium_diverse": {
+    "start_index": 0,
+    "steps": 65,
+    "first_step_max_abs": 0.002787714696881327,
+    "first_step_xy_dist": 0.0001285276930862769,
+    "first10_mean_max_abs": 0.14632119283346473,
+    "first10_mean_xy_dist": 0.0016238316337071873,
+    "first50_mean_xy_dist": 0.32339035078520034,
+    "long_horizon_note": "chaotic divergence expected after short horizon"
+  }
+}
