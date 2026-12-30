@@ -25,47 +25,49 @@ runs.
 ## 2. Dev short-window scorer results (seeds 84–89)
 
 `Δ vs B` over 6 models ×64 starts; CQL−plain is paired on the same starts.
-`margin 0.01` was run on all three tasks; `cql_h 0.02` was completed for
-Hopper only (resource-scoped; see §5).
+Both calibrated alphas were run on all three dev tasks.
 
 | Task | Scorer | plain Δ vs B | margin 0.01 Δ vs B | margin CQL−plain | cql_h 0.02 Δ vs B | cql_h CQL−plain |
 |---|---|---:|---:|---:|---:|---:|
 | Hopper | F16_mean | −860.9 [−1279.7,−462.2] | −122.9 [−277.3,22.0], 1/6 | **+737.9 [327.0,1173.9], 6/6** | −210.8 [−453.2,−1.1] | **+650.1 [332.7,1011.4], 6/6** |
 | Hopper | F16_lcb2 | −505.5 [−831.0,−218.9] | +41.3 [−39.2,154.5] | +546.8 [279.7,851.7], 6/6 | −21.6 [−122.1,68.5] | +483.9 [206.9,805.8], 6/6 |
-| Walker | F16_mean | −789.1 [−1225.3,−364.2] | −75.3 [−230.5,72.7], 1/6 | **+713.8 [347.9,1124.2], 6/6** | not run | — |
-| Walker | F16_lcb2 | −338.7 [−583.5,−116.8] | −98.1 [−242.6,27.8] | +240.5 [56.9,461.3], 6/6 | not run | — |
-| HalfCheetah | F16_mean | −15.5 [−54.7,21.5] | −37.8 [−94.8,1.7], 0/6 | −22.4 [−92.9,31.0], 3/6 | not run | — |
-| HalfCheetah | F16_lcb2 | −15.4 [−44.5,13.1] | −5.6 [−36.1,26.0] | +9.8 [−19.7,42.8], 5/6 | not run | — |
+| Walker | F16_mean | −789.1 [−1225.3,−364.2] | −75.3 [−230.5,72.7], 1/6 | **+713.8 [347.9,1124.2], 6/6** | −125.8 [−311.5,12.8], 2/6 | **+663.3 [247.2,1112.5], 5/6** |
+| Walker | F16_lcb2 | −338.7 [−583.5,−116.8] | −98.1 [−242.6,27.8] | +240.5 [56.9,461.3], 6/6 | −61.1 [−155.3,28.7] | +277.6 [79.8,512.4], 6/6 |
+| HalfCheetah | F16_mean | −15.5 [−54.7,21.5] | −37.8 [−94.8,1.7], 0/6 | −22.4 [−92.9,31.0], 3/6 | −5.9 [−32.7,21.7], 3/6 | +9.5 [−27.0,50.0], 4/6 |
+| HalfCheetah | F16_lcb2 | −15.4 [−44.5,13.1] | −5.6 [−36.1,26.0] | +9.8 [−19.7,42.8], 5/6 | −17.1 [−73.0,20.5] | −1.6 [−60.3,39.1], 3/6 |
 
 - **Hopper/Walker short-window collapse is largely removed by margin 0.01**:
   F16_mean improves by +737.9/Hopper and +713.8/Walker vs plain FQE, 6/6
   models on each. CQL is still slightly below B in point estimate (Hopper
   −122.9, Walker −75.3), and both CIs cross zero: this is harm reduction,
   not a significant improvement over B.
-- **HalfCheetah short-window cost is small** (F16_mean −37.8, CI crosses 0;
-  CQL−plain −22.4). F16_soft is the only HC margin arm with a CI below zero
+- **HalfCheetah short-window cost is small**: margin F16_mean −37.8 (CI
+  crosses 0; CQL−plain −22.4); cql_h F16_mean −5.9 (CI crosses 0; CQL−plain
+  +9.5), lcb2 −17.1. F16_soft is the only HC margin arm with a CI below zero
   (−31.9 [−63.2,−1.8]).
-- **cql_h 0.02 has a similar Hopper picture but slightly weaker**: F16_mean
-  −210.8 vs B (CI excludes zero at −1.1), CQL−plain +650.1 (6/6); dense1
-  collapse persists (§3).
+- **cql_h 0.02 shows the same pattern**: Hopper F16_mean −210.8 (CI excludes
+  zero at −1.1; CQL−plain +650.1, 6/6), Walker F16_mean −125.8 (CI crosses 0;
+  CQL−plain +663.3, 5/6), HC F16_mean −5.9 (neutral), dense1 collapse
+  persists on Hopper/Walker (§3). It is slightly weaker than margin on the
+  Hopper/Walker short-window F16_mean arm.
 
 ## 3. Dev dense1 F_H0 (full episode)
 
-| Task | plain F_H0 | plain Δ vs B | margin .01 F_H0 | margin Δ vs B | CQL−plain |
-|---|---:|---:|---:|---:|---:|
-| Hopper | 286.0 | −2930.9 [−3292.2,−2512.2] | 1559.2 | **−1657.7 [−1994.4,−1287.6]**, 0/6 | **+1273.2 [1098.4,1473.7], 6/6** |
-| Walker | 273.8 | −5770.8 [−5850.0,−5679.9] | 1316.3 | **−4728.3 [−5200.9,−4261.3]**, 0/6 | **+1042.5 [597.2,1491.3], 6/6** |
-| HalfCheetah | 5995.4 | **+937.5 [839.1,1028.2]** | 6189.7 | **+1131.8 [1086.8,1177.8]**, 6/6 | **+194.3 [123.9,277.9], 6/6** |
-
-`cql_h 0.02` Hopper dense1: plain 286.0 → 1422.7 (Δ−1794.2 [−2097.0,−1432.5]);
-CQL−plain +1136.7 [1032.1,1239.8], 6/6.
+| Task | plain F_H0 | plain Δ vs B | margin .01 F_H0 (Δ vs B) | cql_h .02 F_H0 (Δ vs B) | margin CQL−plain | cql_h CQL−plain |
+|---|---:|---:|---:|---:|---:|---:|
+| Hopper | 286.0 | −2930.9 [−3292.2,−2512.2] | 1559.2 (**−1657.7 [−1994.4,−1287.6]**, 0/6) | 1422.7 (**−1794.2 [−2097.0,−1432.5]**, 0/6) | **+1273.2 [1098.4,1473.7], 6/6** | **+1136.7 [1032.1,1239.8], 6/6** |
+| Walker | 273.8 | −5770.8 [−5850.0,−5679.9] | 1316.3 (**−4728.3 [−5200.9,−4261.3]**, 0/6) | 642.8 (**−5401.8 [−5696.7,−5075.9]**, 0/6) | **+1042.5 [597.2,1491.3], 6/6** | **+369.0 [98.2,668.3], 5/6** |
+| HalfCheetah | 5995.4 | **+937.5 [839.1,1028.2]** | 6189.7 (**+1131.8 [1086.8,1177.8]**, 6/6) | 6170.9 (**+1113.1 [1046.6,1162.5]**, 6/6) | **+194.3 [123.9,277.9], 6/6** | **+175.6 [58.6,282.0], 6/6** |
 
 **Key tradeoff:** calibrated CQL improves collapse magnitudes on Hopper/Walker
 dense1 by ~1000–1300 but both remain catastrophically negative (0/6 models
 better than B; every episode unsafe). It does **not** solve full-episode
-collapse. In contrast, the previously reported HalfCheetah dense1 destruction
+collapse. `cql_h 0.02` is slightly weaker than margin on Walker dense1
+(+369 vs +1042) and similar on Hopper. In contrast, the previously reported
+HalfCheetah dense1 destruction
 does **not** replicate: calibrated margin 0.01 preserves and slightly increases
-the HC positive scaling (+937.5 → +1131.8; CQL−plain +194.3, 6/6). That old
+the HC positive scaling (+937.5 → +1131.8; CQL−plain +194.3, 6/6); cql_h 0.02
+does the same (+1113.1; CQL−plain +175.6, 6/6). That old
 “CQL destroys HC dense1” result was the 10× raw-Q/upward-inflation bug, not
 true CQL.
 
@@ -90,10 +92,9 @@ catastrophic. The Hopper short-window/dense1 split replicates on Holdout.
 
 ## 5. Scope and interpretation
 
-- **Selected calibrated alphas:** margin 0.01 (full 3-task dev + Hopper
-  Holdout) and cql_h 0.02 (Hopper dev only). cql_h 0.02 Walker/HalfCheetah
-  were not run after CPU/GPU reallocation; no claim is made for those cells.
-  This is explicitly a scope limitation, not a hidden negative.
+- **Selected calibrated alphas:** margin 0.01 and cql_h 0.02, both completed
+  on all three dev tasks. Hopper Holdout was run for margin 0.01 only; cql_h
+  0.02 Holdout and cql_h Holdout dense1 were not run (scope).
 - **No significant positive gain over B** for any Hopper/Walker CQL arm;
   the result is a large reduction of the scorer-induced collapse relative to
   plain FQE, with CIs crossing zero vs B on dev. Holdout CQL−plain is robust
@@ -120,8 +121,10 @@ STAGE135_CQL_FIX_RESULTS.md
 STAGE135_CQL_CALIBRATION_RESULTS.md
 STAGE135_ERRATA_AND_AUDIT.md
 docs/results/stage135_cql_short/cql_short.csv
+docs/results/stage135_cql_short/cql_short_cqlh_full.csv
 docs/results/stage135_cql_short/cql_short_cqlh_hopper.csv
 docs/results/stage135_cql_dense/cql_dense1.csv
+docs/results/stage135_cql_dense/cql_dense1_cqlh_full.csv
 docs/results/stage135_cql_dense/cql_dense1_cqlh_hopper.csv
 docs/results/stage135_cql_dense/cql_dense1_holdout.csv
 docs/results/stage135_cql_holdout/cql_holdout.csv

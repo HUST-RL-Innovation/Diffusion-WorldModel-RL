@@ -47,8 +47,10 @@ Reports: `STAGE135_CQL_CALIBRATION_RESULTS.md`,
     CQL−plain **+713.8 [347.9,1124.2], 6/6**; lcb2 −98.1.
   - HalfCheetah F16_mean: plain −15.5 → margin −37.8 [−94.8,1.7];
     CQL−plain −22.4 [−92.9,31.0]; lcb2/A16 near zero.
-  - cql_h 0.02 Hopper: F16_mean −210.8 [−453.2,−1.1]; CQL−plain +650.1
-    [332.7,1011.4], 6/6 (slightly weaker than margin; Walker/HC not run).
+  - cql_h 0.02 (all 3 tasks): Hopper F16_mean −210.8 [−453.2,−1.1],
+    CQL−plain +650.1 [332.7,1011.4], 6/6; Walker −125.8 [−311.5,12.8],
+    CQL−plain +663.3 [247.2,1112.5], 5/6; HalfCheetah −5.9 [−32.7,21.7],
+    CQL−plain +9.5 (neutral). Both alphas give the same qualitative picture.
 - **Dev dense1 F_H0:**
   - Hopper plain 286.0 → margin 1559.2, still **−1657.7 [−1994.4,−1287.6]**,
     0/6.
@@ -56,7 +58,10 @@ Reports: `STAGE135_CQL_CALIBRATION_RESULTS.md`,
     0/6.
   - HalfCheetah plain **+937.5** → margin **+1131.8 [1086.8,1177.8]**;
     CQL−plain **+194.3 [123.9,277.9], 6/6** — positive scaling preserved.
-  - cql_h Hopper dense1: 1422.7 (Δ−1794.2), CQL−plain +1136.7, still collapses.
+  - cql_h dense1: Hopper 1422.7 (Δ−1794.2), CQL−plain +1136.7, still
+    collapses; Walker 642.8 (Δ−5401.8), CQL−plain +369.0 [98.2,668.3], still
+    collapses; HalfCheetah **+1113.1 [1046.6,1162.5]**, CQL−plain +175.6
+    [58.6,282.0], 6/6 — positive scaling preserved.
 - **Hopper Holdout 96–107 (12 seeds):**
   - Short-window F16_mean: plain 2118.0 (−719.5) → margin **2852.5
     (+15.0 [−104.9,140.7])**; CQL−plain **+734.5 [387.1,1148.6], 12/12**;
@@ -117,10 +122,10 @@ Report: `STAGE135_ANTMAZE_1SHOT_RESULTS.md`.
 
 ## 5. Explicit limitations
 
-- CQL frontier: cql_h 0.02 Walker/HalfCheetah not run (scope/resource);
-  margin 0.01 full 3-task dev and Hopper Holdout. Holdout dense1 was run for
-  margin 0.01 Hopper only. No Holm-corrected family across CQL arms; report
-  paired CIs and model wins, not a confirmatory multiple-comparison claim.
+- CQL frontier: both alphas have full 3-task dev short-window/dense1; Hopper
+  Holdout short/dense1 was run for margin 0.01 only (cql_h Holdout not run).
+  No Holm-corrected family across CQL arms; report paired CIs and model wins,
+  not a confirmatory multiple-comparison claim.
 - AntMaze: one seed (134) and 64 starts pass; multi-seed/DDPM/FQE/probes are
   future work. Adapter is a validated D4RL-compatible re-implementation on
   modern MuJoCo, not old mujoco-py.

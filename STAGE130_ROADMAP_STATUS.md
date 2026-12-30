@@ -556,12 +556,14 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
   margin .05/.2/1.0 and cql_h .1 fail the 1.05× gate.
 - Dev short-window 6 seeds: Hopper F16_mean plain −860.9 → margin −122.9
   (CQL−plain +737.9, 6/6); Walker plain −789.1 → −75.3 (CQL−plain +713.8, 6/6);
-  HC plain −15.5 → −37.8 (CQL−plain −22.4, ns). cql_h Hopper F16_mean −210.8
-  (CQL−plain +650.1, 6/6); Walker/HC cql_h not run.
+  HC plain −15.5 → −37.8 (CQL−plain −22.4, ns). cql_h 0.02 all 3 tasks:
+  Hopper F16_mean −210.8 (CQL−plain +650.1, 6/6); Walker −125.8 (+663.3, 5/6);
+  HC −5.9 (+9.5, neutral).
 - Dev dense1 F_H0: Hopper plain 286.0 → margin 1559.2 (Δ−1657.7, still collapse);
   Walker plain 273.8 → 1316.3 (Δ−4728.3, still collapse); **HC plain 5995.4
   (+937.5) → margin 6189.7 (+1131.8), CQL−plain +194.3 (6/6) preserved**.
-  cql_h Hopper dense1 1422.7 (still collapse).
+  cql_h dense1: Hopper 1422.7 (Δ−1794.2), Walker 642.8 (Δ−5401.8), both still
+  collapse; HC 6170.9 (Δ+1113.1), CQL−plain +175.6 (6/6), also preserved.
 - Holdout Hopper 96–107: short-window plain F16_mean −719.5 → margin +15.0
   (CQL−plain **+734.5 [387.1,1148.6], 12/12**), CQL-vs-B CI crosses zero;
   dense1 plain 292.8 → 1425.8 (Δ−1411.7), still collapse.
