@@ -18,13 +18,15 @@ class IQLAgent(nn.Module):
     def __init__(self, obs_dim: int, action_dim: int, action_low, action_high,
                  hidden: int = 256, gamma: float = 0.99, tau: float = 0.7,
                  beta: float = 3.0, lr: float = 3e-4, device="cpu", ref_actor: bool = False,
-                 kostrikov: bool = False, steps: int = 200000):
+                 kostrikov: bool = False, steps: int = 200000,
+                 gaussian_actor: bool = False):
         super().__init__()
         self.obs_dim = int(obs_dim); self.action_dim = int(action_dim)
         self.hidden = int(hidden); self.gamma = float(gamma)
         self.tau = float(tau); self.beta = float(beta)
         self.kostrikov = bool(kostrikov)
         self.ref_actor = bool(ref_actor or kostrikov)
+        self.gaussian_actor = bool(gaussian_actor)
         self.device = torch.device(device)
         self.register_buffer("low", torch.tensor(action_low, dtype=torch.float32))
         self.register_buffer("high", torch.tensor(action_high, dtype=torch.float32))
@@ -40,9 +42,13 @@ class IQLAgent(nn.Module):
             for p in list(self.q1_target.parameters()) + list(self.q2_target.parameters()):
                 p.requires_grad_(False)
         self.actor = mlp(obs_dim, action_dim, hidden)
+        self.log_std = nn.Parameter(torch.zeros(action_dim)) if self.gaussian_actor else None
         self.q_opt = torch.optim.Adam(list(self.q1.parameters()) + list(self.q2.parameters()), lr=lr)
         self.v_opt = torch.optim.Adam(self.v.parameters(), lr=lr)
-        self.actor_opt = torch.optim.Adam(self.actor.parameters(), lr=lr)
+        actor_params = list(self.actor.parameters())
+        if self.log_std is not None:
+            actor_params.append(self.log_std)
+        self.actor_opt = torch.optim.Adam(actor_params, lr=lr)
         self.actor_scheduler = (torch.optim.lr_scheduler.CosineAnnealingLR(self.actor_opt, T_max=int(steps))
                                 if self.kostrikov else None)
         self.to(self.device)
@@ -97,9 +103,17 @@ class IQLAgent(nn.Module):
                 adv = (adv - adv.mean()) / (adv.std(unbiased=False) + 1e-6)
                 aw = torch.exp(self.beta * adv).clamp(max=20.0)
         pred = self._scale(self.actor(obs))
-        mse = ((pred - act) ** 2).mean(dim=-1)
-        # AWR plus a BC stabilizer; the BC term prevents early AWR collapse.
-        actor_loss = (aw * mse).mean() + (0.0 if self.ref_actor else mse.mean())
+        if self.gaussian_actor:
+            # Kostrikov-style IQL Gaussian actor: state-independent log_std,
+            # weighted Gaussian NLL; evaluation uses the mean action.
+            log_std = self.log_std.clamp(-5.0, 2.0)
+            std = torch.exp(log_std)
+            nll = -torch.distributions.Normal(pred, std).log_prob(act).sum(dim=-1)
+            actor_loss = (aw * nll).mean()
+        else:
+            mse = ((pred - act) ** 2).mean(dim=-1)
+            # AWR plus a BC stabilizer; the BC term prevents early AWR collapse.
+            actor_loss = (aw * mse).mean() + (0.0 if self.ref_actor else mse.mean())
         self.actor_opt.zero_grad(set_to_none=True); actor_loss.backward(); self.actor_opt.step()
         if self.actor_scheduler is not None:
             self.actor_scheduler.step()
@@ -111,10 +125,16 @@ class IQLAgent(nn.Module):
                     tp.mul_(0.995).add_(p, alpha=0.005)
                 for p, tp in zip(self.q2.parameters(), self.q2_target.parameters()):
                     tp.mul_(0.995).add_(p, alpha=0.005)
-        return {"q": float(q_loss), "v": float(v_loss), "actor": float(actor_loss), "adv": float(adv.mean())}
+        return {"q": float(q_loss), "v": float(v_loss), "actor": float(actor_loss),
+                "adv": float(adv.mean()), "q_mean": float(q_min.mean()),
+                "v_mean": float(v.mean())}
 
     def checkpoint(self) -> dict:
-        return {"q1": self.q1.state_dict(), "q2": self.q2.state_dict(), "v": self.v.state_dict(),
-                "actor": self.actor.state_dict(), "obs_dim": self.obs_dim, "action_dim": self.action_dim,
-                "hidden": self.hidden, "action_low": self.low.cpu().numpy(), "action_high": self.high.cpu().numpy(),
-                "ref_actor": self.ref_actor, "kostrikov": self.kostrikov}
+        payload = {"q1": self.q1.state_dict(), "q2": self.q2.state_dict(), "v": self.v.state_dict(),
+                   "actor": self.actor.state_dict(), "obs_dim": self.obs_dim, "action_dim": self.action_dim,
+                   "hidden": self.hidden, "action_low": self.low.cpu().numpy(), "action_high": self.high.cpu().numpy(),
+                   "ref_actor": self.ref_actor, "kostrikov": self.kostrikov,
+                   "gaussian_actor": self.gaussian_actor}
+        if self.log_std is not None:
+            payload["log_std"] = self.log_std.detach().cpu().numpy()
+        return payload

@@ -125,6 +125,12 @@ def train(args):
                 for m in range(args.num_critics)]
     diagnostic_rng = torch.Generator().manual_seed(fit_seed + 130100)
     val_indices = torch.randperm(len(heldout[0]), generator=diagnostic_rng)[:4096].to(device)
+    val_diag_n = min(512, len(val_indices))
+    rand_rng = torch.Generator().manual_seed(fit_seed + 130101)
+    action_dim = heldout[1].shape[1]
+    val_rand_actions = (
+        torch.rand((args.cql_k, val_diag_n, action_dim), generator=rand_rng) * 2.0 - 1.0
+    ).to(device)
     start = time.perf_counter()
     episode_counts = {"train": int(train_ids.size), "val": int(val_ids.size)}
     transition_counts = {"train": len(fit[0]), "val": len(heldout[0])}
@@ -135,7 +141,7 @@ def train(args):
     with metrics_path.open("x", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
         writer.writerow(("step", "train_td_ema", "val_td_rmse", "val_q_mean", "val_q_std",
-                         "ens_std_mean", "elapsed_s"))
+                         "ens_std_mean", "val_q_rand_mean", "ood_gap", "elapsed_s"))
         ema = 0.0
         for step in range(1, args.steps + 1):
             if args.independent_batch:
@@ -165,10 +171,23 @@ def train(args):
                 rand_actions = torch.rand((args.cql_k, args.batch_size, actions.shape[1]),
                                           device=device) * 2.0 - 1.0
                 obs_rep = obs.unsqueeze(0).expand(args.cql_k, -1, -1).reshape(args.cql_k * args.batch_size, -1)
-                q_rand = critic.q_all(obs_rep, rand_actions.reshape(-1, actions.shape[1])).reshape(
+                # CQL must be computed in the same scaled-Q space as the TD loss.
+                q_rand_s = critic.scaled_q_all(obs_rep, rand_actions.reshape(-1, actions.shape[1])).reshape(
                     critic.num_critics, args.cql_k, args.batch_size)
-                q_data = critic.q_all(obs, actions)
-                cql_pen = (torch.logsumexp(q_rand, dim=1) - q_data).mean()
+                q_data_s = critic.scaled_q_all(obs, actions)
+                if args.cql_mode == "margin":
+                    # Non-negative CQL-margin: includes q_data in the logsumexp so
+                    # that q_data is never pushed upward when q_rand < q_data.
+                    cat_q = torch.cat([q_rand_s, q_data_s.unsqueeze(1)], dim=1)
+                    cql_pen = (torch.logsumexp(cat_q, dim=1) - q_data_s).mean()
+                else:
+                    # CQL(H) in scaled space: random + noisy data-policy actions.
+                    pi_noise = (actions.unsqueeze(0) + 0.1 * torch.randn(
+                        (args.cql_k, args.batch_size, actions.shape[1]), device=device)).clamp(-1.0, 1.0)
+                    q_pi_s = critic.scaled_q_all(obs_rep, pi_noise.reshape(-1, actions.shape[1])).reshape(
+                        critic.num_critics, args.cql_k, args.batch_size)
+                    cat_q = torch.cat([q_rand_s, q_pi_s], dim=1)
+                    cql_pen = (torch.logsumexp(cat_q, dim=1) - np.log(2 * args.cql_k) - q_data_s).mean()
                 loss = loss + args.cql_alpha * cql_pen
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
@@ -191,12 +210,21 @@ def train(args):
                         qall = critic.q_all(vobs, vacts)
                         qmean = float(qall.mean()); qstd = float(qall.mean(0).std(unbiased=False))
                         ens_std = float(qall.std(0, unbiased=True).mean())
-                    stats = (train_rmse, val_rmse, qmean, qstd, ens_std, time.perf_counter() - start)
+                        vsub = vobs[:val_diag_n]
+                        vrand = critic.q_all(
+                            vsub.unsqueeze(0).expand(args.cql_k, -1, -1).reshape(args.cql_k * val_diag_n, -1),
+                            val_rand_actions.reshape(-1, val_rand_actions.shape[-1]),
+                        ).mean()
+                        qrand_mean = float(vrand)
+                        ood_gap = float(qall[:, :val_diag_n].mean()) - qrand_mean
+                    stats = (train_rmse, val_rmse, qmean, qstd, ens_std, qrand_mean, ood_gap,
+                             time.perf_counter() - start)
                     if not np.isfinite(stats).all():
                         raise RuntimeError(f"Nonfinite FQE diagnostics at step {step}")
                     writer.writerow((step, *stats)); stream.flush()
                     print(f"step={step} train_td_rmse={train_rmse:.3f} val_td_rmse={val_rmse:.3f} "
-                          f"val_q_mean={qmean:.3f} val_q_std={qstd:.3f} ens_std={ens_std:.3f}", flush=True)
+                          f"val_q_mean={qmean:.3f} val_q_std={qstd:.3f} ens_std={ens_std:.3f} "
+                          f"val_q_rand_mean={qrand_mean:.3f} ood_gap={ood_gap:.3f}", flush=True)
 
     payload = {"critic": critic.state_dict(), "architecture": architecture,
                "num_critics": args.num_critics, "ensemble": True,
@@ -204,6 +232,7 @@ def train(args):
                "prior_scale": float(args.prior_scale),
                "independent_batch": bool(args.independent_batch),
                "cql_alpha": float(args.cql_alpha), "cql_k": int(args.cql_k),
+               "cql_mode": args.cql_mode,
                "policy": args.policy, "seed": args.seed, "fit_seed": fit_seed,
                "steps": args.steps, "gamma": 0.99, "target_tau": 0.01,
                "learning_rate": 3e-4, "batch_size": args.batch_size,
@@ -235,6 +264,9 @@ def main():
                    help="CQL conservative penalty weight (0 disables)")
     p.add_argument("--cql-k", default=10, type=int,
                    help="number of uniform random actions for the CQL penalty")
+    p.add_argument("--cql-mode", choices=("margin", "cql_h"), default="margin",
+                   help="margin: non-negative logsumexp([q_rand,q_data])-q_data in scaled space; "
+                        "cql_h: scaled CQL(H) with random + noisy data-policy actions")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--threads", default=1, type=int)
     p.add_argument("--batch-size", default=256, type=int)

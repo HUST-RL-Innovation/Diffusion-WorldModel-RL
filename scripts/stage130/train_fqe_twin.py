@@ -102,6 +102,13 @@ def load_actor(repo, seed, policy, actor_path=None):
     agent = Agent(checkpoint["obs_dim"], checkpoint["action_dim"], checkpoint["action_low"],
                   checkpoint["action_high"], hidden=checkpoint["hidden"], device="cpu")
     agent.actor.load_state_dict(checkpoint["actor"])
+    # Stage 13.5 audit: actor-only loading left q1/q2/v randomly initialized for
+    # IQL; that made the Stage 13.3/13.4 F16_iqlQ arm invalid.  Load the full
+    # IQL critic/value heads when present so IQL-Q scoring uses trained weights.
+    if policy == "iql":
+        for key in ("q1", "q2", "v"):
+            if key in checkpoint:
+                getattr(agent, key).load_state_dict(checkpoint[key])
     return agent.eval().requires_grad_(False), path
 
 
