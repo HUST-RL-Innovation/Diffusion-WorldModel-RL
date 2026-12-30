@@ -64,6 +64,13 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE134_CQL_TRADEOFF_RESULTS.md](STAGE134_CQL_TRADEOFF_RESULTS.md) — CQL α=.1 Walker/HC dev tradeoff: Walker mitigated, HC short-window return reduced.
 - [STAGE134_CQL_DENSE1_RESULTS.md](STAGE134_CQL_DENSE1_RESULTS.md) — CQL dense1: Hopper still collapses; HC positive scaling destroyed.
 - [STAGE134_PHASE2_SUMMARY.md](STAGE134_PHASE2_SUMMARY.md) — final Phase 2 synthesis: Hopper short-window CQL safety, severe dense1/tradeoff costs, failed AntMaze gate.
+- [STAGE135_ERRATA_AND_AUDIT.md](STAGE135_ERRATA_AND_AUDIT.md) — Stage 13.4 CQL raw-Q/upward-inflation bug and F16_iqlQ random-Q bug; retracted results.
+- [STAGE135_CQL_CALIBRATION_RESULTS.md](STAGE135_CQL_CALIBRATION_RESULTS.md) — fixed scaled-space CQL calibration; selected margin 0.01 and cql_h 0.02.
+- [STAGE135_CQL_FIX_RESULTS.md](STAGE135_CQL_FIX_RESULTS.md) — calibrated CQL 3-task dev/Holdout frontier and dense1 tradeoff (final numbers).
+- [STAGE135_IDQL_SFBC_RESULTS.md](STAGE135_IDQL_SFBC_RESULTS.md) — correct full-IQL IDQL/SfBC Holdout baselines; old random-Q F16_iqlQ retracted.
+- [STAGE135_TRACE_RESULTS.md](STAGE135_TRACE_RESULTS.md) — full-horizon Hopper/Walker survival/posture traces; Walker onset ~k=100–200.
+- [STAGE135_ANTMAZE_1SHOT_RESULTS.md](STAGE135_ANTMAZE_1SHOT_RESULTS.md) — AntMaze 1-shot gate **PASS** (umaze 85.9%, medium-diverse 71.9%).
+- [STAGE135_PHASE_SUMMARY.md](STAGE135_PHASE_SUMMARY.md) — final Stage 13.5 synthesis and CCF-A next-step handoff.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

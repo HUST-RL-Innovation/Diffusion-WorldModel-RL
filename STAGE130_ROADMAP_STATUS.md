@@ -524,6 +524,69 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - CQL α=0.1 is a strong short-window Hopper diagnostic but **not a universal safe
   search solution**; severe benefit cost on HC. See `STAGE134_CQL_DENSE1_RESULTS.md`.
 
+### Stage 13.5 audit — two implementation bugs found and fixed (2026-12-31 02:00)
+
+- **CQL bug:** Stage 13.4 CQL computed the penalty with raw `q_all` (10× the TD
+  `scaled_q`) and omitted `q_data` from the logsumexp, causing 2×–70× Q inflation
+  and TD RMSE 45–2208. All old `stage134_cql*` scalar claims are **retracted**.
+  Fixed in `train_fqe_ensemble.py` with scaled-space `margin` and `cql_h` modes
+  plus `val_q_rand_mean`/`ood_gap` diagnostics.
+- **F16_iqlQ bug:** `load_actor` loaded only actor weights, leaving IQL q1/q2/v
+  random; old Stage 13.3/13.4 F16_iqlQ rows are **retracted**. `load_actor` now
+  loads q1/q2/v; corrected full-IQL greedy N32 is Hopper 2120.7, Walker 4791.7,
+  HC 5034.4. See `STAGE135_ERRATA_AND_AUDIT.md`.
+
+### Stage 13.5 Task 2 — correct IDQL/SfBC + full-horizon trace (02:00)
+
+- 72 CPU shards, zero retraining, 3 IQL Holdout cells, 10 arms. IDQL expectile
+  is safe/neutral on Hopper (exp70_N32 +29.3, exp90_N32 +10.6, exp70_N4 +52.6);
+  Walker all arms below B, best exp90_N32 −370.6 vs greedy_N32 −1248.0 and R16
+  −822.4; HC greedy N4/N32 neutral, expectile −61 to −111, SfBC β=5 +8.9 ns.
+  SfBC low β safe / high β collapses on Hopper/Walker.
+- Full-horizon trace: Hopper F16 survival 0.85 at k=50 vs B 1.00; Walker F16
+  starts failing at k≈100–200 (0.90 at k=140, plateau ~0.81, 19.5% ever
+  unhealthy); A3 health survival confirms delay; R16 Walker early failure
+  (0.88 by k=50). See `STAGE135_IDQL_SFBC_RESULTS.md`,
+  `STAGE135_TRACE_RESULTS.md`, `docs/results/stage135_trace/full_horizon_trace.png`.
+
+### Stage 13.5 Task 1 — calibrated CQL frontier (04:20)
+
+- 100k calibration: plain q=363.99; **margin α=.01** q=374.60 (1.029×), TD 0.781,
+  gap 15.5; **cql_h α=.02** q=374.67 (1.029×), TD 0.878, gap 10.6 both PASS.
+  margin .05/.2/1.0 and cql_h .1 fail the 1.05× gate.
+- Dev short-window 6 seeds: Hopper F16_mean plain −860.9 → margin −122.9
+  (CQL−plain +737.9, 6/6); Walker plain −789.1 → −75.3 (CQL−plain +713.8, 6/6);
+  HC plain −15.5 → −37.8 (CQL−plain −22.4, ns). cql_h Hopper F16_mean −210.8
+  (CQL−plain +650.1, 6/6); Walker/HC cql_h not run.
+- Dev dense1 F_H0: Hopper plain 286.0 → margin 1559.2 (Δ−1657.7, still collapse);
+  Walker plain 273.8 → 1316.3 (Δ−4728.3, still collapse); **HC plain 5995.4
+  (+937.5) → margin 6189.7 (+1131.8), CQL−plain +194.3 (6/6) preserved**.
+  cql_h Hopper dense1 1422.7 (still collapse).
+- Holdout Hopper 96–107: short-window plain F16_mean −719.5 → margin +15.0
+  (CQL−plain **+734.5 [387.1,1148.6], 12/12**), CQL-vs-B CI crosses zero;
+  dense1 plain 292.8 → 1425.8 (Δ−1411.7), still collapse.
+- Interpretation: calibrated CQL is a **short-window safety critic that preserves
+  HC dense1**, not a dense1 solution; the old HC-destroying tradeoff was the bug.
+  See `STAGE135_CQL_CALIBRATION_RESULTS.md`, `STAGE135_CQL_FIX_RESULTS.md`.
+
+### Stage 13.5 Task 3 — AntMaze 1-shot gate **PASS** (02:26)
+
+- Fixed IQL (1M, seed 134): reward shift −1, Gaussian actor, true timeout
+  trajectory split (umaze 1284/143, medium 900/100), validated D4RL-compatible
+  environment, 64 starts.
+- **umaze 55/64 = 85.9%** (threshold ≥75%) and **medium-diverse 46/64 = 71.9%**
+  (threshold ≥55%) both PASS. Previous seed-134 62.5%/0% superseded.
+- CCF-A branch opened: next is 6–12 seeds IQL+DDPM+FQE and F1/F16/A16/G4/L16/
+  Burst probes to test the predicted physical instability basin. Not yet run.
+  See `STAGE135_ANTMAZE_1SHOT_RESULTS.md`.
+
+### Stage 13.5 final summary (04:30)
+
+- Phase closed with: calibrated CQL short-window safety + HC dense1 preservation
+  but dense1 Hopper/Walker failure; correct IDQL/SfBC baselines; full-horizon
+  trace; AntMaze 1-shot PASS. CCF-A expansion is the next 5–7 day campaign.
+  See `STAGE135_PHASE_SUMMARY.md`.
+
 ### Stage 13.4 AntMaze adapter + valid gate (20:55)
 
 - Initial AntMaze 0%/0% with gymnasium_robotics AntMaze-v4 was **invalid**:

@@ -15,4 +15,4 @@ offset="${OFFSET:-0}"; idx=$((offset + SLURM_ARRAY_TASK_ID))
 cd "$repo"
 exec "$HOME/.local/miniconda/envs/rl_stage42/bin/python" -u scripts/stage130/stage135_cql_holdout_eval.py \
   --repo "$repo" --root "$root" --out "$root/runs/stage135_cql_holdout/raw" \
-  --index "$idx" --cql-tags "${CQL_TAGS:?CQL_TAGS required}"
+  --index "$idx" --cql-tags "${CQL_TAGS:-}"

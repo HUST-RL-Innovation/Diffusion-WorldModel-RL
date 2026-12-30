@@ -1,9 +1,8 @@
 # Stage 13.5 audit — two implementation bugs and retracted results
 
-2026-12-30 · branch `stage13.5-cql-fix` · written before final Stage 13.5 CQL
-and AntMaze gate outcomes were complete; numerical results live in the
-companion reports. This file records what was wrong in Stage 13.4 and which
-old numbers must not be cited.
+2026-12-30/31 · branch `stage13.5-cql-fix`. This file records what was wrong in
+Stage 13.4 and which old numbers must not be cited; new numerical results live
+in the companion Stage 13.5 reports.
 
 ## Bug A — CQL penalty in raw Q space and unbounded upward push
 
