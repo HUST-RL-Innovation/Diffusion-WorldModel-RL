@@ -98,6 +98,10 @@ def make_env(env_id: str = "toy", **kwargs: Any) -> Any:
         allowed = {"target", "horizon", "dt", "action_limit", "process_noise", "seed"}
         toy_kwargs = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
         return ToyContinuousEnv(ToyEnvConfig(**toy_kwargs))
+    if normalized in {"antmaze_umaze", "antmaze_medium_diverse"}:
+        from .antmaze import AntMazeFlatEnv
+
+        return AntMazeFlatEnv(task=normalized.removeprefix("antmaze_"))
 
     try:
         import gymnasium as gym

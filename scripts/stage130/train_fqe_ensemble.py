@@ -97,6 +97,19 @@ def train(args):
     val_ids, val_split = load_split(data_dir / "val.npz", agent.obs_dim, agent.action_dim)
     if np.intersect1d(train_ids, val_ids).size:
         raise ValueError("Training and validation episodes overlap")
+    if args.reward_shift != 0.0:
+        # Stage 13.6: allow AntMaze's raw {0,1} rewards to be shifted to {-1,0}
+        # before the fixed reward_scale, matching the IQL trainer.  The shift is
+        # recorded in the checkpoint payload so mismatched actors/FQEs are
+        # detectable.  bootstrap remains 1 - terminals (timeouts bootstrap).
+        shift = float(args.reward_shift)
+        def _shift(split):
+            obs, actions, rewards, next_obs, terminals = split
+            return obs, actions, rewards + shift, next_obs, terminals
+        train_split = _shift(train_split)
+        val_split = _shift(val_split)
+        print(f"reward_shift={shift:.3f} train_rewards=[{float(train_split[2].min()):.3f},"
+              f"{float(train_split[2].max()):.3f}] bootstrap=1-terminals", flush=True)
 
     architecture = {"obs_dim": agent.obs_dim, "action_dim": agent.action_dim,
                     "hidden": args.hidden, "reward_scale": 0.1,
@@ -231,9 +244,11 @@ def train(args):
                "independent_target": bool(args.independent_target), "rpf": bool(args.rpf),
                "prior_scale": float(args.prior_scale),
                "independent_batch": bool(args.independent_batch),
-               "cql_alpha": float(args.cql_alpha), "cql_k": int(args.cql_k),
-               "cql_mode": args.cql_mode,
-               "policy": args.policy, "seed": args.seed, "fit_seed": fit_seed,
+                "cql_alpha": float(args.cql_alpha), "cql_k": int(args.cql_k),
+                "cql_mode": args.cql_mode,
+                "reward_shift": float(args.reward_shift), "reward_scale": 0.1,
+                "bootstrap": "1-terminals", "data_dir": str(data_dir),
+                "policy": args.policy, "seed": args.seed, "fit_seed": fit_seed,
                "steps": args.steps, "gamma": 0.99, "target_tau": 0.01,
                "learning_rate": 3e-4, "batch_size": args.batch_size,
                "episode_counts": episode_counts, "transition_counts": transition_counts,
@@ -267,6 +282,9 @@ def main():
     p.add_argument("--cql-mode", choices=("margin", "cql_h"), default="margin",
                    help="margin: non-negative logsumexp([q_rand,q_data])-q_data in scaled space; "
                         "cql_h: scaled CQL(H) with random + noisy data-policy actions")
+    p.add_argument("--reward-shift", default=0.0, type=float,
+                   help="additive reward shift applied before reward_scale "
+                        "(use -1.0 for AntMaze raw {0,1} rewards)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--threads", default=1, type=int)
     p.add_argument("--batch-size", default=256, type=int)
