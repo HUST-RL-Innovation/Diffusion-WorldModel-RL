@@ -117,6 +117,8 @@ current deterministic checkpoint.
 
 ## 4. Interpretation and limits
 
+![AntMaze s134 pilot success and physical diagnostics](docs/results/stage136_antmaze/antmaze_pilot_success_physical.png)
+
 - This strongly supports the roadmap's **case ②** (finer physical boundary):
   AntMaze short-window F16 is not a collapse; full-horizon dense1 is a
   near-total success collapse driven by stalling, not flipping.  H-AM2's

@@ -6,6 +6,8 @@ all episodes full-horizon dense1 unless noted.
 
 ## 1. Phase 1A — CQL margin 0.01 × structure on dev 84–89
 
+![CQL x structure dense1 complementarity](docs/results/stage136_cql_complementarity/cql_structure_dense1.png)
+
 Data: 3 tasks ×6 seeds ×64 starts; CQL FQE
 `checkpoints/stage135_cql/margin_a0.01`; plain FQE existing.  T R16/RATSB2
 use the existing RATS logic; the other six arms are controlled DDPM/LCB

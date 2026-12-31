@@ -71,6 +71,12 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE135_TRACE_RESULTS.md](STAGE135_TRACE_RESULTS.md) — full-horizon Hopper/Walker survival/posture traces; Walker onset ~k=100–200.
 - [STAGE135_ANTMAZE_1SHOT_RESULTS.md](STAGE135_ANTMAZE_1SHOT_RESULTS.md) — AntMaze 1-shot gate **PASS** (umaze 85.9%, medium-diverse 71.9%).
 - [STAGE135_PHASE_SUMMARY.md](STAGE135_PHASE_SUMMARY.md) — final Stage 13.5 synthesis and CCF-A next-step handoff.
+- [STAGE136_PROTOCOL.md](STAGE136_PROTOCOL.md) — Stage 13.6 Phase 1A/1B and AntMaze 3A pilot protocol.
+- [STAGE136_PHASE1_RESULTS.md](STAGE136_PHASE1_RESULTS.md) — CQL × structure complementarity and IDQL/SfBC dense1 results.
+- [STAGE136_MUJOCO_CQL_HOLDOUT_PROTOCOL.md](STAGE136_MUJOCO_CQL_HOLDOUT_PROTOCOL.md) — locked 3-task 12-seed Holdout protocol and 18-test Holm family.
+- [STAGE136_ANTMAZE_PILOT_RESULTS.md](STAGE136_ANTMAZE_PILOT_RESULTS.md) — AntMaze s134 pilot: Gates 1–3 PASS; dense1 stalling collapse.
+- [STAGE136_ANTMAZE_PILOT_ERRATA.md](STAGE136_ANTMAZE_PILOT_ERRATA.md) — 100k FQE failure/15k fix, checkpoint reproducibility, probe truncation notes.
+- [STAGE136_ANTMAZE_PROTOCOL.md](STAGE136_ANTMAZE_PROTOCOL.md) and [addendum](STAGE136_ANTMAZE_PROTOCOL_ADDENDUM.md) — locked 3B unseen-seed protocol (s135–s142, 18-test family).
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

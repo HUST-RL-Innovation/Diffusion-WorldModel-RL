@@ -12,6 +12,15 @@ validated D4RL-compatible environment · 64 evaluation resets.
 | umaze | **55/64 = 85.9%** | [75.4%, 92.4%] | ≥75% | **PASS** |
 | medium-diverse | **46/64 = 71.9%** | [59.8%, 81.4%] | ≥55% | **PASS** |
 
+> **Stage 13.6 reproducibility note (2026-12-31 20:30 CST):** re-running the
+> current `iql_antmaze_*_s134.pt` checkpoint gives umaze 58/64 = 90.6% and
+> medium-diverse 47/64 = 73.4% on the same 64 resets.  The Stage 13.5 JSON
+> values (85.9%/71.9%) are not reproducible from the rewritten current file
+> (checkpoint mtime 02:25:01 vs old eval JSON 02:25:44; exact rewrite cause not
+> logged).  Both old and new values pass the pre-registered thresholds, so the
+> PASS stands; Stage 13.6 uses the current deterministic checkpoint.  See
+> `STAGE136_ANTMAZE_PILOT_ERRATA.md` Addendum 2.
+
 - Mean episode length: umaze 242.2 / 700; medium-diverse 528.6 / 1000.
 - Mean sparse return equals success rate.
 - **Strict 1-shot gate PASSES** (both thresholds met on seed 134). Per the
