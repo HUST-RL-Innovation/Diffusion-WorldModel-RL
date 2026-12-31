@@ -84,6 +84,11 @@ made.
   jobs were at 100k–163k/1M steps, 12 pending.  Expected completion around
   06:00–07:00 CST on 2026-01-01, given the shared L40 queue and 2.3 h/job.
   Job `8867` (16 base-eval jobs) is queued with `afterok:8766`.
+- Job `9079` is the CPU-only gatekeeper on `hepnode0`: it runs the remaining
+  locked sequence automatically (base admission → DDPM/FQE → 32-model
+  calibration → B/R16 DDPM gate → full probes → 18-test Holm) and stops on
+  the first failed gate.  Status is in
+  `runs/stage136_antmaze/3b_pipeline_status.json`.
 - **No 3B DDPM/FQE/probe has been launched**, because the protocol requires
   base-policy admission first.  Scripts are ready:
   `stage136_antmaze_ddpm_seeds.sbatch`, `stage136_antmaze_fqe_seeds.sbatch`,

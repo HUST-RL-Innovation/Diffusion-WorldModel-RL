@@ -15,6 +15,15 @@ is launched but unfinished**.  All 3B gates and hashes are in
   runs 64 resets/seed for all 16 models and writes
   `runs/stage136_antmaze/base_eval/eval_{task}_s{seed}.json`.  No 3B base
   result exists yet.
+- `9079` — `stage136_3b_orchestrator.sbatch` on `hepnode0` (CPU-only
+  gatekeeper; submitted 22:24).  It waits for 8766 and 8867, runs the base
+  admission gate, then **only on PASS** submits DDPM/FQE, checks the 32-model
+  calibration gate, runs B/R16-only DDPM sanity, then submits the full
+  short/dense probes and the locked 18-test Holm summary.  It stops on the
+  first failed gate.  Status: `runs/stage136_antmaze/3b_pipeline_status.json`;
+  log: `runs/stage130/logs/s136_3b_orch_9079.{out,err}`.  If the gatekeeper
+  is still pending/running, check the status file before submitting anything
+  manually (avoid duplicate jobs).
 - No 3B DDPM/FQE/probe has been launched (protocol requires base admission
   first).  `hepnode2` excluded everywhere.
 - Monitor:
