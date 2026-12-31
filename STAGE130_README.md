@@ -77,6 +77,9 @@ decide the Gate 1 branch from the roadmap.
 - [STAGE136_ANTMAZE_PILOT_RESULTS.md](STAGE136_ANTMAZE_PILOT_RESULTS.md) — AntMaze s134 pilot: Gates 1–3 PASS; dense1 stalling collapse.
 - [STAGE136_ANTMAZE_PILOT_ERRATA.md](STAGE136_ANTMAZE_PILOT_ERRATA.md) — 100k FQE failure/15k fix, checkpoint reproducibility, probe truncation notes.
 - [STAGE136_ANTMAZE_PROTOCOL.md](STAGE136_ANTMAZE_PROTOCOL.md) and [addendum](STAGE136_ANTMAZE_PROTOCOL_ADDENDUM.md) — locked 3B unseen-seed protocol (s135–s142, 18-test family).
+- [STAGE136_PHASE2_RESULTS.md](STAGE136_PHASE2_RESULTS.md) — 3-task 12-seed Holdout: CQL short-window + structural dense1, 16/18 Holm-significant.
+- [STAGE136_PHASE_SUMMARY.md](STAGE136_PHASE_SUMMARY.md) — full Stage 13.6 synthesis and honest boundary (3B still running).
+- [STAGE136_HANDOFF.md](STAGE136_HANDOFF.md) — remaining Phase 3B gate commands and job IDs.
 - [STAGE131_DOSE_MATCHED_RESULTS.md](STAGE131_DOSE_MATCHED_RESULTS.md) - Matched interventions, candidate count and timing, 23,040 dev episodes. [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 - [docs/results/stage130_p0_shards/p0_survival_frontback.png](docs/results/stage130_p0_shards/p0_survival_frontback.png) — Figure 1.
 

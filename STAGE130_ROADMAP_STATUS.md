@@ -630,6 +630,34 @@ Stage 12.0 frozen C1/C2 numbers are unchanged and are not recomputed from Stage 
 - Matched-window bursts showed losses on Walker2d, with inconclusive effects on Hopper. These are exploratory controls. A gain over the base policy has not been established.
 - [Report](STAGE131_DOSE_MATCHED_RESULTS.md) | [Chinese brief](STAGE131_DOSE_MATCHED_ZH.md) | [Reproduction](STAGE131_DOSE_MATCHED_REPRO.md)
 
+### Stage 13.6 — CCF-A closure (2026-12-31, in progress)
+
+- **Phase 1A (zero-retrain CQL × structural dense1, dev 84–89)**: CQL alone
+  (`F_H0`) still collapses Hopper/Walker (−1657.7 / −4728.3); CQL + cooling
+  (`F_H0_s5`) and CQL + local+LCB (`L_H0_lcb2`) are dev-safe and HC-positive.
+  Pre-registered selection chose `L_H0_lcb2` and `F_H0_s5`.
+  See `STAGE136_PHASE1_RESULTS.md`.
+- **Phase 1B (IDQL/SfBC full dense1 Holdout 96–107)**: all arms collapse on
+  Hopper/Walker (−2138 to −5686); only `SfBC β=5.0` is positive on HC
+  (+749.7, 12/12).  No single temperature/expectile transfers across tasks.
+- **Phase 2 (MuJoCo 12-seed Holdout)**: 36/36 FQE calibration pass.  Short
+  F16 CQL−plain +734.5 (Hopper, 12/12) and +857.4 (Walker, 11/12), HC neutral;
+  CQL vs B still −299.6 on Walker short.  Dense1 CQL+F_H0 still collapses on
+  termination tasks.  **CQL+F_H0_s5 passes both termination safety and HC
+  positive criteria** (Hopper +494.6, Walker +5.5, HC +373.3); CQL+L_H0_lcb2
+  fails Walker safety (−143.4).  16/18 locked Holm tests significant,
+  including the negative results.  See `STAGE136_PHASE2_RESULTS.md`.
+  **MuJoCo frozen.**
+- **Phase 3A (AntMaze s134 pilot)**: Gates 1–3 PASS (FQE 15k/α=.005
+  calibration; B umaze 90.6%, R16 79.7%; 64-reset short/dense/mid probes).
+  Dense1 F_H0/CQL_F_H0/IDQL_exp90 all 0% success; failure is stalling
+  (stall 90–100%), not flipping.  See `STAGE136_ANTMAZE_PILOT_RESULTS.md`,
+  `STAGE136_ANTMAZE_PILOT_ERRATA.md`.
+- **Phase 3B (s135–s142, n=8)**: protocol locked; 16 IQL jobs running/pending
+  (job `8766`), base eval dependent (`8867`).  DDPM/FQE/probes not launched
+  pending base admission; commands in `STAGE136_HANDOFF.md`.
+  See `STAGE136_PHASE_SUMMARY.md`.
+
 ## Next commands
 
 ```bash

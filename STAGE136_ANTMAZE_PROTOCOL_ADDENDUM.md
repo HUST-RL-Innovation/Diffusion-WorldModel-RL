@@ -23,3 +23,26 @@ hashes that were written after the protocol commit.
   `contrasts_descriptive.csv`.
 - 3B IQL array (16 jobs, s135–s142) was submitted at 20:32 and was still
   pending at this lock; no 3B probe has been launched.
+
+## Addendum 2 (22:28 CST): gate/training scripts prepared, no 3B result read
+
+At this point four 3B IQL jobs were running (s135–s138; ~100k–163k/1M) and 12
+were pending; no 3B IQL checkpoint or base evaluation existed, and no 3B
+DDPM/FQE/probe was launched.  The following next-step scripts are added under
+the same pre-registered gates (hashes locked before any 3B result):
+
+```text
+22fccae33b5e9d07bf3591fbb4c7628b488378d1ca96e08b619327bc04df2d2e  stage136_antmaze_base_gate.py
+12bc28c11ac749f45049dc1a5a370636530d9b601af51f97c8d50cace155488a  stage136_antmaze_r16_probes.sbatch
+8708a9977854b1e12dd7cbb85ed8710907c27cb4adc2313d44109d3f068f3d36  stage136_antmaze_seed_fqe_calib.py
+abab0ea61371a2c9b17f8de049aacda71367e37464d0ec57c3a18d397353f611  stage136_antmaze_r16_gate.py
+f39fa0026ff0cea3c966b0fcea0064e497d967b83edf2b311a5fe514278f7c0c  stage136_antmaze_ddpm_seeds.sbatch
+38433a6a99deb801f993d57765ab7ec536d5813cdad433125573d8736c00ccf1  stage136_antmaze_fqe_seeds.sbatch
+4aa0054e9c2e67e4e8fcb4c4d62b8ce3bb1f6e97066965237f7c23ff359f0428  stage136_antmaze_base_eval.sbatch
+4b2bd057554e2fbdbfff627451a42ac0517a823d76a56688314e45ca8bcce3dd  make_stage136_antmaze_diff_configs.py
+```
+
+Execution order remains strict: IQL complete → base admission gate (mean
+umaze ≥75%, medium ≥55%) → 3B DDPM/FQE (15k, α=.005) → 32-model calibration
+gate → B/R16-only DDPM sanity gate → full short/dense probes → 18-test Holm
+summary.  Any failed gate stops the downstream steps and is reported.
