@@ -1,0 +1,247 @@
+{
+  "mode": "A_safe_complementarity",
+  "selected": [
+    "L_H0_lcb2",
+    "F_H0_s5"
+  ],
+  "ranked": [
+    "L_H0_lcb2",
+    "F_H0_s5",
+    "TR16",
+    "RATSB2"
+  ],
+  "rule": "safe-eligible: Hopper and Walker mean delta vs B > -100 and no seed delta < -500; rank safe-eligible by HC delta. Else rank all structural arms by min(Hopper,Walker) delta, then HC delta.",
+  "evidence": {
+    "G4_H0": {
+      "hopper": {
+        "mean": 1702.195071735027,
+        "delta": -1514.7033944204156,
+        "ci_lo": -1892.172507692004,
+        "ci_hi": -1087.8363521716135,
+        "wins": 0,
+        "worst_seed_delta": -2095.2278017460376,
+        "n_seed_below_-100": 6,
+        "n_seed_below_-500": 6
+      },
+      "walker": {
+        "mean": 2093.4219879363113,
+        "delta": -3951.174507820079,
+        "ci_lo": -4224.025971701412,
+        "ci_hi": -3665.835337759959,
+        "wins": 0,
+        "worst_seed_delta": -4311.281290804374,
+        "n_seed_below_-100": 6,
+        "n_seed_below_-500": 6
+      },
+      "halfcheetah": {
+        "mean": 4898.365285839987,
+        "delta": -159.49453169375798,
+        "ci_lo": -262.03408429314106,
+        "ci_hi": -83.31761570319304,
+        "wins": 0,
+        "worst_seed_delta": -245.27154018114226,
+        "n_seed_below_-100": 5,
+        "n_seed_below_-500": 0
+      },
+      "safe_eligible": false
+    },
+    "L_H0": {
+      "hopper": {
+        "mean": 3320.2637166131185,
+        "delta": 103.36525045767591,
+        "ci_lo": -288.09579081764184,
+        "ci_hi": 544.2098714842288,
+        "wins": 2,
+        "worst_seed_delta": -521.8015557954707,
+        "n_seed_below_-100": 2,
+        "n_seed_below_-500": 1
+      },
+      "walker": {
+        "mean": 5680.277007919511,
+        "delta": -364.3194878368802,
+        "ci_lo": -548.7749123721557,
+        "ci_hi": -193.39176527596084,
+        "wins": 0,
+        "worst_seed_delta": -602.5110780440702,
+        "n_seed_below_-100": 6,
+        "n_seed_below_-500": 1
+      },
+      "halfcheetah": {
+        "mean": 5637.479180675927,
+        "delta": 579.6193631421799,
+        "ci_lo": 544.0026349558674,
+        "ci_hi": 613.6146703945968,
+        "wins": 6,
+        "worst_seed_delta": 527.9185950191425,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "safe_eligible": false
+    },
+    "F_H0_s5": {
+      "hopper": {
+        "mean": 3420.276165172511,
+        "delta": 203.37769901706858,
+        "ci_lo": -59.57284914247879,
+        "ci_hi": 530.8681726504975,
+        "wins": 4,
+        "worst_seed_delta": -188.0912127270763,
+        "n_seed_below_-100": 1,
+        "n_seed_below_-500": 0
+      },
+      "walker": {
+        "mean": 6030.487491421697,
+        "delta": -14.109004334693365,
+        "ci_lo": -138.49728181257305,
+        "ci_hi": 124.82235118674642,
+        "wins": 2,
+        "worst_seed_delta": -186.2399614170231,
+        "n_seed_below_-100": 1,
+        "n_seed_below_-500": 0
+      },
+      "halfcheetah": {
+        "mean": 5404.710759768063,
+        "delta": 346.8509422343177,
+        "ci_lo": 298.67036513896113,
+        "ci_hi": 391.49536499326433,
+        "wins": 6,
+        "worst_seed_delta": 296.952155240522,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "safe_eligible": true
+    },
+    "A_H0_lcb2": {
+      "hopper": {
+        "mean": 1928.1094255815294,
+        "delta": -1288.7890405739138,
+        "ci_lo": -1721.6012119470674,
+        "ci_hi": -799.3725583404635,
+        "wins": 0,
+        "worst_seed_delta": -1978.0800897683564,
+        "n_seed_below_-100": 6,
+        "n_seed_below_-500": 5
+      },
+      "walker": {
+        "mean": 2417.5693866071056,
+        "delta": -3627.0271091492846,
+        "ci_lo": -3985.419246881016,
+        "ci_hi": -3278.274721305303,
+        "wins": 0,
+        "worst_seed_delta": -4217.08199674055,
+        "n_seed_below_-100": 6,
+        "n_seed_below_-500": 6
+      },
+      "halfcheetah": {
+        "mean": 6009.598287647169,
+        "delta": 951.7384701134239,
+        "ci_lo": 881.5873215491274,
+        "ci_hi": 1000.6879485473476,
+        "wins": 6,
+        "worst_seed_delta": 877.5801943176662,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "safe_eligible": false
+    },
+    "L_H0_lcb2": {
+      "hopper": {
+        "mean": 3453.9672584986533,
+        "delta": 237.06879234321113,
+        "ci_lo": -68.73607862929131,
+        "ci_hi": 638.324595845591,
+        "wins": 3,
+        "worst_seed_delta": -139.84774382426926,
+        "n_seed_below_-100": 1,
+        "n_seed_below_-500": 0
+      },
+      "walker": {
+        "mean": 6000.534868262249,
+        "delta": -44.061627494141796,
+        "ci_lo": -160.98410267964542,
+        "ci_hi": 94.95516004340965,
+        "wins": 2,
+        "worst_seed_delta": -160.1570105605081,
+        "n_seed_below_-100": 3,
+        "n_seed_below_-500": 0
+      },
+      "halfcheetah": {
+        "mean": 5587.35906884095,
+        "delta": 529.499251307204,
+        "ci_lo": 490.3625231586474,
+        "ci_hi": 569.6139459366862,
+        "wins": 6,
+        "worst_seed_delta": 478.4672447337447,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "safe_eligible": true
+    },
+    "TR16": {
+      "hopper": {
+        "mean": 3380.2901228875303,
+        "delta": 163.39165673208726,
+        "ci_lo": 1.0842600927425357,
+        "ci_hi": 429.4299880298151,
+        "wins": 4,
+        "worst_seed_delta": -2.9875697568399957,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "walker": {
+        "mean": 6071.286018270002,
+        "delta": 26.689522513612033,
+        "ci_lo": -19.19288674792205,
+        "ci_hi": 96.92156775378743,
+        "wins": 4,
+        "worst_seed_delta": -15.014863908454835,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "halfcheetah": {
+        "mean": 5208.921004896453,
+        "delta": 151.06118736270767,
+        "ci_lo": 122.78537411478234,
+        "ci_hi": 180.2872281299676,
+        "wins": 6,
+        "worst_seed_delta": 125.9971597361821,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "safe_eligible": true
+    },
+    "RATSB2": {
+      "hopper": {
+        "mean": 3401.019173763121,
+        "delta": 184.12070760767816,
+        "ci_lo": -7.479306904646439,
+        "ci_hi": 471.7103221796613,
+        "wins": 3,
+        "worst_seed_delta": -20.50848257854451,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "walker": {
+        "mean": 6071.115318764016,
+        "delta": 26.518823007624757,
+        "ci_lo": -27.606502158681085,
+        "ci_hi": 120.89871651349908,
+        "wins": 3,
+        "worst_seed_delta": -31.36982060281325,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "halfcheetah": {
+        "mean": 5170.5540230768265,
+        "delta": 112.69420554308124,
+        "ci_lo": 75.8709880545107,
+        "ci_hi": 146.7908740828844,
+        "wins": 6,
+        "worst_seed_delta": 71.48817704695728,
+        "n_seed_below_-100": 0,
+        "n_seed_below_-500": 0
+      },
+      "safe_eligible": true
+    }
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {"task": "hopper", "tag": "margin_a0.01", "contrast": "cql_minus_plain", "arm": "F16_mean"},
+  {"task": "walker", "tag": "margin_a0.01", "contrast": "cql_minus_plain", "arm": "F16_mean"},
+  {"task": "halfcheetah", "tag": "margin_a0.01", "contrast": "cql_minus_plain", "arm": "F16_mean"},
+  {"task": "hopper", "tag": "margin_a0.01", "contrast": "cql_minus_plain", "arm": "F_H0"},
+  {"task": "walker", "tag": "margin_a0.01", "contrast": "cql_minus_plain", "arm": "F_H0"},
+  {"task": "halfcheetah", "tag": "margin_a0.01", "contrast": "cql_minus_plain", "arm": "F_H0"},
+  {"task": "hopper", "tag": "margin_a0.01", "contrast": "arm_minus_cql_f_h0", "arm": "L_H0_lcb2"},
+  {"task": "walker", "tag": "margin_a0.01", "contrast": "arm_minus_cql_f_h0", "arm": "L_H0_lcb2"},
+  {"task": "halfcheetah", "tag": "margin_a0.01", "contrast": "arm_minus_cql_f_h0", "arm": "L_H0_lcb2"},
+  {"task": "hopper", "tag": "margin_a0.01", "contrast": "arm_minus_cql_f_h0", "arm": "F_H0_s5"},
+  {"task": "walker", "tag": "margin_a0.01", "contrast": "arm_minus_cql_f_h0", "arm": "F_H0_s5"},
+  {"task": "halfcheetah", "tag": "margin_a0.01", "contrast": "arm_minus_cql_f_h0", "arm": "F_H0_s5"},
+  {"task": "hopper", "tag": "margin_a0.01", "contrast": "vs_B", "arm": "L_H0_lcb2"},
+  {"task": "walker", "tag": "margin_a0.01", "contrast": "vs_B", "arm": "L_H0_lcb2"},
+  {"task": "halfcheetah", "tag": "margin_a0.01", "contrast": "vs_B", "arm": "L_H0_lcb2"},
+  {"task": "hopper", "tag": "margin_a0.01", "contrast": "vs_B", "arm": "F_H0_s5"},
+  {"task": "walker", "tag": "margin_a0.01", "contrast": "vs_B", "arm": "F_H0_s5"},
+  {"task": "halfcheetah", "tag": "margin_a0.01", "contrast": "vs_B", "arm": "F_H0_s5"}
+]

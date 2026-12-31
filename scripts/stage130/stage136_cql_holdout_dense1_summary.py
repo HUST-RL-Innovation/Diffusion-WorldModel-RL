@@ -85,6 +85,20 @@ def main():
                          "p_boot": boot_pvalue(boot),
                          "worst_seed_delta": float(sd.min()),
                          "n_seed_below_-100": int((sd < -100).sum())})
+        for arm in arms:
+            if arm in ("B", "F_H0"):
+                continue
+            X = arr(task, a.cql_tag, arm); F = arr(task, a.cql_tag, "F_H0")
+            d = X - F
+            boot = (mw @ d * rw).sum(1); lo, hi = np.quantile(boot, [.025, .975])
+            sd = d.mean(1)
+            rows.append({"task": task, "tag": a.cql_tag, "contrast": "arm_minus_cql_f_h0",
+                         "arm": arm, "B": float(F.mean()), "mean": float(X.mean()),
+                         "delta": float(d.mean()), "ci_lo": float(lo), "ci_hi": float(hi),
+                         "wins": int((sd > 0).sum()), "n": int(len(grid)),
+                         "p_boot": boot_pvalue(boot),
+                         "worst_seed_delta": float(sd.min()),
+                         "n_seed_below_-100": int((sd < -100).sum())})
     with (a.out / "cql_holdout_dense1.csv").open("x", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
     for r in rows:
