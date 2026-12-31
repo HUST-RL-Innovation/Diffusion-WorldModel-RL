@@ -1,7 +1,7 @@
 # Stage 13.6 handoff — Phase 3B pending operations
 
-2026-12-31 22:25 CST · branch `stage13.6-ccfa` (commit at handoff: next
-commit) · Phase 1A/1B, Phase 2 Holdout, and Phase 3A pilot are complete; **3B
+2026-12-31 22:25 CST · branch `stage13.6-ccfa` (commit `4a8949a`) · Phase
+1A/1B, Phase 2 Holdout, and Phase 3A pilot are complete; **3B
 is launched but unfinished**.  All 3B gates and hashes are in
 `STAGE136_ANTMAZE_PROTOCOL.md` and its addendum.
 
