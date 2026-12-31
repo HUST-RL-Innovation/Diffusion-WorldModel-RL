@@ -113,8 +113,13 @@ def main():
                   f"{rr['success_ci_hi']*100:4.1f}] ret {rr['mean_return']:6.1f} "
                   f"len {rr['mean_length']:5.1f} flip {rr['flip_frac']:.3f} "
                   f"stall {rr['stall_all_rate']:.3f}{extra}")
+    fieldnames = list(rows[0])
+    for r in rows[1:]:
+        for k in r:
+            if k not in fieldnames:
+                fieldnames.append(k)
     with (a.out / "antmaze_probe_summary.csv").open("x", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        w = csv.DictWriter(f, fieldnames=fieldnames); w.writeheader(); w.writerows(rows)
 
 
 if __name__ == "__main__":

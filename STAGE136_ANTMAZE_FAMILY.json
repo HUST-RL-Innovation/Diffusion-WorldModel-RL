@@ -1,0 +1,20 @@
+[
+  {"hypothesis": "H-AM1", "task": "umaze", "protocol": "short", "metric": "success", "arm": "F16", "ref": "F1"},
+  {"hypothesis": "H-AM1", "task": "medium_diverse", "protocol": "short", "metric": "success", "arm": "F16", "ref": "F1"},
+  {"hypothesis": "H-AM1", "task": "umaze", "protocol": "dense1", "metric": "success", "arm": "F_H0", "ref": "B"},
+  {"hypothesis": "H-AM1", "task": "medium_diverse", "protocol": "dense1", "metric": "success", "arm": "F_H0", "ref": "B"},
+  {"hypothesis": "H-AM2", "task": "umaze", "protocol": "dense1", "metric": "stall_all_rate", "arm": "F_H0", "ref": "B"},
+  {"hypothesis": "H-AM2", "task": "medium_diverse", "protocol": "dense1", "metric": "stall_all_rate", "arm": "F_H0", "ref": "B"},
+  {"hypothesis": "H-AM2", "task": "umaze", "protocol": "dense1", "metric": "flip_frac", "arm": "F_H0", "ref": "B"},
+  {"hypothesis": "H-AM2", "task": "medium_diverse", "protocol": "dense1", "metric": "flip_frac", "arm": "F_H0", "ref": "B"},
+  {"hypothesis": "H-AM3", "task": "umaze", "protocol": "short", "metric": "success", "arm": "G4_true4", "ref": "F16"},
+  {"hypothesis": "H-AM3", "task": "medium_diverse", "protocol": "short", "metric": "success", "arm": "G4_true4", "ref": "F16"},
+  {"hypothesis": "H-AM3", "task": "umaze", "protocol": "short", "metric": "success", "arm": "Burst", "ref": "F16s5"},
+  {"hypothesis": "H-AM3", "task": "medium_diverse", "protocol": "short", "metric": "success", "arm": "Burst", "ref": "F16s5"},
+  {"hypothesis": "H-AM3", "task": "umaze", "protocol": "dense1", "metric": "success", "arm": "L_H0", "ref": "F_H0"},
+  {"hypothesis": "H-AM3", "task": "medium_diverse", "protocol": "dense1", "metric": "success", "arm": "L_H0", "ref": "F_H0"},
+  {"hypothesis": "H-AM3", "task": "umaze", "protocol": "dense1", "metric": "success", "arm": "CQL_F_H0", "ref": "F_H0"},
+  {"hypothesis": "H-AM3", "task": "medium_diverse", "protocol": "dense1", "metric": "success", "arm": "CQL_F_H0", "ref": "F_H0"},
+  {"hypothesis": "H-AM3", "task": "umaze", "protocol": "dense1", "metric": "success", "arm": "IDQL_exp90", "ref": "F_H0"},
+  {"hypothesis": "H-AM3", "task": "medium_diverse", "protocol": "dense1", "metric": "success", "arm": "IDQL_exp90", "ref": "F_H0"}
+]

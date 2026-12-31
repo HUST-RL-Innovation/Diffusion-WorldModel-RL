@@ -56,3 +56,51 @@ take the smallest α; if none passes, Gate 1 fails and Phase 3B does not start.
 This is a documented deviation from the roadmap's "100k" step budget for the
 AntMaze FQE pilot.  The failed 100k evidence remains in the report; the
 corrective 15k schedule, if it passes, is what Phase 3B must pre-register.
+
+## Addendum 1 (20:30 CST): 15k calibration and selected α
+
+The 15k retrains finished:
+
+| model | umaze q / TD / gap | medium q / TD / gap | Gate 1 |
+| :--- | :--- | :--- | :--- |
+| plain 15k | −51.227 / 4.502 / −0.438 | −70.770 / 1.086 / −0.457 | PASS |
+| CQL margin α=.005 (15k) | −50.172 / 4.564 / **+4.288** | −70.856 / 1.112 / **+9.357** | **PASS** |
+| CQL margin α=.010 (15k) | −49.769 / 4.725 / +14.875 | −71.570 / 1.297 / +21.107 | PASS |
+
+Both α=.005 and α=.010 pass the pre-specified CQL gate (`TD<5`,
+`q_cql/q_plain ∈ [0.75,1.05]`, `ood_gap>0`).  By the selection rule in the
+main erratum ("if more than one α passes, take the smallest α"), **α=.005 is
+the selected pilot CQL critic** and is used for all dense1 AntMaze probes.
+α=.05 was cancelled before running because α=.005 already passed both tasks.
+The plain 15k and CQL α=.005 checkpoints are under
+`checkpoints/stage136_antmaze/{plain,margin_a0.005}/`.
+
+## Addendum 2 (20:30 CST): Stage 13.5 B numbers are not reproducible from the current checkpoint
+
+While validating Gate 2, re-running the saved IQL actor on the same 64 resets
+and same `antmaze_d4rl_env.py` gave different trajectories from the Stage 13.5
+JSON:
+
+| task | Stage 13.5 saved JSON | current checkpoint (deterministic, 1 thread) |
+| :--- | ---: | ---: |
+| umaze | 55/64 = 85.9% [75.4, 92.4] | **58/64 = 90.6% [81.0, 95.6]** |
+| medium-diverse | 46/64 = 71.9% [59.8, 81.4] | **47/64 = 73.4% [61.5, 82.7]** |
+
+Both old and new values pass the pre-registered thresholds (≥75% / ≥55%), so
+the Stage 13.5 PASS conclusion stands.  However, the exact old numbers cannot
+be reproduced from `iql_antmaze_umaze_s134.pt` as it exists now.  Metadata:
+the checkpoint was born 02:23:13, **rewritten at 02:25:01**, and the old
+`eval_umaze.json` was written at 02:25:44; the current checkpoint hash is
+`f3dea518fa7181fe73bc5f70962de12b0833d144baa5f33df48477f83883494a`.
+No log of the 02:25 rewrite was found, so its cause is unresolved and is
+recorded rather than hidden.  Stage 13.6 uses the **current deterministic
+checkpoint** for all AntMaze baselines and search comparisons; the old
+85.9%/71.9% values are not mixed with the new 90.6%/73.4% values.  Gate 2 is
+evaluated against the current B (90.6%) and R16 (79.7%); it passes.
+
+## Addendum 3 (20:30 CST): probe horizon handling
+
+`D4RLAntMazeEnv` has no Gymnasium TimeLimit wrapper, so reaching 700/1000
+steps does not set `truncated`.  The first probe launch failed an assertion
+and wrote no result; the probe now explicitly marks horizon-reaching episodes
+as truncated.  No result was read before this fix.

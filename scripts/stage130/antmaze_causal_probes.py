@@ -158,9 +158,12 @@ def run_episode(env, actor, proposal, fqe_plain, fqe_cql, iql, reset, start, noi
             min_goal_dist = d
         if term or trunc:
             break
+    # The D4RL adapter has no TimeLimit wrapper; reaching the task horizon is
+    # an explicit truncation for this analysis.
+    if not (term or trunc):
+        trunc = True
     length = len(rewards)
-    if max_steps >= 700:
-        assert term or trunc, (reset, arm, length)
+    assert term or trunc, (reset, arm, length)
     xy_arr = np.asarray(xy_hist)
     stalled = False
     if (not success) and len(xy_arr) >= 100:
