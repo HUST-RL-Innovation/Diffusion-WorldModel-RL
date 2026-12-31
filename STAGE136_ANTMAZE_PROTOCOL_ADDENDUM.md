@@ -46,3 +46,19 @@ Execution order remains strict: IQL complete → base admission gate (mean
 umaze ≥75%, medium ≥55%) → 3B DDPM/FQE (15k, α=.005) → 32-model calibration
 gate → B/R16-only DDPM sanity gate → full short/dense probes → 18-test Holm
 summary.  Any failed gate stops the downstream steps and is reported.
+
+## Addendum 3 (22:25 CST): automated gatekeeper, same locked gates
+
+Because the 16 IQL jobs take ~8–9 h in the shared GPU queue, a small CPU
+Slurm job on `hepnode0` (`stage136_3b_orchestrator.sbatch`) runs the same
+locked sequence automatically and stops on the first failed gate.  It only
+submits child jobs; it changes no gate, arm, seed, metric, or family.  Status
+is written atomically to `runs/stage136_antmaze/3b_pipeline_status.json` and
+logged under `runs/stage130/logs/s136_3b_orch_*.out`.  A failed base,
+calibration, or R16 gate is terminal; the orchestrator does not launch the
+next stage.
+
+```text
+f499dfe3cd7662acec8056ebbdc902c29d067a581d4c611f5b2ff926343d7afd  stage136_3b_orchestrator.py
+606c0a56421be340ebdb2fae2a60a5d7fef1b1f6ff3261690b00c55d5ca48aa0  stage136_3b_orchestrator.sbatch
+```
