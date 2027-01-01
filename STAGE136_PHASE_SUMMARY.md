@@ -1,5 +1,9 @@
 # Stage 13.6 — phase summary, honest boundary, and handoff
 
+**2027-01-01 update.** The [3B closure](STAGE136_ANTMAZE_HOLDOUT_RESULTS.md)
+and [Phase 2 audit](STAGE137_MECHANISM_AUDIT.md) supersede the corresponding
+claims and task status in the original snapshot below.
+
 2026-12-31 22:25 CST · branch `stage13.6-ccfa` · Stage 13.6 is **not yet
 fully complete**: Phases 1A, 1B, 3A and 2 are finished and reported; Phase 3B
 protocols and code are locked and the 16 new-seed IQL jobs are running/pending

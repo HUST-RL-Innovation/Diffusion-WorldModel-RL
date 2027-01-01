@@ -1,0 +1,231 @@
+{
+  "seeds": [
+    {
+      "task": "umaze",
+      "seed": 135,
+      "success_rate": 0.90625,
+      "mean_length": 216.109375,
+      "n": 64
+    },
+    {
+      "task": "umaze",
+      "seed": 136,
+      "success_rate": 0.9375,
+      "mean_length": 203.59375,
+      "n": 64
+    },
+    {
+      "task": "umaze",
+      "seed": 137,
+      "success_rate": 0.78125,
+      "mean_length": 279.515625,
+      "n": 64
+    },
+    {
+      "task": "umaze",
+      "seed": 138,
+      "success_rate": 0.90625,
+      "mean_length": 221.765625,
+      "n": 64
+    },
+    {
+      "task": "umaze",
+      "seed": 139,
+      "success_rate": 0.875,
+      "mean_length": 243.40625,
+      "n": 64
+    },
+    {
+      "task": "umaze",
+      "seed": 140,
+      "success_rate": 0.78125,
+      "mean_length": 278.234375,
+      "n": 64
+    },
+    {
+      "task": "umaze",
+      "seed": 141,
+      "success_rate": 0.828125,
+      "mean_length": 254.1875,
+      "n": 64
+    },
+    {
+      "task": "umaze",
+      "seed": 142,
+      "success_rate": 0.859375,
+      "mean_length": 252.21875,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 135,
+      "success_rate": 0.703125,
+      "mean_length": 539.640625,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 136,
+      "success_rate": 0.671875,
+      "mean_length": 591.234375,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 137,
+      "success_rate": 0.796875,
+      "mean_length": 480.609375,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 138,
+      "success_rate": 0.828125,
+      "mean_length": 466.125,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 139,
+      "success_rate": 0.59375,
+      "mean_length": 627.40625,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 140,
+      "success_rate": 0.703125,
+      "mean_length": 547.703125,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 141,
+      "success_rate": 0.703125,
+      "mean_length": 562.109375,
+      "n": 64
+    },
+    {
+      "task": "medium_diverse",
+      "seed": 142,
+      "success_rate": 0.640625,
+      "mean_length": 595.265625,
+      "n": 64
+    }
+  ],
+  "criteria": {
+    "umaze_mean_min": 0.75,
+    "medium_diverse_mean_min": 0.55
+  },
+  "umaze": {
+    "values": [
+      {
+        "seed": 135,
+        "success_rate": 0.90625,
+        "mean_length": 216.109375,
+        "n": 64
+      },
+      {
+        "seed": 136,
+        "success_rate": 0.9375,
+        "mean_length": 203.59375,
+        "n": 64
+      },
+      {
+        "seed": 137,
+        "success_rate": 0.78125,
+        "mean_length": 279.515625,
+        "n": 64
+      },
+      {
+        "seed": 138,
+        "success_rate": 0.90625,
+        "mean_length": 221.765625,
+        "n": 64
+      },
+      {
+        "seed": 139,
+        "success_rate": 0.875,
+        "mean_length": 243.40625,
+        "n": 64
+      },
+      {
+        "seed": 140,
+        "success_rate": 0.78125,
+        "mean_length": 278.234375,
+        "n": 64
+      },
+      {
+        "seed": 141,
+        "success_rate": 0.828125,
+        "mean_length": 254.1875,
+        "n": 64
+      },
+      {
+        "seed": 142,
+        "success_rate": 0.859375,
+        "mean_length": 252.21875,
+        "n": 64
+      }
+    ],
+    "mean_success": 0.859375,
+    "n_present": 8
+  },
+  "medium_diverse": {
+    "values": [
+      {
+        "seed": 135,
+        "success_rate": 0.703125,
+        "mean_length": 539.640625,
+        "n": 64
+      },
+      {
+        "seed": 136,
+        "success_rate": 0.671875,
+        "mean_length": 591.234375,
+        "n": 64
+      },
+      {
+        "seed": 137,
+        "success_rate": 0.796875,
+        "mean_length": 480.609375,
+        "n": 64
+      },
+      {
+        "seed": 138,
+        "success_rate": 0.828125,
+        "mean_length": 466.125,
+        "n": 64
+      },
+      {
+        "seed": 139,
+        "success_rate": 0.59375,
+        "mean_length": 627.40625,
+        "n": 64
+      },
+      {
+        "seed": 140,
+        "success_rate": 0.703125,
+        "mean_length": 547.703125,
+        "n": 64
+      },
+      {
+        "seed": 141,
+        "success_rate": 0.703125,
+        "mean_length": 562.109375,
+        "n": 64
+      },
+      {
+        "seed": 142,
+        "success_rate": 0.640625,
+        "mean_length": 595.265625,
+        "n": 64
+      }
+    ],
+    "mean_success": 0.705078125,
+    "n_present": 8
+  },
+  "umaze_pass": true,
+  "medium_pass": true,
+  "gate_pass": true
+}

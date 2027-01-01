@@ -1,4 +1,7 @@
-# Stage 13.6 handoff — Phase 3B pending operations
+# Stage 13.6 handoff — archived operations
+
+**2027-01-01 update.** Phase 3B completed. See the [results](STAGE136_ANTMAZE_HOLDOUT_RESULTS.md).
+The pending-state notes below are historical. Do not relaunch these jobs.
 
 2026-12-31 22:25 CST · branch `stage13.6-ccfa` (commit `4a8949a`) · Phase
 1A/1B, Phase 2 Holdout, and Phase 3A pilot are complete; **3B
