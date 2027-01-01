@@ -1,0 +1,17 @@
+task,arm,n,within_radius_2,within_2_and_failed,success
+umaze,B,512,447,7,440
+umaze,F_H0,512,0,0,0
+umaze,F_H0_s5,512,398,26,372
+umaze,CQL_F_H0_s5,512,398,27,371
+umaze,L_H0,512,395,128,267
+umaze,CQL_L_H0,512,418,119,299
+umaze,L_H0_lcb2,512,422,84,338
+umaze,CQL_L_H0_lcb2,512,414,71,343
+medium_diverse,B,512,383,22,361
+medium_diverse,F_H0,512,0,0,0
+medium_diverse,F_H0_s5,512,438,153,285
+medium_diverse,CQL_F_H0_s5,512,439,149,290
+medium_diverse,L_H0,512,349,315,34
+medium_diverse,CQL_L_H0,512,380,337,43
+medium_diverse,L_H0_lcb2,512,455,320,135
+medium_diverse,CQL_L_H0_lcb2,512,433,272,161

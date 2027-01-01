@@ -133,14 +133,30 @@ def summarize(data,out):
     write(out,"paired_contrasts.csv",pairs)
 
 
+def describe_proximity(data,out):
+    """Optional post-read description. Never used in the locked contrasts."""
+    rows=[]
+    for t in TASKS:
+        for arm in ARMS:
+            ep=[data[t][key][arm] for key in GRID]
+            success=sum(z["success"] for z in ep)
+            near=sum(z["min_goal_dist"]<=2 for z in ep)
+            rows.append(dict(task=t,arm=arm,n=len(ep),within_radius_2=near,
+                within_2_and_failed=near-success,success=success))
+    write(out,"proximity_descriptive.csv",rows)
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--raw",type=Path,required=True)
     p.add_argument("--ref",type=Path,required=True)
     p.add_argument("--weights",type=Path,default=Path("docs/results/stage137_audit/antmaze_fqe_snapshot.csv"))
     p.add_argument("--out",type=Path,default=Path("docs/results/stage137_transfer"))
+    p.add_argument("--describe-proximity",action="store_true")
     a=p.parse_args()
     data,manifest=validate(a.raw,a.ref,a.weights)
     summarize(data,a.out)
     write(a.out,"shards.csv",sorted(manifest,key=lambda x:x["index"]))
+    if a.describe_proximity:
+        describe_proximity(data,a.out)
     print("Verified 128 shards, 8192 episodes, 3072 historical control matches.")

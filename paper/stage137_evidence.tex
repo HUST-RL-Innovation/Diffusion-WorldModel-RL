@@ -1,0 +1,82 @@
+\documentclass[10pt]{article}
+\usepackage{graphicx}
+\setlength{\textwidth}{492pt}
+\setlength{\textheight}{680pt}
+\setlength{\oddsidemargin}{-11pt}
+\setlength{\topmargin}{-45pt}
+\setlength{\headheight}{15pt}
+\setlength{\headsep}{18pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{5pt}
+\pagestyle{myheadings}
+\markright{\sffamily\small OFFLINE RL\quad / \quad STAGE 13.7\hfill EXPERIMENT RECORD\quad}
+\newcommand{\heading}[2]{{\sffamily\bfseries\LARGE #1\par}\smallskip #2\par\medskip\hrule\medskip}
+\newcommand{\labeltext}[1]{\par\smallskip{\sffamily\bfseries #1}\par}
+\newcommand{\figurepanel}[1]{\par\centerline{\includegraphics[width=.95\linewidth]{figures/fig#1.pdf}}\par}
+\newcommand{\results}[1]{\par\centerline{\input{tables/#1.tex}}\par}
+\begin{document}
+\heading{Short interventions across five task-policy pairs}{Each row compares paired returns using 12 training seeds and 64 shared starting conditions. Signs follow the displayed subtraction. The five tasks and policy combinations share a single 25-test Holm family.}
+\labeltext{Figure 1 \quad Search exposure, selection pressure, locality and timing}
+\figurepanel{1}
+\labeltext{Table 1 \quad Short-window comparisons}
+{\small\results{tab1}}
+\smallskip
+{\small Wins count training seeds with a strictly positive mean difference. Intervals are marginal. G4 samples four candidates. F16s5 spreads 16 decisions across 76 steps.}
+\clearpage
+
+\heading{Selection rules applied throughout a rollout}{Each comparison uses the same proposal generator and the available IQL checkpoints. The labels refer to implementations of action selection rules. B follows the base policy without search.}
+\labeltext{Figure 2 \quad Return changes relative to B}
+\figurepanel{2}
+\labeltext{Table 2 \quad Full-episode action selection}
+\results{tab2}
+\medskip
+All six rules lost return on Hopper and Walker2d across all 12 policies in each task. SfBC 5.0 uses the largest inverse temperature tested. Its result on HalfCheetah illustrates that the trade-off is task dependent. These comparisons are descriptive.
+\clearpage
+
+\heading{When does performance deteriorate?}{A short action substitution can have effects after the base policy resumes control. Figure 3 follows each trajectory from the start of intervention until a common horizon before administrative time limits.}
+\labeltext{Figure 3 \quad Survival after a short intervention}
+\figurepanel{3}
+R16 uses unranked samples for 16 steps. F16 applies the highest mean score for 16 steps. LCB penalizes ensemble dispersion. The curves stop at step 970 because intervention starts vary across resets.
+\bigskip
+\labeltext{Figure 4 \quad Combining score conservatism with the intervention schedule}
+\figurepanel{4}
+The marginal benefit of a conservative score depends on both the schedule and the task. Each interval compares the displayed configuration with B. A comparison between these intervals does not test an interaction. Table 3 identifies which of these contrasts were part of the 18-test family.
+\clearpage
+
+\heading{Where does the Hopper gain come from?}{The stratification is a post-hoc diagnostic. Seven policies have mean B return below 3000. Five have mean return at least 3200. None fall in the middle bin.}
+\labeltext{Figure 5 \quad Response and termination by base-policy performance}
+\figurepanel{5}
+\labeltext{Table 3 \quad Dense and intermittent interventions versus B}
+{\small\results{tab3}}
+\smallskip
+The average change for margin FQE with stride five is $+859.1$ in the lower stratum and $-15.8$ in the higher stratum. Grouping and testing on disjoint reset halves gives the same direction in both folds. Stride five uses fewer proposal calls and fewer intervention opportunities. Dashes indicate comparisons outside the locked family.
+\clearpage
+
+\heading{Does the schedule transfer to navigation?}{The follow-up uses the eight policy seeds from Stage 13.6 and the same 64 resets on each map. Intervals are paired across seeds and resets. This directed analysis follows inspection of the original outcomes.}
+\labeltext{Figure 6 \quad Transfer relative to the navigation base policy}
+\figurepanel{6}
+\labeltext{Table 4 \quad Success counts, changes in percentage points and seed wins}
+{\small\results{tab4}}
+\medskip
+At stride five, changing the score from plain to margin FQE changed success by $-0.20$ and $+0.98$ percentage points. Both paired intervals include zero. Every evaluated transfer rule remained below B on average. A zero success count does not establish population equivalence. The original 18-test navigation family is unchanged.
+\labeltext{Unconditional motion}
+In Medium-Diverse the mean maximum radius from the initial position fell from 26.18 for B to 5.90 for global search. The fraction of low-displacement windows rose from 24.3\% to 50.4\%. Margin stride five reached a radius of 27.56 on average but still lost 13.87 percentage points of success.
+\clearpage
+
+\heading{Calibration and limits of the evidence}{The estimates describe simulated control and navigation. No real-world safety guarantee follows from an aggregate return threshold.}
+\labeltext{Appendix A \quad Margin FQE calibration ranges}
+\results{appendix_calibration}
+The ratio divides the validation mean of the conservative estimate by the corresponding plain estimate. All three locomotion tasks use margin weight 0.01. Both navigation tasks use 0.005. The TD residual is a training diagnostic and cannot certify action ranking.
+\bigskip
+\labeltext{Appendix B \quad Disclosures and exclusions}
+\results{appendix_disclosures}
+\bigskip
+\labeltext{Uncertainty and replication}
+Training seeds and common initial conditions define the two sampling dimensions. The bootstrap for Stage 13.7 resamples both dimensions and preserves paired observations. All reported bounds are marginal percentile intervals. No follow-up result has been inserted into an earlier test family. The underlying policies reappear in multiple analyses.
+\labeltext{Physical interpretation}
+The navigation experiment uses the D4RL-v2-compatible MuJoCo adapter. Local choices restrict the final comparison to the four proposals nearest to the base action. LCB also requires beating the base action under the same penalty. Minimum goal distance is Euclidean. The probes include radius from the first post-action position, mean displacement per step and the share of 20-step windows with net displacement below 0.25. Circling can also yield low net displacement. No motion metric identifies wall contact on its own.
+\labeltext{Reproducibility}
+The build script records each input CSV digest. The experiment archive contains the exact shard manifest, replay checks, full per-seed rows and post-hoc contrasts. The original protocol, resource amendment and implementation deviations are retained separately.
+\end{document}

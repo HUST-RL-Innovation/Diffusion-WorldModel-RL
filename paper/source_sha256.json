@@ -1,0 +1,13 @@
+{
+  "docs/results/stage132_gate4b_family_a/endpoints.csv": "93ad1a53e5f19084795d1072f1705ae8ba5f40f04b7c5ec41494773ae849d366",
+  "docs/results/stage135_trace/full_horizon_holdout_curves.csv": "95a31670af57e4d398298a7eec51a2557bc1396604ae27fe8bdbeeb5566c5426",
+  "docs/results/stage136_antmaze_3b/fqe_calibration_3b.csv": "b1a706a9de453acf7a7dba2ebdefd051225e356ee9fc6c55a0879ae89d4b5c61",
+  "docs/results/stage136_cql_holdout/holdout_fqe_calibration.csv": "f59e50a3ad75e6c587c0a92eccd09a4f464feb6a054a54226fcc7d205c3c3e22",
+  "docs/results/stage136_cql_holdout/holm_family.csv": "c624f3dc8e0500665dad72958f6975cf83c22979fb0da3bda3571782f5d2d323",
+  "docs/results/stage136_cql_holdout_dense1/cql_holdout_dense1.csv": "4e75deaf101f11d2f895f54faf2d4a39e3b201c442e8e75316eb4c4a3f40a7d1",
+  "docs/results/stage136_idql_dense1/idql_sfbc_dense1.csv": "bffd53bf2f49b08f6e08919f2c35ec47b51525acf3d9a5cd5c2a70d8670b9d66",
+  "docs/results/stage137_audit/hopper_per_seed.csv": "5cdfba219353269831ed454fb6bf9cf31e7d5898ce1606ea37432e7f15a8bfb9",
+  "docs/results/stage137_audit/hopper_stratum_rescue.csv": "b1bb70ffbb87085b08f05540b93d439bae2fc852d07d9525066fe9bd532de3d6",
+  "docs/results/stage137_transfer/arm_summary.csv": "4760e809fc0238ae23f805addf9cba3df9d168b7245a485cf37b87849340347d",
+  "docs/results/stage137_transfer/paired_contrasts.csv": "25dd0096be13568965e36e64632c1a8a5845b8e63de344d6c9b022177ac93582"
+}
