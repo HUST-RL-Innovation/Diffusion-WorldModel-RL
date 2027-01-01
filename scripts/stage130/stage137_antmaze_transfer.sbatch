@@ -5,7 +5,9 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=5G
 #SBATCH --exclude=hepnode2
-#SBATCH --array=0-127%128
+#SBATCH --array=0-127%4
+#SBATCH --nodelist=hepnode0
+#SBATCH --nice=10000
 #SBATCH --time=00:50:00
 #SBATCH --output=/home/hlx/workspace/Diffusion-WorldModel-RL/runs/stage137_transfer/logs/%A_%a.out
 #SBATCH --error=/home/hlx/workspace/Diffusion-WorldModel-RL/runs/stage137_transfer/logs/%A_%a.err
